@@ -37,12 +37,14 @@ arrays = [
 ]
 dev = [
     "pytest",
+    "pytest-cov",
     "ruff",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
+    "pytest-cov",
     "ruff",
 ]
 

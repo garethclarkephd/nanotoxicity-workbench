@@ -632,8 +632,7 @@ def vsm_constants(ctx: Context) -> Result:
         rows = {}
         try:
             rows["core_mass_fraction_half"] = float(vsm.core_mass_fraction(
-                core_radius_nm=5.0, shell_thickness_nm=2.0,
-                core_density_g_cm3=5.17, shell_density_g_cm3=2.2))
+                core_diameter_nm=10.0, shell_thickness_nm=2.0, shell_material="SiO2"))
         except TypeError as exc:
             rows["core_mass_fraction_half"] = f"signature mismatch: {exc}"
         import inspect
