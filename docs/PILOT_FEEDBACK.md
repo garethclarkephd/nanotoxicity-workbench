@@ -7,7 +7,7 @@ Reusable facilitator protocol, per-session log template, and pre-`v1.0.0` triage
 ## 1. Purpose, Scope & Anonymization Policy
 
 ### Purpose & Scope
-Confirm that domain researchers can install `nanotoxicity-workbench` from a clean checkout, pass `nanotox doctor` in **under 5 minutes**, complete Tutorials `01`–`03` unassisted, and verify that `VerificationCheck` flags, provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`), MCP tools, and agent skills are scientifically sound and appropriately cautious before tagging `v1.0.0`.
+Confirm that domain researchers can install `nanotoxicity-workbench` from a clean checkout, pass `nanotox doctor` in **under 5 minutes**, and complete Tutorials `01`–`03` unassisted. Also check, before tagging `v1.0.0`, whether the `VerificationCheck` flags, the six provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`), the MCP tools, and the agent skills are scientifically correct and state their uncertainty accurately.
 
 ### Consent & Anonymization Note
 - Participation is voluntary; participants may skip any question or stop at any time.
@@ -57,7 +57,7 @@ uv run marimo run tutorials/03_corona_aop_report.py
 Invite the participant to pose 1–2 questions from their own research workflow (or inspect compatibility with an anonymised schema of their own lab data) using the CLI, Python API, or MCP skills, and log tool-call successes vs. failures and repeat-usage intent.
 
 ### Facilitation Rules
-- **Observe silently:** Let the participant read the docs, run commands, and interpret warnings on their own while thinking aloud.
+- **Observe silently:** Let the participant read the docs, run the commands, and interpret the warnings on their own, thinking aloud as they go.
 - **5-minute stall rule:** Do not offer hints unless the participant has been stuck on the exact same issue for `> 5 min` (or hits a hardware/network outage).
 - **Log every stall:** Record elapsed time, step or tutorial cell, exact command or tool call, error text, what the participant tried, and whether the `> 5 min` rescue rule fired.
 - **Check calibration:** Explicitly ask whether any `VerificationCheck` rationale or skill response overstated certainty, mixed mechanistic estimates with measured data, or missed standard domain caveats.

@@ -15,14 +15,15 @@ This repository uses [`uv`](https://docs.astral.sh/uv/) with Python 3.12+.
    ```bash
    uv sync
    ```
-   Optional extras add UMAP (`extras`) and multi-dimensional array backends (`arrays`):
+   Two optional groups install `umap-learn` (`extras`) and `zarr` with `h5py` (`arrays`). Nothing in the core package imports them yet:
    ```bash
    uv sync --extra extras --extra arrays
    ```
 
-2. **Lint:**
+2. **Lint and check formatting:**
    ```bash
    uv run ruff check .
+   uv run ruff format --check .
    ```
 
 3. **Run tests:**
@@ -30,15 +31,15 @@ This repository uses [`uv`](https://docs.astral.sh/uv/) with Python 3.12+.
    uv run pytest -q
    ```
 
-4. **Check clean-machine readiness:**
+4. **Check the installation:**
    ```bash
    uv run nanotox doctor
    ```
 
 ## Data Provenance & Licence Rules
 
-- **Real public data for tutorials and benchmarks:** Every dataset referenced in `tutorials/` and `evals/` must be licence-verified open scientific data (`data_origin = "real_public"`), recorded with checksums (or `pending_fetch` until live download), licences, redistribution rules, and required attributions in [docs/DATA_LICENCES.md](docs/DATA_LICENCES.md) and [NOTICE](NOTICE).
-- **Synthetic fixtures strictly for unit tests:** Synthetic or toy data (`data_origin = "unit_test_synthetic"`) belong **only** in `tests/unit/` to verify math, physics, and schema invariants. Never use invented data in tutorials, evaluations, or reported scientific results.
+- **Public data:** Every external dataset referenced in `tutorials/` or `evals/` needs a verified open licence and an entry in `data/manifests/v01_sources.yaml` marked `data_origin: real_public`. Record its checksum (`pending_fetch` until the file has been downloaded once), licence, redistribution rule, and required attribution there, in [docs/DATA_LICENCES.md](docs/DATA_LICENCES.md), and in [NOTICE](NOTICE).
+- **Synthetic data:** Generated data is marked `data_origin = "unit_test_synthetic"` and belongs in `tests/unit/`, where it is used to check equations, unit conversions, and schema rules. Tutorial 02 is the one exception: it needs a multimodal measurement table for which no openly licensed source has been audited yet, and its synthetic fixture is labelled as such in the notebook. Do not report synthetic or example values as experimental results.
 
 ## Commit & Repository Hygiene
 

@@ -3,21 +3,21 @@
 **Package:** `nanotox_workbench` (Python 3.12+ via `uv`)  
 **Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`)  
 **Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)  
-**Status note:** Current checkout is `0.2.0` RC (10 MCP tools, 6 skills, 20 eval tasks, and 3 tutorials are implemented). Live remote GPU execution, non-dry-run eval runs, and `sha256` pinning for `pending_fetch` manifest entries remain open.
+**Status note:** Current checkout is `0.2.0` RC: 10 MCP tools, 6 skills, 20 eval tasks, and 3 tutorials are implemented, and each of the 27 manifest entries has a SHA-256 checksum taken from a live download on 2026-12-30. Live remote GPU execution and eval runs against real models are not implemented; both are dry runs.
 
 ---
 
 ## 1. Layered System Architecture & Core Spine
 
-Every interface—agent skills, MCP server, CLI (`nanotox doctor`), Marimo/Jupyter notebooks, evaluation harness, and any future web UI—builds on one **tested Python core** arranged in four stages:
+The agent skills, the MCP server, the `nanotox doctor` CLI, the Marimo and Jupyter notebooks, and the evaluation harness all call the same Python core, which is arranged in four stages:
 
 `Geometry & RDKit Sterics` → `Multimodal QC & Leakage-Safe MVA` → `AFDB / Corona Interface` → `Provenance-Badged Verdict`
 
-Heavy GPU work stays behind isolated worker contracts so the core installs fast (`< 5 min` to first verified output) and runs CI on CPU.
+GPU work is defined behind worker contracts rather than called directly, so the core installs without CUDA dependencies and CI runs on CPU.
 
 ```mermaid
 flowchart TD
-    A["Agent / Skills (4 in v0.1, 6 in v1.0)"] --> M["FastMCP Server (src/nanotox_workbench/mcp_server.py)"]
+    A["Agent / Skills (4 in v0.1, 6 in v1.0)"] --> M["MCP Server (src/nanotox_workbench/mcp_server.py)"]
     CLI["CLI & Clean-Machine Verifier (nanotox doctor)"] --> C
     N["Marimo & Jupyter Tutorials (tutorials/)"] --> C["Core Engine (src/nanotox_workbench)"]
     E["Hard Eval Harness (evals/)"] --> M
@@ -39,7 +39,7 @@ flowchart TD
 | **Benchmark fixtures** | `Fe3O4@SiO2@PEG-RGD` + HSA, transferrin, C3 | Adds `Fe3O4@Au@thiol-PEG-ligand` + ApoA1, IgG, fibrinogen |
 | **Antigravity skills** | 4 core skills (`np-geometry-heterogeneity`, `ligand-steric-rdkit`, `multimodal-characterization-qc`, `mva-leakage-safe-modeling`) | Adds `corona-structure-interface`, `nanotox-aop-reporting` (6 total) |
 | **Characterization modalities** | DLS/ZP, TEM, XRD/TXRD (`Co Kα`/`Cu Kα`), Bioassay/ROS | Adds XPS/FTIR, VSM (core-mass dilution) |
-| **Corona & GPU workers** | AFDB/PDB local cache + ZP electrostatics + typed `WorkerRequest` spec | Adds live remote GPU worker adapter + optional docking/OpenMM hooks |
+| **Corona & GPU workers** | AFDB/PDB local cache + ZP electrostatics + typed `WorkerRequest` spec | Adds SSH+Docker and Slurm adapters that build dry-run job plans for folding and optional OpenMM relaxation |
 | **Regulatory & reporting** | Endpoint scorecard + `VerificationCheck` + provenance badges | Adds full OECD AOP graph generator |
 | **Evaluations & tutorials** | 10–12 calibrated tasks + Tutorial 01 + `nanotox doctor` | 15–25 tasks + Tutorials 02–03 + visual abstract + 3–4 min narrated demo |
 
@@ -84,10 +84,10 @@ nanotoxicity-workbench/
 │   ├── mva/                        # PCA/PLS/OPLS-DA (optional UMAP), group-safe CV, GBDT/RF, SHAP, AD
 │   ├── toxicity/                   # Mechanistic surrogates, scorecards, AOP mapper
 │   ├── workers/                    # Typed job specs for CPU / SSH / Slurm / Docker-GPU
-│   └── mcp_server.py               # FastMCP tool registration wrapping core functions
+│   └── mcp_server.py               # MCP tool registration wrapping core functions
 ├── evals/
-│   ├── tasks/                      # 15-25 YAML/JSON tasks with real data refs & assertions
-│   ├── graders/                    # Deterministic numerical, unit, leakage & citation checks
+│   ├── tasks/                      # 20 YAML tasks with data refs & reference answers
+│   ├── graders/                    # Deterministic numerical, unit, flag & refusal graders
 │   ├── runner.py                   # Multi-model x 3-ablation runner (bare / +MCP / +MCP+skills)
 │   └── reports/                    # Generated comparison tables & failure analyses
 ├── tutorials/
@@ -152,7 +152,7 @@ Serum corona panel (v1): **HSA, transferrin, ApoA1, IgG (Fc/Fab), fibrinogen, co
 
 Canonical bundle layout: **JSON-LD manifest + Parquet feature/curve tables** in the lean core (with optional **Zarr/HDF5** array storage via `[arrays]` extra when raw multi-dimensional spectra/images are attached), validated by Pydantic v2 schemas carrying `instrument_metadata`, `units`, `uncertainty`, `qc_flags`, and `data_origin` (`real_public` | `user_lab` | `unit_test_synthetic`).
 
-Datasets are sourced **modularly per capability** (so XRD reference patterns, nanotoxicity MVA tables, corona structures, and ligand descriptors can each come from the strongest licence-verified open source without requiring one monolithic 6-modality publication).
+Datasets are sourced per capability, so XRD reference patterns, nanotoxicity tables, corona structures, and ligand descriptors each come from a separate openly licensed source. No single publication covers all six modalities with open data.
 
 | Modality (Core 6) | Target release | Key metadata enforced by schema | QC & derived features |
 | :--- | :---: | :--- | :--- |
@@ -183,15 +183,16 @@ Every deterministic scientific guardrail (radiation-wavelength check, DLS-vs-TEM
 - `scientific_rationale`: concise explanation of *why* violating this invariant invalidates downstream conclusions.
 - `measured_vs_threshold`: observed statistic, units, and reference bound.
 
-Structured JSON/Markdown/HTML reporting maps upstream molecular initiating events (MIEs) → key events (KEs) → adverse outcomes (AOs) (scorecards + `VerificationCheck` in v0.1; full OECD AOP graph in v1.0):
+Reporting maps molecular initiating events (MIEs) → key events (KEs) → adverse outcomes (AOs) as JSON, Markdown, and Mermaid, following the structure of the OECD AOP framework without claiming OECD endorsement or citing AOP-Wiki identifiers (scorecards and `VerificationCheck` in v0.1; AOP graph in v1.0):
 
 - **Endpoints:** Fenton/ion-release ROS risk, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona unfolding & complement/immune activation, colloidal aggregation/sedimentation risk, and hyperthermia safety schema (`SAR`, `CEM43` — marked `requires_hyperthermia_data` when absent).
-- **Mandatory provenance badge on every metric:**
-  - `measured`: directly from a cited real dataset.
-  - `mechanistic_model`: computed deterministically from physics/RDKit/geometry equations.
-  - `calibrated_ml`: from cross-validated ML model **inside AD** (with CI & CV score).
-  - `out_of_domain`: flagged whenever AD check fails — tool refuses to issue an unqualified safety verdict.
-  - `not_modeled` / `unavailable`: explicitly reported rather than silently imputed.
+- **Provenance badge on every metric** (`ProvenanceBadge`, six values in `schemas/verification.py`):
+  - `measured`: taken from supplied measurement data or an experimental structure.
+  - `mechanistic_model`: computed from physics, RDKit, or geometry equations, or taken from a predicted structure.
+  - `calibrated_ml`: from a cross-validated model **inside AD**, with a CI and CV score.
+  - `out_of_domain`: set whenever the AD check fails; the scorecard then returns `refused` instead of a safety verdict.
+  - `not_modeled`: the quantity is outside the workbench's scope, or its input was not supplied. `value` is `None`.
+  - `unavailable`: a required resource is missing, for example a structure absent from the local cache, or a dry-run worker plan that produced no result. (The `plan_remote_gpu_worker` MCP response labels such a plan `not_modeled`; `RemoteDispatchResult` labels it `unavailable`.) `value` is `None`.
 
 ---
 
@@ -199,22 +200,22 @@ Structured JSON/Markdown/HTML reporting maps upstream molecular initiating event
 
 To support local development workstations (8 GB VRAM), secondary dev/eval machines, and a **dedicated lab GPU server (24–80 GB VRAM)** cleanly:
 
-- **Lean core env (`pyproject.toml`, `uv`, Python 3.12+):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp` (FastMCP), `matplotlib`/`plotly`, `pytest`, `ruff`. Installs fast on CPU without `numba` build issues during initial setup.
+- **Lean core env (`pyproject.toml`, `uv`, Python 3.12+):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp`, `matplotlib`/`plotly`, `pytest`, `ruff`. All install from wheels on CPU; `numba`, which has no wheel for every target, stays out of the core.
 - **Optional extras (`pyproject.toml`):**
   - `[extras]` — `umap-learn` (exploratory embeddings).
   - `[arrays]` — `zarr`, `h5py` (multi-dimensional raw spectra/imaging storage).
-- **Clean-machine verifier (`nanotox doctor`):** single command checking Python version, RDKit conformer generation, data manifest checksums, AFDB cache access, and FastMCP tool registration (target: `< 5 min` time-to-first-verified-output on a clean machine).
+- **Installation check (`nanotox doctor`):** one command that verifies the Python version is at least 3.12, embeds a test conformer with RDKit ETKDGv3, and loads the data manifest. It does not verify cached file checksums or start the MCP server. Target for a clean machine: under 5 minutes from `uv sync` to a passing run.
 - **Worker job spec (`workers/spec.py`):** Pydantic `WorkerRequest` (tool name, immutable input hashes, resource requirements: `min_vram_gb`, timeout, backend: `cache` | `local_subprocess` | `ssh_docker` | `slurm`) returning `WorkerResult` (artifact paths, checksums, stdout/stderr provenance, wall time, GPU info).
 - **Sidecar environments (optional, isolated from core):**
-  - `envs/folding` — Boltz / Chai / ColabFold (targets 24–80 GB lab GPU; mocked only in unit tests, real AFDB/PDB cache used in CPU tutorials/evals).
+  - `envs/folding` — Boltz / Chai / ColabFold on a 24–80 GB lab GPU. `workers/remote.py` builds the SSH+Docker or Slurm job plan for these; `dry_run=True` is the default and makes no connection. Tutorials and evals read structures from the local AFDB/PDB cache instead.
   - `envs/openmm` — OpenMM implicit-solvent relaxation delta-RMSD worker.
   - `envs/ml-gpu` — reserved for Phase 2 GNN/multimodal encoders.
 
 ---
 
-## 5. Hard Science Evaluation Suite (`evals/`)
+## 5. Evaluation Suite (`evals/`)
 
-**15–25 real-data tasks** designed specifically around failure modes where frontier LLMs plausibly produce confident but wrong answers:
+Planned as 15–25 tasks; 20 are implemented. Each task asks for a quantity that the deterministic core can compute, and records the wrong answer that a model is likely to give instead:
 
 | Failure-mode category | Example traps tested |
 | :--- | :--- |
@@ -229,10 +230,10 @@ To support local development workstations (8 GB VRAM), secondary dev/eval machin
 | **Optical/assay interference** | Taking raw MTT/DCFH-DA signal at face value for strongly absorbing `Fe3O4@Au` NPs without interference controls |
 
 **Scoring matrix:**
-- **Scope:** 10–12 calibrated tasks in v0.1, expanding to 15–25 tasks in v1.0.
-- **Models & reproducibility allowlist:** 2–3 publicly released models enforced via an explicit `public_models` allowlist in `evals/runner.py` (recording exact released model ID, date, temperature, and prompt hash in `evals/reports/`).
-- **Ablations:** (A) Bare LLM, (B) LLM + FastMCP tools only, (C) LLM + FastMCP tools + `SKILL.md` skills.
-- **Graders:** deterministic numerical tolerances, exact unit/wavelength checks, mandatory `VerificationCheck` leakage/OOD flag assertions, and source-citation verification. No LLM-as-judge for numerical correctness.
+- **Scope:** 12 tasks in `v01_tasks.yaml` and 8 in `v10_tasks.yaml`.
+- **Models & reproducibility allowlist:** publicly released models only, enforced by the `public_models` allowlist in `evals/runner.py`. Each report records the model ID, date, temperature, and prompt hash.
+- **Ablations:** (A) bare model, (B) model with MCP tools, (C) model with MCP tools and `SKILL.md` skills.
+- **Graders:** numerical tolerances, unit and wavelength checks, required `VerificationCheck` leakage and OOD flags, enum and ranked-list comparison, and refusal detection. No LLM judge is used. The default executor returns a placeholder and makes no model call, so the runner in this checkout produces no scores.
 
 ---
 
@@ -245,8 +246,8 @@ Created and locked in **Milestone M0** before any dataset is committed or used i
 | `source_id` / URL / DOI | Exact version/accession (e.g., UniProt ID, NanoPharos dataset ID, RRUFF/COD entry) |
 | `licence` | Verified licence (e.g., CC-BY-4.0, CC0, BSD-3, restricted — non-redistributable) |
 | `redistribution` | `vendored_small` (allowed & checksummed) vs. `fetch_on_demand` (manifest + download script only) |
-| `attribution` | Required citation text auto-included in `NOTICE` and tutorial footers |
-| `real_vs_synthetic` | Must be `real_public` for all `tutorials/` and `evals/`; `unit_test_synthetic` confined strictly to `tests/unit/` |
+| `attribution` | Required citation text, reproduced in `NOTICE` and the tutorial footers |
+| `real_vs_synthetic` | `real_public` for every source used by `tutorials/` and `evals/`; `unit_test_synthetic` is for `tests/unit/` and the labelled Tutorial 02 fixture |
 | `sha256` | Verified content checksum |
 
 **Planned open-source candidate families to audit in M0:**

@@ -19,7 +19,7 @@ This document defines the wave-by-wave, test-driven implementation graph for `na
 | :--- | :--- | :--- | :--- |
 | **`T0_COORD`** | Phase Coordinator | Wave scheduling, disjoint-file dispatch, merge-gate execution, terse rollup | Escalate to `T2_STD` only on merge conflict or repeated wave failure |
 | **`T1_FAST`** | Fast Worker | Boilerplate scaffolding, static manifests, simple schemas, CLI plumbing, doc/config updates | Escalate to `T2_STD` after 2 failed TDD cycles |
-| **`T2_STD`** | Standard Worker | Core Python modules, FAIR I/O, FastMCP tools, `SKILL.md` skills, Marimo tutorial | Escalate to `T3_DEEP` after 2 failed TDD cycles |
+| **`T2_STD`** | Standard Worker | Core Python modules, FAIR I/O, MCP tools, `SKILL.md` skills, Marimo tutorial | Escalate to `T3_DEEP` after 2 failed TDD cycles |
 | **`T3_DEEP`** | Deep Scientific Worker | Non-trivial nanoscale physics, RDKit conformer/steric geometry, Co Kα/Cu Kα XRD & leakage-safe MVA/AD math, adversarial eval tasks & deterministic graders | Escalate to parent (`BLK_SPEC` / `FAIL_TDD`) after 2 failed cycles |
 
 ### 1.3 Workspace Isolation & File Ownership
@@ -124,8 +124,8 @@ Every leaf worker and Phase Coordinator ends with a single-line status code (`<=
 | :--- | :---: | :--- | :--- | :--- |
 | **`M1-W3-A`** | `T2_STD` | `src/nanotox_workbench/corona/interface.py`, `tests/unit/test_corona.py` | AFDB/PDB local cache lookup (HSA, transferrin, C3), Debye-Hückel screening length $\kappa^{-1}$, ZP + pH (`7.4` vs `5.0`) electrostatic attraction/orientation proxy | TDD: ionic-strength Debye decay monotonicity, opposite vs like-charge ZP sign flip, cache fallback |
 | **`M1-W3-B`** | `T2_STD` | `src/nanotox_workbench/toxicity/scorecard.py`, `tests/unit/test_scorecard.py` | `build_endpoint_scorecard()` aggregating geometry, sterics, QC, MVA/AD, and corona with mandatory `ProvenanceBadge` & OOD refusal guardrail | TDD: OOD AD flag blocks unqualified safety verdict; missing modality reports `not_modeled` rather than silent zero |
-| **`M1-W3-C`** | `T2_STD` | `src/nanotox_workbench/mcp_server.py`, `plugin.json`, `tests/unit/test_mcp_tools.py` | FastMCP server exposing typed v0.1 tools (`analyze_np_geometry`, `analyze_ligand_sterics`, `qc_characterization_bundle`, `run_leakage_safe_mva`, `screen_corona_interface`, `generate_toxicity_scorecard`) + Antigravity `plugin.json` | Smoke unit test registering MCP tool schemas & calling 1 end-to-end tool payload |
-| **`M1-W3-D`** | `T2_STD` | `skills/np-geometry-heterogeneity/SKILL.md`, `skills/ligand-steric-rdkit/SKILL.md`, `skills/multimodal-characterization-qc/SKILL.md`, `skills/mva-leakage-safe-modeling/SKILL.md` | 4 composable `SKILL.md` skills bound directly to exact FastMCP tool names and `VerificationCheck` failure modes | Skip unit tests (verified by skill-frontmatter & tool-name lint check) |
+| **`M1-W3-C`** | `T2_STD` | `src/nanotox_workbench/mcp_server.py`, `plugin.json`, `tests/unit/test_mcp_tools.py` | MCP server exposing typed v0.1 tools (`analyze_np_geometry`, `analyze_ligand_sterics`, `qc_characterization_bundle`, `run_leakage_safe_mva`, `screen_corona_interface`, `generate_toxicity_scorecard`) + Antigravity `plugin.json` | Smoke unit test registering MCP tool schemas & calling 1 end-to-end tool payload |
+| **`M1-W3-D`** | `T2_STD` | `skills/np-geometry-heterogeneity/SKILL.md`, `skills/ligand-steric-rdkit/SKILL.md`, `skills/multimodal-characterization-qc/SKILL.md`, `skills/mva-leakage-safe-modeling/SKILL.md` | 4 composable `SKILL.md` skills bound to the exact MCP tool names and `VerificationCheck` failure modes | Skip unit tests (verified by skill-frontmatter & tool-name lint check) |
 
 *Wave 3 Gate:* Commit `feat(m1): afdb corona cache, provenance scorecard, fastmcp server, and 4 skills`.
 

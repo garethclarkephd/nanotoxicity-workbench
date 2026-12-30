@@ -158,8 +158,10 @@ def _():
         """
         # Tutorial 03: 6-Protein Serum Corona, Endpoint Scorecard & OECD AOP Report
 
-        This offline-safe Marimo walkthrough connects the full v1.0 protein-corona panel
-        to provenance-badged toxicological decision support:
+        This notebook screens the six-protein serum corona panel against one
+        nanoparticle and carries the result through to a scorecard and an AOP report.
+        It makes no network calls. Zeta potentials, the cytotoxicity value, and the DLS,
+        TEM, and bioassay records are illustrative inputs, not measurements:
 
         1. **Offline 6-Protein Serum Corona Panel:** Read-only local AFDB/PDB structure
            cache lookup (zero runtime network I/O) for **HSA** (`P02768`/`1AO6`),
@@ -170,10 +172,11 @@ def _():
         2. **Provenance-Badged Endpoint Scorecard & Uncertainty:** Integrates core-shell
            geometry, ligand sterics, characterization QC, cross-validated MVA uncertainty
            intervals ($Q^2$, CV-RMSE, 95% residual band), and 6-protein corona screening.
-        3. **OECD AOP Graph & Guardrails:** Renders MIE $\\rightarrow$ KE $\\rightarrow$ AO
-           pathways in Markdown and Mermaid with a `ProvenanceBadge` on every node and
-           edge, keeping **Hyperthermia SAR/CEM43 explicitly `not_modeled`**
-           (`requires_hyperthermia_data`) and refusing confident claims when out of domain.
+        3. **AOP graph and guardrails:** MIE $\\rightarrow$ KE $\\rightarrow$ AO pathways
+           rendered in Markdown and Mermaid, following the structure of the OECD AOP
+           framework, with a `ProvenanceBadge` on every node and edge. Hyperthermia
+           `SAR` and `CEM43` stay `not_modeled` (`requires_hyperthermia_data`), and the
+           graph is marked refused when an input falls outside the applicability domain.
         """
     )
     return ()

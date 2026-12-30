@@ -2,7 +2,7 @@
 
 Tracks the phased build from architecture lock through **v0.1 (thin vertical spine)**, **v1.0 (full 6-skill workbench)**, scientist pilot validation, and Phase 2 extensions.
 
-> **Current checkout (`0.2.0` RC):** The core library, all 6 skills, 10 MCP tools, 20 evaluation tasks, 3 Marimo/Jupyter tutorials, and all 27 live-verified SHA-256 dataset checksums are in place. Live multi-model evaluation reports, the recorded demo video, and the scientist pilot sessions remain open.
+> **Current checkout (`0.2.0` RC):** The core library, 6 skills, 10 MCP tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and SHA-256 checksums for all 27 manifest sources are in place; `v0.1.0` is tagged. Still open: evaluation runs against real models, the recorded demo video, live remote GPU execution, and the scientist pilot sessions. Milestone checkboxes below stay unticked until each milestone's exit gate has been signed off.
 
 ---
 
@@ -71,7 +71,7 @@ Tracks the phased build from architecture lock through **v0.1 (thin vertical spi
 
 ### Pre-`v1.0.0` Quality, Language & Visual Polish (Ordered)
 - [x] **1. Eliminate first-call AOP / scorecard import latency:** Keep `toxicity/aop.py` and `toxicity/scorecard.py` free of eager `numpy`, `scipy`, `sklearn`, `shap`, and `rdkit` imports when those modalities are not supplied, so `generate_oecd_aop_report` stays well under standard 10 s MCP client timeouts even on a cold Windows workstation.
-- [ ] **2. Reviewer-facing prose & accuracy pass across the repo:** Edit `README.md`, `docs/`, `skills/*/SKILL.md`, tutorial copy, and user-facing strings to remove promotional or AI-formulaic phrasing (e.g., *"fail quietly / fail loudly"*), and reconcile metadata drift (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker wording, and package version alignment).
+- [x] **2. Reviewer-facing prose & accuracy pass across the repo:** Edit `README.md`, `docs/`, `skills/*/SKILL.md`, tutorial copy, and user-facing strings to remove promotional or AI-formulaic phrasing (e.g., *"fail quietly / fail loudly"*), and reconcile metadata drift (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker wording, and package version alignment).
 - [ ] **3. Redesign `assets/visual_abstract.svg` (and matching `assets/icon.svg`):** Decouple stage colors from provenance badge hues, fix WCAG AA contrast and card/arrow geometry, replace text-only boxes with a continuous schematic core-shell nanoparticle + XRD/corona/AOP motifs, compress software layers into a clean footer rail, and ship light/dark `<picture>` variants for GitHub dark mode.
 
 ### Pilot Validation & Release Audit

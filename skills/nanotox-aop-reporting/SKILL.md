@@ -4,18 +4,18 @@ description: Run XPS/FTIR surface and VSM magnetometry QC via qc_xps_ftir and qc
 license: Apache-2.0
 ---
 
-# Surface/Magnetic QC, Provenance-Badged Scorecards, and OECD AOP Reporting
+# Surface/Magnetic QC, Provenance-Badged Scorecards, and AOP Reporting
 
 ## When to Use
 
-Use this skill whenever validating v1.0 surface-spectroscopy (`XPSRecord`, `FTIRRecord`) or magnetometry (`VSMRecord`) data, assembling multiscale nanotoxicity endpoint scorecards, or generating OECD Adverse Outcome Pathway (`AOPGraph`) reports, including:
+Use this skill when validating surface-spectroscopy (`XPSRecord`, `FTIRRecord`) or magnetometry (`VSMRecord`) data, assembling nanotoxicity endpoint scorecards, or generating an adverse outcome pathway report (`AOPGraph`, OECD framework):
 
 - Auditing XPS adventitious C 1s charge calibration (`284.8 eV`), Beer-Lambert core-shell attenuation/patchy coverage, and magnetite `Fe2+/Fe3+` surface oxidation state, alongside FTIR free-vs-bound ligand wavenumber shifts (`ATR` vs `KBr`).
 - Auditing VSM hysteresis loops (`Ms`, `Mr`, `Hc`) for superparamagnetic regime consistency and core-mass dilution of non-magnetic `SiO2` or `Au` shells on `Fe3O4` cores.
 - Aggregating geometry, ligand sterics, characterization QC, MVA/AD, and corona outputs into a six-endpoint `EndpointScorecard` with mandatory `ProvenanceBadge` tags and strict OOD/critical-QC refusal guardrails.
-- Mapping upstream Molecular Initiating Events (MIEs) through Key Events (KEs) to Adverse Outcomes (AOs) in a structured OECD `AOPGraph` report.
+- Mapping molecular initiating events (MIEs) through key events (KEs) to adverse outcomes (AOs) in an `AOPGraph` report. The graph follows the OECD AOP framework's structure; it is not an OECD-endorsed assessment and cites no AOP-Wiki identifiers.
 
-## Bound FastMCP Tools
+## Bound MCP Tools
 
 - **Tool:** `qc_xps_ftir`
   - **Backing modules:** `nanotox_workbench.schemas.surface_spectroscopy` (`XPSRecord`, `FTIRRecord`, `FTIRMode`) and `nanotox_workbench.characterization.xps_ftir`
@@ -35,7 +35,7 @@ Use this skill whenever validating v1.0 surface-spectroscopy (`XPSRecord`, `FTIR
 - **XPS attenuation and stoichiometry:** `t_XPS = -lambda * cos(theta) * ln(I / I0)` with sampling depth `3 * lambda * cos(theta)` (`5%` consistency tolerance when `imfp_nm` is supplied), patchy-shell coverage `f = (1 - I / I0) / (1 - exp(-t_ref / (lambda * cos(theta))))`, adventitious C 1s charge reference pinned at `284.8 eV`, and stoichiometric magnetite `Fe2+/Fe3+ = 0.5`.
 - **FTIR bound-vs-free ligand shift:** `Delta_nu = nu_bound - nu_free` tested against `max(min_shift_cm1, 2 * resolution_cm1)` plus `5.0 cm^-1` when `free_ligand_reference_mode` differs from `mode` or is unstated; `KBr` bands are screened against the adsorbed-water bend window (`1590-1670 cm^-1`).
 - **VSM core-mass dilution:** `w_core = rho_c * r_c^3 / (rho_c * r_c^3 + rho_s * (r_t^3 - r_c^3))` (`Fe3O4 = 5.18`, `SiO2 = 2.20`, `Au = 19.32 g/cm^3`), expected total-mass saturation magnetization `Ms_total = w_core * Ms_core_ref` (`92 emu/g` at `T >= 250 K`, `98 emu/g` at `T < 250 K`, valid on `[1, 858) K`), and Stoner-Wohlfarth random-ensemble upper bound `Mr/Ms <= 0.866`.
-- **Provenance and hyperthermia policy:** Every `ScorecardMetric` and `AOPGraph` evidence entry must display its `ProvenanceBadge` (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`); `not_modeled`/`unavailable` metrics must carry `value = None` rather than a silent zero. Magnetic hyperthermia `SAR` (`W/g`) and `CEM43` (`min`) are **not modelled** by the workbench and are reported as `not_modeled` with `status_note = "requires_hyperthermia_data"` unless measured hyperthermia inputs are explicitly provided.
+- **Provenance and hyperthermia policy:** Report the `ProvenanceBadge` of every `ScorecardMetric` and `AOPGraph` evidence entry (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`); `not_modeled` and `unavailable` metrics set `value = None` rather than zero. Magnetic hyperthermia `SAR` (`W/g`) and `CEM43` (`min`) are **not modelled** by the workbench and are reported as `not_modeled` with `status_note = "requires_hyperthermia_data"` unless measured hyperthermia inputs are explicitly provided.
 
 ## VerificationCheck Failure Modes
 

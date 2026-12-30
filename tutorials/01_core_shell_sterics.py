@@ -152,24 +152,26 @@ def _():
         """
         # Tutorial 01: `Fe3O4@SiO2@PEG-RGD` Core-Shell Geometry, Sterics, QC & MVA
 
-        This interactive Marimo walkthrough exercises the v0.1 four-stage
-        **nanotoxicity-workbench** spine using exclusively pinned, `real_public`
-        references from `data/manifests/v01_sources.yaml`:
+        This notebook runs the four stages of the workbench on one particle,
+        `Fe3O4@SiO2@PEG-RGD`. The crystal, ligand, and protein references come from
+        `data/manifests/v01_sources.yaml`. The DLS, TEM, and bioassay records in
+        section 3A are illustrative values chosen to exercise the checks, not
+        measurements from a cited dataset.
 
-        1. **Core-Shell Geometry & Heterogeneity:** polydisperse surface-area-to-volume
+        1. **Core-shell geometry and heterogeneity:** polydisperse surface-area-to-volume
            ratio ($A/V = 3\\langle r^2 \\rangle / \\langle r^3 \\rangle$), exposed magnetite
-           core fraction $f_{\\text{exposed}}$ (porosity, eccentricity, patchiness), and
-           unit-checked dose conversions.
-        2. **RDKit Ligand Sterics:** ETKDGv3/MMFF94s conformer ensembles, de Gennes / Flory
-           grafting regimes, co-grafted linear `RGD` burial beneath `PEG8`, accessible
-           reactive SASA, and Henderson-Hasselbalch pH 7.4 vs. 5.0 charge estimates.
-        3. **Multimodal QC & Synthetic-Free MVA:** Co K$\\alpha$ vs. Cu K$\\alpha$ Bragg
-           guardrail (`COD:9007644`), DLS vs. TEM delta, bioassay interference check, and
-           leakage-safe GroupKFold PLS + Hotelling $T^2$/Q applicability domain on real
-           PubChem ligand descriptors.
-        4. **Offline Corona Electrostatics & Provenance-Badged Scorecard:** Debye-Huckel
-           screening at physiological (pH 7.4) vs. endosomal (pH 5.0) conditions and
-           explicit `not_modeled` reporting for absent modalities.
+           core fraction $f_{\\text{exposed}}$ from porosity, eccentricity, and patchy
+           coverage, and dose conversions between mass, surface area, and particle number.
+        2. **RDKit ligand sterics:** ETKDGv3/MMFF94s conformer ensembles, de Gennes / Flory
+           grafting regimes, burial of the co-grafted linear `RGD` beneath `PEG8`,
+           accessible reactive SASA, and charge at pH 7.4 and pH 5.0.
+        3. **Characterization QC and multivariate analysis:** the Co K$\\alpha$ versus
+           Cu K$\\alpha$ Bragg check (`COD:9007644`), the DLS-versus-TEM delta, the bioassay
+           interference check, and `GroupKFold` PLS with a Hotelling $T^2$/Q applicability
+           domain, fitted on RDKit descriptors of the seven manifest ligands.
+        4. **Corona electrostatics and the scorecard:** Debye-Huckel screening at pH 7.4
+           and pH 5.0, read from the local structure cache, and `not_modeled` reporting for
+           the modalities that were not supplied.
         """
     )
     return ()
@@ -678,9 +680,9 @@ def _(manifest):
 
     mo.md(
         f"""
-        ## 3B. Synthetic-Free Leakage-Safe MVA & Applicability Domain
+        ## 3B. Leakage-Safe MVA & Applicability Domain on Manifest Ligands
 
-        Built strictly from deterministic RDKit descriptors of the `{len(_ligand_sources)}`
+        Built from deterministic RDKit descriptors of the `{len(_ligand_sources)}`
         pinned `real_public` PubChem ligands in `v01_sources.yaml` (two conformer-ensemble
         replicates per molecule; grouped by `source_id` so replicate pairs never cross splits):
 
@@ -788,7 +790,8 @@ def _():
 
         This tutorial's narrative, figures, and documentation content are licensed under
         **Creative Commons Attribution 4.0 International (CC-BY-4.0)**; workbench source
-        code is licensed under **Apache-2.0**. All pinned inputs carry `data_origin: real_public`:
+        code is licensed under **Apache-2.0**. The references below are pinned in
+        the manifest with `data_origin: real_public` and a SHA-256 checksum:
 
         - **Crystallography Open Database (`CC0-1.0`):**
           Grazulis, S., et al. (2012). *Nucleic Acids Research*, 40(D1), D420-D427

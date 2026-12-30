@@ -8,14 +8,14 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill whenever auditing grouped nanotoxicity data splits, fitting cross-validated multivariate models, attributing feature importance, or gating query predictions by Applicability Domain (AD), including:
+Use this skill when auditing grouped nanotoxicity data splits, fitting cross-validated multivariate models, attributing feature importance, or gating predictions by applicability domain (AD):
 
 - Auditing a train/test split for technical or biological replicate-group overlap, sample-index overlap, or missing `replicate_group_id` values.
 - Fitting `GroupKFold` PLS regression with strictly in-fold `StandardScaler`, VIP scores, and group-preserving Monte Carlo permutation testing.
 - Fitting `GroupKFold` gradient-boosted regression trees (`GradientBoostingRegressor`) with out-of-fold `shap.TreeExplainer` feature attributions.
 - Checking whether query nanoparticles lie inside or outside the calibration PCA Hotelling `T2` and `Q`-residual Applicability Domain before accepting ML predictions.
 
-## Bound FastMCP Tool
+## Bound MCP Tool
 
 - **Tool:** `run_leakage_safe_mva`
 - **Backing module:** `nanotox_workbench.mva.modeling`

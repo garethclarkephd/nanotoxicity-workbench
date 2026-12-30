@@ -8,14 +8,14 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill whenever validating nanoparticle characterization records or FAIR Parquet + `manifest.jsonld` bundles across the v0.1 core modalities (`DLSZetaRecord`, `TEMRecord`, `XRDRecord`, `BioassayRecord`), including:
+Use this skill when validating nanoparticle characterization records, or FAIR Parquet + `manifest.jsonld` bundles, across the v0.1 core modalities (`DLSZetaRecord`, `TEMRecord`, `XRDRecord`, `BioassayRecord`), including:
 
 - Checking observed XRD `2-theta` peak positions against the declared X-ray source (`co_kalpha` vs `cu_kalpha`) via Bragg `d`-spacing back-calculation before phase matching or crystallite-size analysis.
 - Auditing discrepancies between DLS hydrodynamic diameter (`Dh_nm`) and dry TEM core-plus-shell diameter (`d_TEM_nm + 2 * shell_thickness_nm`) before using diameters in downstream modeling.
 - Auditing whether colorimetric (`MTT`, `LDH`, `hemolysis`) or fluorescent (`DCFH-DA`) bioassays include required cell-free nanoparticle optical interference controls.
 - Writing or reading SHA-256-verified FAIR characterization bundles (`CharacterizationBundle`) with strict `DataOrigin` enforcement.
 
-## Bound FastMCP Tool
+## Bound MCP Tool
 
 - **Tool:** `qc_characterization_bundle`
 - **Backing module:** `nanotox_workbench.characterization.qc`
@@ -45,7 +45,7 @@ Use this skill whenever validating nanoparticle characterization records or FAIR
 2. **`dls_vs_tem_delta`** (`status`: `pass` | `warn`)
    - **Mechanism:** Compares DLS `Dh_nm` against dry `d_tem_total = d_TEM_nm + 2 * (shell_thickness_nm or 0.0)` by both absolute difference and ratio.
    - **Trigger condition:** `delta_nm > max_delta_nm` (default `DEFAULT_DLS_TEM_MAX_DELTA_NM = 20.0` nm), `ratio > max_ratio` (default `DEFAULT_DLS_TEM_MAX_RATIO = 1.5`), or `delta_nm < 0.0` (`Dh_nm < d_tem_total`).
-   - **Failure mode surfaced:** Large excess `D_h` indicates thick hydration/corona swelling or colloidal aggregation, making `D_h` unsuitable as a dry core size in SA/V or shell-dilution calculations; `D_h < d_tem_total` flags shape or sampling anomalies.
+   - **Failure mode surfaced:** A large excess `D_h` indicates a thick hydration layer, corona swelling, or aggregation. `D_h` is then not a dry core size and must not be used in SA/V or shell-dilution calculations. `D_h < d_tem_total` indicates a shape or sampling anomaly.
 3. **`bioassay_interference`** (`status`: `pass` | `warn`)
    - **Mechanism:** Checks assay readout modality against supplied cell-free optical control flags (`COLORIMETRIC_ASSAYS`: `MTT`, `LDH`, `hemolysis`; `FLUORESCENT_ASSAYS`: `DCFH-DA`; bioluminescent `ATP` requires no optical control).
    - **Trigger condition:** `WARN` when a colorimetric assay has `has_absorbance_control=False` or `DCFH-DA` has `has_fluorescence_control=False`.

@@ -8,13 +8,13 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill whenever evaluating nanoparticle-protein corona interfaces across blood (`pH 7.4`) and endosomal/lysosomal (`pH 5.0`) environments or planning isolated remote GPU folding and relaxation jobs, including:
+Use this skill when evaluating nanoparticle-protein corona interfaces at blood (`pH 7.4`) and endosomal/lysosomal (`pH 5.0`) conditions, or when planning a remote GPU folding or relaxation job:
 
 - Looking up verified local AFDB or RCSB PDB structures strictly read-only (no network I/O) with SHA-256 checksum reporting for the six-protein serum corona panel: HSA (`P02768`, `1AO6`), transferrin (`P02787`, `3V83`), complement C3 (`P01024`, `2A73`), ApoA1 (`P02647`, `3R2P`), IgG1 Fc (`P01857`, `3AVE`), and fibrinogen alpha/beta/gamma (`P02671`/`P02675`/`P02679`, `3GHG`).
 - Computing aqueous Debye-Huckel screening lengths (`kappa^-1`) and comparing screened electrostatic attraction/repulsion between nanoparticle zeta potential and protein net charge at `pH 7.4` vs `pH 5.0`.
 - Generating deterministic dry-run `WorkerRequest` execution plans for remote lab GPU folding (`boltz`, `chai`, `af2`) and optional short implicit-solvent OpenMM delta-RMSD relaxation (`+openmm_relax`) via `SSHDockerWorkerAdapter` or `SlurmWorkerAdapter` with a static `gpu_vram_gate` check.
 
-## Bound FastMCP Tools
+## Bound MCP Tools
 
 - **Tool:** `screen_corona_interface`
   - **Backing module:** `nanotox_workbench.corona.interface`
@@ -36,7 +36,7 @@ Use this skill whenever evaluating nanoparticle-protein corona interfaces across
 
 - **Debye-Huckel screening length:** `kappa^-1 = sqrt(eps_r * eps_0 * k_B * T / (2 * N_A * e^2 * I_SI))` with `I_SI = 1000 * ionic_strength_mol_l` (`mol/m^3`), yielding ~`0.785 nm` at `0.15 mol/L` and `25 C`.
 - **Screened electrostatic interaction proxy (`k_B T`):** `S = -(q_protein * zeta / V_T) * exp(-d / kappa^-1)` where `V_T = k_B T / e` (~`25.69 mV` at `25 C`); `S > 0` classifies as `attraction`, `S < 0` as `repulsion`, and `S == 0` as `neutral`. When panel or explicit charges are absent, `estimate_protein_net_charge` applies `q(pH) = titration_slope * (pI - pH)`.
-- **Mandatory ProvenanceBadge display:** Report the exact `ProvenanceBadge` on every output: `measured` for cached PDB structures, `mechanistic_model` for AFDB structures, electrostatic proxies, and completed folding/OpenMM worker runs, and `unavailable` for cache misses or dry-run plans. Never present a dry-run plan or electrostatic proxy as measured binding affinity or executed MD unfolding (`delta_rmsd`).
+- **ProvenanceBadge on every output:** `measured` for a cached experimental PDB structure; `mechanistic_model` for a predicted AFDB structure, an electrostatic score, or a completed folding or OpenMM run; `unavailable` for a cache miss or a dry-run plan. An electrostatic score is a screened-charge estimate, not a binding affinity, and a dry-run plan contains no `delta_rmsd`; report both as such. The `plan_remote_gpu_worker` MCP response labels the plan `not_modeled` rather than `unavailable`; either way it is a plan, not a result.
 
 ## VerificationCheck Failure Modes and Guardrails
 

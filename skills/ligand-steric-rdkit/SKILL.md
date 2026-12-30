@@ -8,7 +8,7 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill whenever an analysis evaluates nanoparticle surface coatings, anchors, polymer spacers, or bio-functional ligands from SMILES or `LigandSpec` records, including:
+Use this skill when analysing nanoparticle surface coatings, anchors, polymer spacers, or bio-functional ligands from SMILES or `LigandSpec` records:
 
 - Generating deterministic 3D conformer ensembles (`ETKDGv3` + `MMFF94s`/`UFF`) and 2D physicochemical descriptors (`molecular_weight_da`, `logp`, `tpsa_a2`, `hbd`, `hba`, `rotatable_bonds`, `formal_charge`, `heavy_atom_count`), steric `cone_angle_deg`, `excluded_footprint_nm2`, and SMARTS `reactive_alerts`.
 - Classifying grafted polymer chains into `mushroom`, `transition`, or `brush` conformations from grafting density (`grafting_density_per_nm2`) and Flory radius (`R_F`).
@@ -16,7 +16,7 @@ Use this skill whenever an analysis evaluates nanoparticle surface coatings, anc
 - Computing total, polar/apolar, and sterically accessible reactive solvent-accessible surface area (`rSASA`) in `A^2` and `nm^2`.
 - Estimating Henderson-Hasselbalch net molecular charge across physiological (`pH 7.4`) and endosomal/lysosomal (`pH 5.0`) conditions.
 
-## Bound FastMCP Tool
+## Bound MCP Tool
 
 - **Tool:** `analyze_ligand_sterics`
 - **Backing module:** `nanotox_workbench.ligands.sterics`
@@ -43,7 +43,7 @@ Use this skill whenever an analysis evaluates nanoparticle surface coatings, anc
   - `accessible_fraction = 1 - burial_ratio`
 - **Reactive SASA (`compute_reactive_sasa`):** `rdFreeSASA.CalcSASA` on the lowest-energy conformer (`probe_radius_a = 1.4` Angstrom, periodic-table van der Waals radii); default reactive atoms are N, O, Si, P, S and their directly bonded hydrogens unless custom `reactive_smarts` are provided. `accessible_reactive_sasa_nm2 = reactive_atom_sasa_nm2 * accessible_fraction`.
 - **Offline pH charge (`charge_estimate`, method `smarts_henderson_hasselbalch_v1`):** priority-ordered non-overlapping SMARTS pKa table applying `q = -1 / (1 + 10^(pKa - pH))` for acids and `q = +1 / (1 + 10^(pH - pKa))` for bases, plus preserved non-ionisable formal charges.
-- **Provenance:** every returned result model carries `provenance_badge = ProvenanceBadge.MECHANISTIC_MODEL`.
+- **Provenance:** every result model returns `provenance_badge = ProvenanceBadge.MECHANISTIC_MODEL`, since all values come from conformer geometry and the offline pKa table rather than measurement.
 
 ## VerificationCheck Failure Modes and Guardrails
 

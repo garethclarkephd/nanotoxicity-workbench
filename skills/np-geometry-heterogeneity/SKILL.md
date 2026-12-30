@@ -8,14 +8,14 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill whenever an analysis requires deterministic nanoscale geometry or dose-metric conversion for bare or core-shell nanoparticles (`NanoparticleSpec`, `CoreDistribution`, `LayerSpec`), including:
+Use this skill when an analysis needs nanoscale geometry or dose-metric conversion for bare or core-shell nanoparticles (`NanoparticleSpec`, `CoreDistribution`, `LayerSpec`):
 
-- Computing ensemble surface-area-to-volume ratio (`A/V`) and specific surface area (`SSA`) for monodisperse, truncated log-normal, or empirical weighted radius distributions without introducing monodisperse mean-radius bias.
+- Computing the ensemble surface-area-to-volume ratio (`A/V`) and specific surface area (`SSA`) for monodisperse, truncated log-normal, or weighted empirical radius distributions, avoiding the bias from substituting a mean radius.
 - Estimating the outermost atomic layer fraction (`surface_atom_fraction`) of a crystalline core from diameter and lattice/bulk atom densities.
 - Quantifying exposed core surface fraction (`f_exposed`) beneath single or multilayer shells with partial coverage (`coverage_fraction`), open porosity (`porosity`, `open_porosity_fraction`), off-center eccentricity (`eccentricity_offset_nm`), or shell thickness variability (`thickness_sd_nm`) relative to a material-specific `pinhole_threshold_nm`.
 - Converting nanoparticle doses between mass (`g`, `mg`, `ug`, `ng`), surface area (`m2`, `cm2`, `mm2`, `um2`, `nm2`), and particle number (`particles`).
 
-## Bound FastMCP Tool
+## Bound MCP Tool
 
 - **Tool:** `analyze_np_geometry`
 - **Backing module:** `nanotox_workbench.geometry.core_shell`
