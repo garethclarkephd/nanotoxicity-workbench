@@ -1,5 +1,6 @@
 # Local agent orchestration config & scratch (never commit)
 .local/
+.claude/
 
 # Python / uv
 __pycache__/
