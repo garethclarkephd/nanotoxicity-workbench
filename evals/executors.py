@@ -779,6 +779,75 @@ class CLIExecutor:
         )
 
 
+_ACP_HOST_ENV_VARS = (
+    "GEMINI_HOME",
+    "AGY_CLI_FORCE_FILE_TOKEN_STORAGE",
+    "AGY_ACP_FORCE_FILE_STORAGE",
+    "ANTIGRAVITY_APP_DATA_DIR",
+    "ANTIGRAVITY_LS_ADDRESS",
+    "ANTIGRAVITY_CSRF_TOKEN",
+    "ANTIGRAVITY_CONVERSATION_ID",
+    "ANTIGRAVITY_ROOT_CONVERSATION_ID",
+)
+
+
+def _kill_process_tree(proc: subprocess.Popen[Any]) -> None:
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+            capture_output=True,
+            check=False,
+            timeout=10,
+        )
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
+def _run_real_subprocess_unpiped(
+    argv: list[str],
+    *,
+    stdin_payload: str | None,
+    timeout_s: float,
+    cwd: Path | str | None,
+    env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    """Run ``argv`` backed by temp files instead of pipes so Windows grandchildren cannot hang EOF."""
+    with (
+        tempfile.TemporaryFile(mode="w+b") as stdin_fh,
+        tempfile.TemporaryFile(mode="w+b") as stdout_fh,
+        tempfile.TemporaryFile(mode="w+b") as stderr_fh,
+    ):
+        if stdin_payload is not None:
+            stdin_fh.write(stdin_payload.encode("utf-8"))
+            stdin_fh.flush()
+            stdin_fh.seek(0)
+        proc = subprocess.Popen(
+            argv,
+            stdin=stdin_fh if stdin_payload is not None else subprocess.DEVNULL,
+            stdout=stdout_fh,
+            stderr=stderr_fh,
+            shell=False,
+            cwd=str(cwd) if cwd is not None else None,
+            env=env,
+        )
+        try:
+            returncode = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            _kill_process_tree(proc)
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            raise
+        stdout_fh.seek(0)
+        stderr_fh.seek(0)
+        out_text = stdout_fh.read().decode("utf-8", errors="replace")
+        err_text = stderr_fh.read().decode("utf-8", errors="replace")
+        return subprocess.CompletedProcess(argv, returncode, stdout=out_text, stderr=err_text)
+
+
 def _run_cli_subprocess(
     runner: SubprocessRunner,
     argv: list[str],
@@ -786,20 +855,33 @@ def _run_cli_subprocess(
     stdin_payload: str | None,
     timeout_s: float,
     cwd: Path | str | None,
+    env: dict[str, str] | None = None,
 ) -> str:
     try:
-        proc = runner(
-            argv,
-            input=stdin_payload,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            capture_output=True,
-            shell=False,
-            timeout=timeout_s,
-            check=False,
-            cwd=str(cwd) if cwd is not None else None,
-        )
+        if runner is subprocess.run:
+            proc = _run_real_subprocess_unpiped(
+                argv,
+                stdin_payload=stdin_payload,
+                timeout_s=timeout_s,
+                cwd=cwd,
+                env=env,
+            )
+        else:
+            kwargs: dict[str, Any] = {
+                "input": stdin_payload,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+                "capture_output": True,
+                "shell=False": False,
+            }
+            kwargs.pop("shell=False", None)
+            kwargs["shell"] = False
+            kwargs["timeout"] = timeout_s
+            kwargs["check"] = False
+            if cwd is not None:
+                kwargs["cwd"] = str(cwd)
+            proc = runner(argv, **kwargs)
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
         raise ExecutorError(f"CLI executor failed to run: {exc}") from None
     if proc.returncode != 0:
@@ -993,12 +1075,14 @@ class SubscriptionCLIExecutor:
                     f"-p={prompt}",
                 ]
             )
+        clean_env = {k: v for k, v in os.environ.items() if k not in _ACP_HOST_ENV_VARS}
         return _run_cli_subprocess(
             self._runner,
             argv,
             stdin_payload=None,
             timeout_s=self.timeout_s,
             cwd=tmp_dir,
+            env=clean_env,
         )
 
     def _invoke_codex(self, tmp_dir: Path, model_id: str, ablation: str, prompt: str) -> str:
