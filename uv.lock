@@ -1125,7 +1125,7 @@ requires-dist = [
     { name = "h5py", marker = "extra == 'arrays'" },
     { name = "marimo" },
     { name = "matplotlib" },
-    { name = "mcp" },
+    { name = "mcp", specifier = ">=2.0" },
     { name = "nbformat", specifier = ">=5.10" },
     { name = "numpy" },
     { name = "pandas" },

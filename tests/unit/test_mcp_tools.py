@@ -4,6 +4,7 @@
 import asyncio
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,12 @@ EXPECTED_TOOLS = {
     "generate_oecd_aop_report",
 }
 PLUGIN_PATH = Path(__file__).resolve().parents[2] / "plugin.json"
+_SUBPROC_ENV = {
+    **os.environ,
+    "PYTHONPATH": os.pathsep.join(
+        filter(None, [str(PLUGIN_PATH.parent / "src"), os.environ.get("PYTHONPATH", "")])
+    ),
+}
 
 
 def test_build_server_registers_exactly_ten_tools() -> None:
@@ -46,13 +53,27 @@ def test_plugin_manifest_lists_same_tools() -> None:
     )
 
 
+def _unwrap_structured(result: object) -> dict:
+    """Extract structured dict payload across both mcp 2.x and mcp 1.x call_tool outputs."""
+    structured = getattr(result, "structured_content", None)
+    if isinstance(structured, dict):
+        return structured
+    if isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
+        return result[1]
+    if isinstance(result, list) and result and hasattr(result[0], "text"):
+        parsed = json.loads(result[0].text)
+        if isinstance(parsed, dict):
+            return parsed
+    raise AssertionError(f"unexpected call_tool return shape: {result!r}")
+
+
 def test_analyze_np_geometry_end_to_end() -> None:
     payload = {
         "core_radii_nm": [4.0, 5.0, 6.0, 5.5, 4.5],
         "density_g_cm3": 5.2,
     }
     result = asyncio.run(build_server().call_tool("analyze_np_geometry", payload))
-    data = result.structured_content
+    data = _unwrap_structured(result)
     assert isinstance(data, dict)
     sav = data["sav"]["sa_to_volume_per_nm"]
     assert isinstance(sav, float)
@@ -63,7 +84,7 @@ def test_analyze_np_geometry_end_to_end() -> None:
 
 def _call(name: str, payload: dict) -> dict:
     result = asyncio.run(build_server().call_tool(name, payload))
-    data = result.structured_content
+    data = _unwrap_structured(result)
     assert isinstance(data, dict)
     json.dumps(data)
     return data
@@ -198,6 +219,7 @@ def test_mcp_server_import_defers_heavy_scientific_modules() -> None:
         text=True,
         check=True,
         timeout=30,
+        env=_SUBPROC_ENV,
     )
     assert json.loads(proc.stdout.strip()) == []
 
@@ -210,6 +232,7 @@ def test_mcp_stdio_handshake_lists_ten_tools() -> None:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        env=_SUBPROC_ENV,
     )
     assert proc.stdin is not None and proc.stdout is not None
     try:
@@ -309,6 +332,7 @@ def test_generate_oecd_aop_report_stays_lightweight() -> None:
         text=True,
         check=True,
         timeout=30,
+        env=_SUBPROC_ENV,
     )
     assert json.loads(proc.stdout.strip()) == []
 

@@ -22,7 +22,7 @@ dependencies = [
     "statsmodels",
     "marimo",
     "nbformat>=5.10",
-    "mcp",
+    "mcp>=2.0",
     "matplotlib",
     "plotly",
 ]
@@ -60,7 +60,10 @@ packages = ["src/nanotox_workbench"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+norecursedirs = [".*", ".claude", ".local", ".venv", "build", "dist", "__marimo__"]
+addopts = ["--ignore=.claude", "--ignore=.local"]
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+extend-exclude = [".claude", ".local"]

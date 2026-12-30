@@ -99,7 +99,15 @@ EXPECTED_MCP_TOOLS: frozenset[str] = frozenset(
 def _call_mcp_tool(tool_name: str, arguments: dict) -> dict:
     """Invoke a registered MCP tool synchronously and verify JSON serializability."""
     result = asyncio.run(build_server().call_tool(tool_name, arguments))
-    data = result.structured_content
+    structured = getattr(result, "structured_content", None)
+    if isinstance(structured, dict):
+        data = structured
+    elif isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
+        data = result[1]
+    elif isinstance(result, list) and result and hasattr(result[0], "text"):
+        data = json.loads(result[0].text)
+    else:
+        raise AssertionError(f"unexpected call_tool return shape: {result!r}")
     assert isinstance(data, dict)
     json.dumps(data)
     return data

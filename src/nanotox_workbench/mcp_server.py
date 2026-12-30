@@ -12,8 +12,12 @@ import sys
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel, ValidationError
+
+try:
+    from mcp.server.mcpserver import MCPServer
+except ModuleNotFoundError:  # mcp 1.x fallback before FastMCP -> MCPServer rename in 2.0
+    from mcp.server.fastmcp import FastMCP as MCPServer  # type: ignore[no-redef]
 
 SERVER_NAME = "nanotoxicity-workbench"
 TOOL_NAMES: tuple[str, ...] = (
