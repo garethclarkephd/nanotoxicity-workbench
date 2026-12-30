@@ -120,7 +120,8 @@ def clean_clone(ctx: Context) -> Result:
     marker = ctx.clone_dir / "review-clone-report.json"
     if not marker.is_file():
         return Result(FAIL, f"no review-clone-report.json under {ctx.clone_dir}")
-    data = json.loads(marker.read_text(encoding="utf-8"))
+    # PowerShell 5.1 writes UTF-8 with a BOM, which json.loads rejects.
+    data = json.loads(marker.read_text(encoding="utf-8-sig"))
     failures = [k for k, v in data.get("steps", {}).items() if v.get("exit_code") not in (0, None)]
     evidence = [
         f"{name}: exit={info.get('exit_code')} {info.get('seconds', '?')}s"
