@@ -42,16 +42,16 @@ class DLSZetaRecord(_FairRecord):
     """DLS hydrodynamic size and zeta potential measurement with its dispersion context."""
 
     solvent: NonEmptyStr
-    viscosity_mPa_s: float = Field(gt=0)
-    refractive_index: float = Field(gt=0)
-    temperature_C: float = Field(gt=-273.15)
-    pH: float = Field(ge=0, le=14)
-    ionic_strength_mM: float = Field(ge=0)
-    scattering_angle_deg: float = Field(gt=0, lt=180)
+    viscosity_mPa_s: float = Field(gt=0, allow_inf_nan=False)
+    refractive_index: float = Field(gt=0, allow_inf_nan=False)
+    temperature_C: float = Field(gt=-273.15, allow_inf_nan=False)
+    pH: float = Field(ge=0, le=14, allow_inf_nan=False)
+    ionic_strength_mM: float = Field(ge=0, allow_inf_nan=False)
+    scattering_angle_deg: float = Field(gt=0, lt=180, allow_inf_nan=False)
     analysis_method: DLSAnalysisMethod
-    Dh_nm: float = Field(gt=0)
-    PDI: float = Field(ge=0, le=1)
-    zeta_mV: float
+    Dh_nm: float = Field(gt=0, allow_inf_nan=False)
+    PDI: float = Field(ge=0, le=1, allow_inf_nan=False)
+    zeta_mV: float = Field(allow_inf_nan=False)
     instrument_metadata: dict[str, str | float | int | bool | None] = Field(default_factory=dict)
     units: dict[str, str] = Field(default_factory=dict)
     uncertainty: dict[str, float] = Field(default_factory=dict)
@@ -61,13 +61,13 @@ class DLSZetaRecord(_FairRecord):
 class TEMRecord(_FairRecord):
     """TEM core-size measurement; ``shell_thickness_nm`` is None for core-only particles."""
 
-    accelerating_voltage_kV: float = Field(gt=0)
-    pixel_calibration_nm_per_px: float = Field(gt=0)
+    accelerating_voltage_kV: float = Field(gt=0, allow_inf_nan=False)
+    pixel_calibration_nm_per_px: float = Field(gt=0, allow_inf_nan=False)
     stained: bool
     n_particles_counted: int = Field(gt=0)
-    d_TEM_nm: float = Field(gt=0)
-    shell_thickness_nm: float | None = Field(default=None, ge=0)
-    aspect_ratio: float | None = Field(default=None, ge=1)
+    d_TEM_nm: float = Field(gt=0, allow_inf_nan=False)
+    shell_thickness_nm: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    aspect_ratio: float | None = Field(default=None, ge=1, allow_inf_nan=False)
 
 
 class RadiationSource(StrEnum):

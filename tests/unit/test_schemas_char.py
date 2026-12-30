@@ -8,7 +8,10 @@ from nanotox_workbench.schemas.characterization import (
     PHASE2_MODALITY_REGISTRY,
     XRD_WAVELENGTH_ANGSTROM,
     BioassayRecord,
+    DLSAnalysisMethod,
+    DLSZetaRecord,
     RadiationSource,
+    TEMRecord,
     XRDRecord,
 )
 from nanotox_workbench.schemas.verification import DataOrigin
@@ -92,3 +95,49 @@ def test_phase2_registry_keys_are_exactly_the_reserved_nine() -> None:
         "mri",
         "magnetic_hyperthermia",
     }
+
+
+@pytest.mark.parametrize("bad_value", [float("nan"), float("inf"), float("-inf")])
+def test_dls_and_tem_reject_non_finite_floats(bad_value: float) -> None:
+    """DLSZetaRecord and TEMRecord must reject NaN and Inf at schema validation."""
+    with pytest.raises(ValidationError):
+        DLSZetaRecord(
+            solvent="water",
+            viscosity_mPa_s=0.89,
+            refractive_index=1.33,
+            temperature_C=25.0,
+            pH=7.4,
+            ionic_strength_mM=150.0,
+            scattering_angle_deg=173.0,
+            analysis_method=DLSAnalysisMethod.CUMULANT,
+            Dh_nm=bad_value,
+            PDI=0.12,
+            zeta_mV=-22.0,
+            data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        )
+
+    with pytest.raises(ValidationError):
+        DLSZetaRecord(
+            solvent="water",
+            viscosity_mPa_s=0.89,
+            refractive_index=1.33,
+            temperature_C=25.0,
+            pH=7.4,
+            ionic_strength_mM=150.0,
+            scattering_angle_deg=173.0,
+            analysis_method=DLSAnalysisMethod.CUMULANT,
+            Dh_nm=28.0,
+            PDI=0.12,
+            zeta_mV=bad_value,
+            data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        )
+
+    with pytest.raises(ValidationError):
+        TEMRecord(
+            accelerating_voltage_kV=200.0,
+            pixel_calibration_nm_per_px=0.2,
+            stained=False,
+            n_particles_counted=120,
+            d_TEM_nm=bad_value,
+            data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        )

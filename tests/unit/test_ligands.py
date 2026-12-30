@@ -258,3 +258,59 @@ def test_invalid_inputs_raise_value_error(fn: object, args: tuple, kwargs: dict)
     """Invalid chemical or physical parameters must raise ValueError."""
     with pytest.raises(ValueError):
         fn(*args, **kwargs)  # type: ignore[operator]
+
+
+def test_analyze_ligand_spec_converts_rg_to_flory_radius() -> None:
+    """analyze_ligand_spec must convert R_g to R_F = sqrt(6) * R_g unless overridden."""
+    import math
+
+    spec = fe3o4_sio2_peg_rgd_fixture()
+    mpeg8_spec = spec.ligands[1]
+    result = analyze_ligand_spec(mpeg8_spec, n_conformers=4, seed=11)
+    expected_rf = math.sqrt(6.0) * result.conformers.radius_of_gyration_nm.mean_nm
+    assert result.flory_regime.flory_radius_nm == pytest.approx(expected_rf, rel=1e-6)
+
+    overridden = analyze_ligand_spec(
+        mpeg8_spec, n_conformers=4, seed=11, flory_radius_nm=3.2
+    )
+    assert overridden.flory_regime.flory_radius_nm == pytest.approx(3.2, rel=1e-6)
+
+
+def test_compute_steric_burial_inverts_alexander_de_gennes_when_rf_omitted() -> None:
+    """Omitting brush_flory_radius_nm must invert H = R_F * (R_F / D)^((1-nu)/nu)."""
+    flory = classify_flory_regime(1.0, flory_radius_nm=2.0, flory_exponent=0.6)
+    burial = compute_steric_burial(
+        target_reach_nm=1.0,
+        brush_height_nm=flory.estimated_brush_height_nm,
+        brush_grafting_density_per_nm2=1.0,
+        flory_exponent=0.6,
+    )
+    assert burial.brush_flory_radius_nm == pytest.approx(2.0, rel=1e-6)
+    assert burial.brush_flory_radius_nm < flory.estimated_brush_height_nm
+
+
+def test_charge_estimate_handles_protonated_amines_quaternary_and_anilides() -> None:
+    """Pre-protonated amines must titrate like neutral forms; anilides stay neutral."""
+    # Pre-protonated primary, secondary, tertiary amines match neutral forms across pH
+    for neutral, protonated in [
+        ("CCN", "CC[NH3+]"),
+        ("CCNC", "CC[NH2+]C"),
+        ("CCN(C)C", "CC[NH+](C)C"),
+    ]:
+        assert charge_estimate(protonated, ph=7.4).estimated_charge == pytest.approx(
+            charge_estimate(neutral, ph=7.4).estimated_charge, abs=1e-6
+        )
+        assert charge_estimate(protonated, ph=13.0).estimated_charge == pytest.approx(
+            charge_estimate(neutral, ph=13.0).estimated_charge, abs=1e-6
+        )
+        assert charge_estimate(protonated, ph=13.0).estimated_charge < 0.05
+
+    # Permanent quaternary ammonium remains +1 even at pH 13
+    assert charge_estimate("C[N+](C)(C)C", ph=13.0).estimated_charge == pytest.approx(1.0, abs=1e-6)
+
+    # Acetanilide (anilide amide) must not match basic aromatic_amine even at pH 2
+    assert charge_estimate("CC(=O)Nc1ccccc1", ph=2.0).estimated_charge == pytest.approx(
+        0.0, abs=1e-6
+    )
+    # Aniline itself remains basic at pH 2
+    assert charge_estimate("Nc1ccccc1", ph=2.0).estimated_charge > 0.99

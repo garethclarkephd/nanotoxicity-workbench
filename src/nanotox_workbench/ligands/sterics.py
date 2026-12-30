@@ -185,17 +185,42 @@ _PKA_TABLE: tuple[tuple[str, str, str, float], ...] = (
     ("sulfonic_acid", "[SX4](=O)(=O)[OX2H1,OX1-]", "acid", 1.0),
     ("phosphonic_acid_1", "[PX4](=O)([OX2H1,OX1-])[OX2H1,OX1-]", "acid", 2.0),
     ("phosphonic_acid_mono", "[PX4](=O)[OX2H1,OX1-]", "acid", 2.0),
-    ("guanidine", "[CX3](=[NX2])([NX3])[NX3]", "base", 12.5),
-    ("amidine", "[CX3](=[NX2])[NX3;H2,H1]", "base", 11.5),
-    ("alpha_carboxylic_acid", "[CX3;$([CX3][CX4][NX3])](=O)[OX2H1,OX1-]", "acid", 3.1),
+    ("guanidine", "[CX3](=[NX2,NX3+])([NX3])[NX3]", "base", 12.5),
+    ("amidine", "[CX3](=[NX2,NX3+])[NX3;H2,H1]", "base", 11.5),
+    ("alpha_carboxylic_acid", "[CX3;$([CX3][CX4][NX3,NX4+])](=O)[OX2H1,OX1-]", "acid", 3.1),
     ("carboxylic_acid", "[CX3](=O)[OX2H1,OX1-]", "acid", 4.0),
-    ("alpha_primary_amine", "[NX3;H2;+0;!$(NC=O);!$(N[a]);!$(N=*);$(N[CX4][CX3]=O)]", "base", 8.0),
-    ("aliphatic_primary_amine", "[NX3;H2;+0;!$(NC=O);!$(N[a]);!$(N=*)]", "base", 10.5),
-    ("aliphatic_secondary_amine", "[NX3;H1;+0;!$(NC=O);!$(N[a]);!$(N=*)]", "base", 10.0),
-    ("aliphatic_tertiary_amine", "[NX3;H0;+0;!$(NC=O);!$(N[a]);!$(N=*)]", "base", 9.5),
+    (
+        "alpha_primary_amine",
+        "[$([NX3;H2;+0]),$([NX4;H3;+1]);!$(NC=O);!$(N[a]);!$(N=*);$(N[CX4][CX3]=O)]",
+        "base",
+        8.0,
+    ),
+    (
+        "aliphatic_primary_amine",
+        "[$([NX3;H2;+0]),$([NX4;H3;+1]);!$(NC=O);!$(N[a]);!$(N=*)]",
+        "base",
+        10.5,
+    ),
+    (
+        "aliphatic_secondary_amine",
+        "[$([NX3;H1;+0]),$([NX4;H2;+1]);!$(NC=O);!$(N[a]);!$(N=*)]",
+        "base",
+        10.0,
+    ),
+    (
+        "aliphatic_tertiary_amine",
+        "[$([NX3;H0;+0]),$([NX4;H1;+1]);!$(NC=O);!$(N[a]);!$(N=*)]",
+        "base",
+        9.5,
+    ),
     ("imidazole", "[nX2;r5;+0;$([nX2]1cc[nH]c1),$([nX2]1c[nH]cc1)]", "base", 6.0),
     ("pyridine", "[nX2;r6;+0]", "base", 5.2),
-    ("aromatic_amine", "[NX3;H2,H1;+0;$(N[a])]", "base", 4.6),
+    (
+        "aromatic_amine",
+        "[$([NX3;H2,H1;+0]),$([NX4;H3,H2;+1]);$(N[a]);!$(NC=O);!$(N=*)]",
+        "base",
+        4.6,
+    ),
     ("thiol", "[SX2H1;!$(S(=O))]", "acid", 8.3),
     ("phenol", "[OX2H1;$([OH][c])]", "acid", 10.0),
 )
@@ -510,6 +535,7 @@ def compute_steric_burial(
     brush_grafting_density_per_nm2: float,
     *,
     brush_flory_radius_nm: float | None = None,
+    flory_exponent: float = _DEFAULT_FLORY_EXPONENT,
     transition_tolerance: float = _DEFAULT_TRANSITION_TOLERANCE,
 ) -> StericBurialResult:
     """Compute steric burial ratio of a short co-grafted ligand beneath a taller brush.
@@ -518,6 +544,10 @@ def compute_steric_burial(
     coverage ``min(1, (R_F / D)^2)`` = ``min(1, sigma * R_F^2)`` so a ligand extending above
     the brush has ``burial_ratio == 0``, while a recessed ligand under a dense brush approaches
     full occlusion.
+
+    When ``brush_flory_radius_nm`` is omitted, ``R_F`` is recovered by inverting the
+    Alexander-de Gennes height relation ``H = R_F * (R_F / D)^((1 - nu) / nu)`` for a
+    compressed brush (``R_F = H^nu * D^(1 - nu)`` when ``H > D``) and ``R_F = H`` otherwise.
     """
     reach = float(target_reach_nm)
     if not math.isfinite(reach) or reach < 0.0:
@@ -527,15 +557,24 @@ def compute_steric_burial(
     sigma = _validate_positive_finite(
         brush_grafting_density_per_nm2, "brush_grafting_density_per_nm2"
     )
-    rf = (
-        height
-        if brush_flory_radius_nm is None
-        else _validate_positive_finite(brush_flory_radius_nm, "brush_flory_radius_nm")
-    )
+    nu = float(flory_exponent)
+    if not math.isfinite(nu) or not (0.0 < nu <= 1.0):
+        msg = "flory_exponent must be finite and in (0, 1]"
+        raise ValueError(msg)
+
+    anchor_spacing_nm = sigma**-0.5
+    if brush_flory_radius_nm is None:
+        if height > anchor_spacing_nm:
+            rf = (height**nu) * (anchor_spacing_nm ** (1.0 - nu))
+        else:
+            rf = height
+    else:
+        rf = _validate_positive_finite(brush_flory_radius_nm, "brush_flory_radius_nm")
 
     flory = classify_flory_regime(
         sigma,
         flory_radius_nm=rf,
+        flory_exponent=nu,
         transition_tolerance=transition_tolerance,
     )
     recess_depth_nm = max(0.0, height - reach)
@@ -718,17 +757,27 @@ def analyze_ligand_spec(
     *,
     n_conformers: int = 10,
     seed: int = _DEFAULT_SEED,
+    flory_radius_nm: float | None = None,
     transition_tolerance: float = _DEFAULT_TRANSITION_TOLERANCE,
 ) -> LigandSpecAnalysisResult:
-    """Run conformer, Flory regime, and pH 7.4/5.0 charge analysis for a ``LigandSpec``."""
+    """Run conformer, Flory regime, and pH 7.4/5.0 charge analysis for a ``LigandSpec``.
+
+    When ``flory_radius_nm`` is not supplied explicitly, estimates the unperturbed
+    end-to-end Flory radius from the conformer ensemble via ``R_F = sqrt(6) * R_g``.
+    """
     conformers = analyze_ligand_conformers(
         ligand.smiles,
         n_conformers=n_conformers,
         seed=seed,
     )
+    resolved_rf_nm = (
+        _validate_positive_finite(flory_radius_nm, "flory_radius_nm")
+        if flory_radius_nm is not None
+        else max(math.sqrt(6.0) * conformers.radius_of_gyration_nm.mean_nm, 1e-6)
+    )
     flory = classify_flory_regime(
         ligand.grafting_density_per_nm2,
-        flory_radius_nm=max(conformers.radius_of_gyration_nm.mean_nm, 1e-6),
+        flory_radius_nm=resolved_rf_nm,
         transition_tolerance=transition_tolerance,
     )
     return LigandSpecAnalysisResult(

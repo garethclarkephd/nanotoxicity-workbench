@@ -15,6 +15,7 @@ build/
 
 # Downloaded real-data caches & generated reports
 data/cache/
+__marimo__/
 *.pyc
 .DS_Store
 Thumbs.db
