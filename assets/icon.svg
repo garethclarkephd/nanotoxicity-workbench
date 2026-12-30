@@ -1,22 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="icon-title icon-desc">
-  <title id="icon-title">Nanotoxicity Workbench icon</title>
-  <desc id="icon-desc">Minimal concentric core-shell nanoparticle mark featuring a dark iron-oxide core, patchy silica shell, and radiating surface ligands in neutral slate and sky tones.</desc>
+  <title id="icon-title">Nanotoxicity Workbench icon — 2D Fe3O4@SiO2@PEG-RGD core-shell schematic (Fe3O4: magnetite iron(II,III) oxide; SiO2: silicon dioxide / silica; PEG: polyethylene glycol; RGD: arginylglycylaspartic acid peptide)</title>
+  <desc id="icon-desc">Flat 2D cross-section of a functionalized core-shell nanoparticle: Fe3O4 (magnetite, iron(II,III) oxide) core surrounded by an eccentric, patchy SiO2 (silicon dioxide / silica) shell and grafted surface ligands representing PEG (polyethylene glycol) spacers and RGD (arginylglycylaspartic acid) targeting peptides.</desc>
   <rect x="2" y="2" width="60" height="60" rx="14" fill="#1E293B" stroke="#64748B" stroke-width="2.2"/>
-  <line x1="38.56" y1="48.23" x2="40.77" y2="53.70" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="40.77" cy="53.70" r="3.0" fill="#93C5FD"/>
-  <line x1="26.59" y1="48.64" x2="24.77" y2="54.25" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="24.77" cy="54.25" r="3.0" fill="#E2E8F0"/>
-  <line x1="17.16" y1="41.27" x2="12.16" y2="44.40" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="12.16" cy="44.40" r="3.0" fill="#93C5FD"/>
-  <line x1="14.67" y1="29.56" x2="8.83" y2="28.74" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="8.83" cy="28.74" r="3.0" fill="#E2E8F0"/>
-  <line x1="20.29" y1="18.99" x2="16.34" y2="14.61" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="16.34" cy="14.61" r="3.0" fill="#93C5FD"/>
-  <line x1="31.39" y1="14.51" x2="31.18" y2="8.61" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="31.18" cy="8.61" r="3.0" fill="#E2E8F0"/>
-  <line x1="42.77" y1="18.21" x2="46.41" y2="13.56" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
-  <circle cx="46.41" cy="13.56" r="3.0" fill="#93C5FD"/>
-  <path d="M 44.2,44.6 A 17.5,17.5 0 1 1 48.8,27.2 L 43.3,28.7 A 11.8,11.8 0 1 0 40.2,40.5 Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.3" stroke-linejoin="round"/>
-  <circle cx="32" cy="32" r="9.2" fill="#0F172A" stroke="#93C5FD" stroke-width="2.0"/>
-  <path d="M 27.6,27.2 A 6.3,6.3 0 0 1 35.4,26.4" fill="none" stroke="#E2E8F0" stroke-width="1.6" stroke-linecap="round"/>
+  <g id="icon-ligands">
+    <title>Grafted surface ligands: PEG (polyethylene glycol) spacers and RGD (arginylglycylaspartic acid) targeting peptides</title>
+    <line x1="38.56" y1="48.23" x2="40.77" y2="53.70" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="40.77" cy="53.70" r="3.0" fill="#93C5FD"/>
+    <line x1="26.59" y1="48.64" x2="24.77" y2="54.25" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="24.77" cy="54.25" r="3.0" fill="#E2E8F0"/>
+    <line x1="17.16" y1="41.27" x2="12.16" y2="44.40" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="12.16" cy="44.40" r="3.0" fill="#93C5FD"/>
+    <line x1="14.67" y1="29.56" x2="8.83" y2="28.74" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="8.83" cy="28.74" r="3.0" fill="#E2E8F0"/>
+    <line x1="20.29" y1="18.99" x2="16.34" y2="14.61" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="16.34" cy="14.61" r="3.0" fill="#93C5FD"/>
+    <line x1="31.39" y1="14.51" x2="31.18" y2="8.61" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="31.18" cy="8.61" r="3.0" fill="#E2E8F0"/>
+    <line x1="42.77" y1="18.21" x2="46.41" y2="13.56" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/>
+    <circle cx="46.41" cy="13.56" r="3.0" fill="#93C5FD"/>
+  </g>
+  <g id="icon-shell">
+    <title>Eccentric, patchy SiO2 (silicon dioxide / amorphous silica) shell with exposed core gap</title>
+    <path d="M 44.2,44.6 A 17.5,17.5 0 1 1 48.8,27.2 L 43.3,28.7 A 11.8,11.8 0 1 0 40.2,40.5 Z" fill="#94A3B8" stroke="#E2E8F0" stroke-width="1.3" stroke-linejoin="round"/>
+  </g>
+  <g id="icon-core">
+    <title>Flat 2D cross-section of Fe3O4 (magnetite, iron(II,III) oxide) core</title>
+    <circle cx="32" cy="32" r="9.2" fill="#0F172A" stroke="#93C5FD" stroke-width="2.0"/>
+  </g>
 </svg>

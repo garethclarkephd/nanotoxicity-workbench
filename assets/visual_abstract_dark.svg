@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img" aria-labelledby="va-title va-desc">
   <title id="va-title">Nanotoxicity Workbench: four-stage workflow with provenance tracking</title>
-  <desc id="va-desc">Schematic Fe3O4@SiO2@PEG-RGD nanoparticle traced across four equal-width neutral slate stages: 1. Geometry and sterics (mechanistic_model), 2. Multimodal QC and MVA with Cu K-alpha 35.4 deg vs Co K-alpha 41.4 deg XRD peaks (d = 2.532 A) and grouped replicates inside a dashed PCA applicability-domain ellipse (measured and calibrated_ml), 3. Corona interface comparing pH 7.4 and pH 5.0 electrostatics where HSA (pI 4.7) remains negative while other serum proteins flip positive (mechanistic_model) with a dashed side branch to GPU planner (dry-run default), and 4. Toxicity verdict tracing Fenton/ROS to lipid peroxidation to cytotoxicity through an applicability-domain gate to a provenance-badged scorecard or a REFUSED (out_of_domain) stop. A continuous VerificationCheck guardrail rail spans all four stages above a centred six-badge ProvenanceBadge legend and single-line architecture footer.</desc>
+  <desc id="va-desc">Flat 2D schematic of an Fe3O4@SiO2@PEG-RGD nanoparticle traced across four equal-width neutral slate stages: 1. Geometry and sterics (mechanistic_model), 2. Multimodal QC and MVA with Cu K-alpha 35.4 deg vs Co K-alpha 41.4 deg XRD peaks (d = 2.532 A) and grouped replicates inside a dashed PCA applicability-domain ellipse (measured and calibrated_ml), 3. Corona interface comparing pH 7.4 and pH 5.0 electrostatics where HSA (pI 4.7) remains negative while other serum proteins flip positive (mechanistic_model) with a dashed side branch to GPU planner (dry-run default), and 4. Toxicity verdict tracing Fenton/ROS to lipid peroxidation to cytotoxicity through an applicability-domain gate to a provenance-badged scorecard or a REFUSED (out_of_domain) stop. Abbreviations: AD (applicability domain); AFDB (AlphaFold Protein Structure Database); AO (adverse outcome); AOP (Adverse Outcome Pathway); CLI (command-line interface); Co K-alpha / Cu K-alpha (cobalt / copper K-alpha X-ray characteristic radiation); CPU (central processing unit); d, A (interplanar lattice spacing in angstroms); DLS (dynamic light scattering); Fe3O4 (magnetite, iron(II,III) oxide; (311) Miller crystal plane); GBDT (gradient-boosted decision trees); GPU (graphics processing unit); GroupKFold (grouped k-fold cross-validation); HSA (human serum albumin); IgG (immunoglobulin G); KE (key event); lambda (Bragg X-ray wavelength); MCP (Model Context Protocol); MIE (molecular initiating event); ML (machine learning); MVA (multivariate analysis); OECD (Organisation for Economic Co-operation and Development); PCA, PC1, PC2 (principal component analysis, principal components 1 and 2); PDB (Protein Data Bank); PEG (polyethylene glycol); pH (potential of hydrogen); pI (isoelectric point); PLS (partial least squares); QC (quality control); RDKit (open-source cheminformatics toolkit); RGD (arginylglycylaspartic acid tripeptide); ROS (reactive oxygen species); SA/V (surface-area-to-volume ratio); SiO2 (silicon dioxide / silica); TEM (transmission electron microscopy); Tf (transferrin); 2-theta (diffraction scattering angle).</desc>
 
   <defs>
     <clipPath id="clip-card-1"><rect x="16" y="130" width="277" height="472" rx="12" ry="12"/></clipPath>
@@ -26,21 +26,33 @@
 
   <!-- Title & subtitle -->
   <text x="600" y="36" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="28" font-weight="700" fill="#F0F6FC">Nanotoxicity Workbench</text>
-  <text x="600" y="61" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Core-shell descriptor modeling, multimodal QC, corona electrostatics, and provenance-tracked AOP reporting</text>
+  <g>
+    <title>QC: quality control · AOP: Adverse Outcome Pathway</title>
+    <text x="600" y="61" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Core-shell descriptor modeling, multimodal QC, corona electrostatics, and provenance-tracked AOP reporting</text>
+  </g>
 
   <!-- Top context strip -->
   <g id="top-strip">
-    <text x="16" y="96" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" fill="#CBD5E1">Tracked particle:&#xA0;<tspan font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15" font-weight="600" fill="#F0F6FC">Fe&#x2083;O&#x2084;@SiO&#x2082;@PEG-RGD</tspan><tspan font-style="italic" font-size="15" fill="#9FB0C4">&#xA0;(schematic, not to scale)</tspan></text>
+    <g>
+      <title>Fe3O4: magnetite (iron(II,III) oxide) core · SiO2: silicon dioxide (silica) shell · PEG: polyethylene glycol brush · RGD: arginylglycylaspartic acid targeting peptide</title>
+      <text x="16" y="96" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" fill="#CBD5E1">Tracked particle:&#xA0;<tspan font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15" font-weight="600" fill="#F0F6FC">Fe&#x2083;O&#x2084;@SiO&#x2082;@PEG-RGD</tspan><tspan font-style="italic" font-size="15" fill="#9FB0C4">&#xA0;(schematic, not to scale)</tspan></text>
+    </g>
 
     <!-- Dashed side branch from Stage 3: GPU planner (dry-run default) -->
-    <rect x="610" y="73" width="277" height="34" rx="8"
-          fill="#161B22" stroke="#7D8FA6" stroke-width="1.6" stroke-dasharray="5 3"/>
-    <rect x="624.7" y="85.7" width="8.5" height="8.5" rx="1.2" fill="none" stroke="#DDD042" stroke-width="1.8" stroke-dasharray="2.6 1.8"/>
-    <text x="643" y="95.5" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">GPU planner (dry-run default)</text>
+    <g>
+      <title>GPU: graphics processing unit (dry-run SSH+Docker or Slurm job specification by default)</title>
+      <rect x="610" y="73" width="277" height="34" rx="8"
+            fill="#161B22" stroke="#7D8FA6" stroke-width="1.6" stroke-dasharray="5 3"/>
+      <rect x="624.7" y="85.7" width="8.5" height="8.5" rx="1.2" fill="none" stroke="#DDD042" stroke-width="1.8" stroke-dasharray="2.6 1.8"/>
+      <text x="643" y="95.5" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">GPU planner (dry-run default)</text>
+    </g>
     <line x1="748.5" y1="127" x2="748.5" y2="111"
           stroke="#7D8FA6" stroke-width="1.7" stroke-dasharray="3.5 2.5" marker-end="url(#arrow-up)"/>
 
-    <text x="1184" y="96" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" fill="#9FB0C4">All 4 stages run locally on CPU</text>
+    <g>
+      <title>CPU: central processing unit</title>
+      <text x="1184" y="96" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" fill="#9FB0C4">All 4 stages run locally on CPU</text>
+    </g>
   </g>
 
   <!-- Stage 1 card -->
@@ -62,31 +74,41 @@
       <line x1="125.3" y1="373.5" x2="123.6" y2="385.9" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="127.7" y1="386.5" x2="119.4" y2="385.3" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="butt"/><line x1="92.2" y1="352.8" x2="81.8" y2="359.8" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="84.2" y1="363.3" x2="79.5" y2="356.3" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="butt"/><line x1="85.4" y1="314.4" x2="73.3" y2="311.4" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="72.3" y1="315.4" x2="74.3" y2="307.3" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="butt"/><line x1="109.5" y1="283.6" x2="103.6" y2="272.6" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="99.9" y1="274.6" x2="107.3" y2="270.6" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="butt"/><line x1="148.4" y1="280.9" x2="152.7" y2="269.1" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="148.7" y1="267.7" x2="156.6" y2="270.6" stroke="#F8FAFC" stroke-width="3.2" stroke-linecap="butt"/>
       <!-- Eccentric / patchy SiO2 shell -->
       <path d="M 166.5,359.3 A 48.0,48.0 0 1 1 175.9,306.5 L 172.3,313.4 A 31.0,31.0 0 1 0 166.3,347.5 Z" fill="#475569" stroke="#CBD5E1" stroke-width="1.8" stroke-linejoin="round"/>
-      <!-- Dark Fe3O4 core -->
-      <circle cx="144.0" cy="326.0" r="31.0" fill="#090D14" stroke="#94A3B8" stroke-width="1.8"/>
-      <!-- Cutaway facet on core -->
-      <path d="M 144.0,326.0 L 144.0,295.0 A 31.0,31.0 0 0 0 113.0,326.0 Z"
-            fill="#334155" fill-opacity="0.55" stroke="#94A3B8" stroke-width="1.2"/>
-      <line x1="125.0" y1="316.0" x2="138.0" y2="303.0" stroke="#94A3B8" stroke-width="1.1"/>
-      <line x1="120.0" y1="323.0" x2="141.0" y2="312.0" stroke="#94A3B8" stroke-width="1.1"/>
-      <text x="145.0" y="342.0" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Fe&#x2083;O&#x2084;</text>
+      <!-- Flat 2D Fe3O4 core -->
+      <g>
+        <title>2D cross-section of Fe3O4 (magnetite, iron(II,III) oxide) core</title>
+        <circle cx="144.0" cy="326.0" r="31.0" fill="#090D14" stroke="#94A3B8" stroke-width="1.8"/>
+        <text x="144.0" y="331.5" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Fe&#x2083;O&#x2084;</text>
+      </g>
 
       <!-- Callout labels (>= 15px) -->
-      <text x="33" y="206" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">Tall PEG brush</text>
-      <line x1="88" y1="212" x2="104" y2="251" stroke="#CBD5E1" stroke-width="1.3"/>
+      <g>
+        <title>PEG: polyethylene glycol steric brush</title>
+        <text x="33" y="206" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">Tall PEG brush</text>
+        <line x1="88" y1="212" x2="104" y2="251" stroke="#CBD5E1" stroke-width="1.3"/>
+      </g>
 
-      <text x="277" y="206" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">Buried RGD tip</text>
-      <line x1="216" y1="212" x2="160" y2="262" stroke="#CBD5E1" stroke-width="1.3"/>
+      <g>
+        <title>RGD: arginylglycylaspartic acid tripeptide targeting motif buried inside taller PEG brush</title>
+        <text x="277" y="206" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#F0F6FC">Buried RGD tip</text>
+        <line x1="216" y1="212" x2="160" y2="262" stroke="#CBD5E1" stroke-width="1.3"/>
+      </g>
 
       <text x="277" y="321" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#F0F6FC">Exposed</text>
       <text x="277" y="339" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#F0F6FC">core</text>
       <line x1="212" y1="326" x2="179" y2="326" stroke="#CBD5E1" stroke-width="1.4"/>
 
-      <text x="154.5" y="449" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#CBD5E1">Eccentric / patchy SiO&#x2082; shell</text>
-      <line x1="76" y1="431" x2="106" y2="369" stroke="#CBD5E1" stroke-width="1.3"/>
+      <g>
+        <title>SiO2: silicon dioxide (amorphous silica) shell</title>
+        <text x="154.5" y="449" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#CBD5E1">Eccentric / patchy SiO&#x2082; shell</text>
+        <line x1="76" y1="431" x2="106" y2="369" stroke="#CBD5E1" stroke-width="1.3"/>
+      </g>
     </g>
-    <text x="30" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">Polydisperse SA/V, exposed core</text>
-    <text x="30" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">RDKit conformers &#xB7; Flory burial</text>
+    <g>
+      <title>SA/V: surface-area-to-volume ratio · RDKit: open-source cheminformatics toolkit (ETKDGv3 3D conformers)</title>
+      <text x="30" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">Polydisperse SA/V, exposed core</text>
+      <text x="30" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">RDKit conformers &#xB7; Flory burial</text>
+    </g>
     <g><rect x="58.5" y="542.0" width="192.0" height="32.0" rx="16.0" fill="#0E2922" stroke="#26C296" stroke-width="1.6"/><circle cx="74.5" cy="558.0" r="4.5" fill="none" stroke="#26C296" stroke-width="2.2"/><text x="86.5" y="563.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#62E3BE">mechanistic_model</text></g>
     <rect x="16" y="130" width="277" height="472" rx="12" ry="12" fill="none" stroke="#73859C" stroke-width="2.0"/>
   </g>
@@ -97,8 +119,12 @@
     <g clip-path="url(#clip-card-2)">
       <rect x="313" y="130" width="277" height="44" fill="#263241"/>
     </g>
-    <text x="329" y="158" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">2. Multimodal QC &amp; MVA</text>
+    <g>
+      <title>QC: quality control · MVA: multivariate analysis</title>
+      <text x="329" y="158" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">2. Multimodal QC &amp; MVA</text>
+    </g>
     <g id="stage2-schematic">
+      <title>XRD: X-ray diffraction · Fe3O4 (311): magnetite Miller index (311) reflection · d = 2.532 A: interplanar lattice spacing in angstroms · Cu K-alpha / Co K-alpha: copper / cobalt K-alpha X-ray emission · 2-theta: diffraction angle · PCA: principal component analysis (PC1, PC2: principal components 1 and 2)</title>
       <rect x="321" y="182" width="261" height="280" rx="8"
             fill="#10161F" stroke="#6E7F94" stroke-width="1.2"/>
 
@@ -147,8 +173,11 @@
       <!-- Neutral grouped replicate markers (squares, + crosses, x crosses) -->
       <ellipse cx="415.0" cy="406.0" rx="16.5" ry="11.5" transform="rotate(-8 415 406)" fill="#263447" fill-opacity="0.7"/><rect x="403.9" y="404.9" width="6.2" height="6.2" fill="#F0F6FC"/><rect x="412.9" y="396.9" width="6.2" height="6.2" fill="#F0F6FC"/><rect x="419.9" y="406.9" width="6.2" height="6.2" fill="#F0F6FC"/><ellipse cx="461.5" cy="387.0" rx="16.5" ry="11.5" transform="rotate(-6 461.5 387)" fill="#263447" fill-opacity="0.7"/><line x1="449.4" y1="386.0" x2="456.6" y2="386.0" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="453.0" y1="382.4" x2="453.0" y2="389.6" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="459.4" y1="392.0" x2="466.6" y2="392.0" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="463.0" y1="388.4" x2="463.0" y2="395.6" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="465.4" y1="382.0" x2="472.6" y2="382.0" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><line x1="469.0" y1="378.4" x2="469.0" y2="385.6" stroke="#CBD5E1" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="506.0" cy="400.0" rx="16.5" ry="11.5" transform="rotate(-5 506 400)" fill="#263447" fill-opacity="0.7"/><line x1="493.8" y1="396.8" x2="500.2" y2="403.2" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/><line x1="493.8" y1="403.2" x2="500.2" y2="396.8" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/><line x1="504.8" y1="390.8" x2="511.2" y2="397.2" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/><line x1="504.8" y1="397.2" x2="511.2" y2="390.8" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/><line x1="509.8" y1="401.8" x2="516.2" y2="408.2" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/><line x1="509.8" y1="408.2" x2="516.2" y2="401.8" stroke="#9FB0C4" stroke-width="2.1" stroke-linecap="round"/>
     </g>
-    <text x="327" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">Bragg &#x03BB; check &#xB7; DLS vs TEM QC</text>
-    <text x="327" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">GroupKFold PLS/GBDT &#xB7; PCA AD</text>
+    <g>
+      <title>Bragg lambda: X-ray wavelength consistency check · DLS: dynamic light scattering · TEM: transmission electron microscopy · QC: quality control · GroupKFold: grouped k-fold cross-validation · PLS: partial least squares · GBDT: gradient-boosted decision trees · PCA AD: principal component analysis applicability domain · calibrated_ml: calibrated machine learning</title>
+      <text x="327" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">Bragg &#x03BB; check &#xB7; DLS vs TEM QC</text>
+      <text x="327" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">GroupKFold PLS/GBDT &#xB7; PCA AD</text>
+    </g>
     <g><rect x="395.5" y="524.0" width="112.0" height="30.0" rx="15.0" fill="#102436" stroke="#56B4E9" stroke-width="1.6"/><circle cx="411.5" cy="539.0" r="5.2" fill="#56B4E9"/><text x="423.5" y="544.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#8CD1F7">measured</text></g>
     <g><rect x="373.5" y="560.0" width="156.0" height="30.0" rx="15.0" fill="#2B200D" stroke="#E69F00" stroke-width="1.6"/><polygon points="389.5,569.6 394.9,575.0 389.5,580.4 384.1,575.0" fill="#E69F00"/><text x="401.5" y="580.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#F7C356">calibrated_ml</text></g>
     <rect x="313" y="130" width="277" height="472" rx="12" ry="12" fill="none" stroke="#73859C" stroke-width="2.0"/>
@@ -162,6 +191,7 @@
     </g>
     <text x="626" y="158" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">3. Corona interface</text>
     <g id="stage3-schematic">
+      <title>pH: potential of hydrogen (7.4 blood plasma vs 5.0 lysosome) · HSA: human serum albumin · pI: isoelectric point · Tf: transferrin · IgG: immunoglobulin G</title>
       <rect x="618" y="182" width="261" height="280" rx="8"
             fill="#10161F" stroke="#6E7F94" stroke-width="1.2"/>
 
@@ -212,8 +242,11 @@
       <text x="748.5" y="434" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" fill="#CBD5E1">Other proteins flip + at pH 5.0</text>
       <text x="748.5" y="453" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-style="italic" fill="#9FB0C4">Tf/IgG (net charge, simplified)</text>
     </g>
-    <text x="624" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">AFDB / PDB offline cache</text>
-    <text x="624" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Debye-H&#xFC;ckel electrostatics</text>
+    <g>
+      <title>AFDB: AlphaFold Protein Structure Database · PDB: Protein Data Bank (RCSB)</title>
+      <text x="624" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">AFDB / PDB offline cache</text>
+      <text x="624" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Debye-H&#xFC;ckel electrostatics</text>
+    </g>
     <g><rect x="652.5" y="542.0" width="192.0" height="32.0" rx="16.0" fill="#0E2922" stroke="#26C296" stroke-width="1.6"/><circle cx="668.5" cy="558.0" r="4.5" fill="none" stroke="#26C296" stroke-width="2.2"/><text x="680.5" y="563.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#62E3BE">mechanistic_model</text></g>
     <rect x="610" y="130" width="277" height="472" rx="12" ry="12" fill="none" stroke="#73859C" stroke-width="2.0"/>
   </g>
@@ -226,6 +259,7 @@
     </g>
     <text x="923" y="158" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="17" font-weight="700" fill="#F8FAFC">4. Toxicity verdict</text>
     <g id="stage4-schematic">
+      <title>MIE: molecular initiating event · ROS: reactive oxygen species · KE: key event · AO: adverse outcome · AD: applicability domain (in-AD vs outside AD)</title>
       <rect x="915" y="182" width="261" height="280" rx="8"
             fill="#10161F" stroke="#6E7F94" stroke-width="1.2"/>
 
@@ -285,9 +319,12 @@
       <text x="1065" y="417" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#FF9B6B">REFUSED</text>
       <text x="1100.5" y="441" text-anchor="middle" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15" font-weight="600" fill="#FF9B6B">out_of_domain</text>
     </g>
-    <text x="921" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">OECD AOP graph &amp; scorecard</text>
-    <text x="921" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Refuses out-of-domain claims</text>
-    <rect x="920.5" y="542.0" width="250.0" height="32.0" rx="16.0" fill="#212B38" stroke="#8B9EB5" stroke-width="1.4"/><text x="1045.5" y="563.0" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#E2E8F0">OECD AOP &#xB7; badged per metric</text>
+    <g>
+      <title>AOP: Adverse Outcome Pathway · OECD: Organisation for Economic Co-operation and Development (AOP framework)</title>
+      <text x="921" y="488" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#F0F6FC">AOP graph (OECD framework)</text>
+      <text x="921" y="511" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" fill="#CBD5E1">Refuses out-of-domain claims</text>
+      <rect x="920.5" y="542.0" width="250.0" height="32.0" rx="16.0" fill="#212B38" stroke="#8B9EB5" stroke-width="1.4"/><text x="1045.5" y="563.0" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" fill="#E2E8F0">AOP &amp; scorecard &#xB7; badged</text>
+    </g>
     <rect x="907" y="130" width="277" height="472" rx="12" ry="12" fill="none" stroke="#73859C" stroke-width="2.0"/>
   </g>
 
@@ -298,6 +335,7 @@
 
   <!-- Continuous VerificationCheck guardrail rail -->
   <g id="verification-rail">
+    <title>Bragg lambda: X-ray wavelength check · DLS: dynamic light scattering · TEM: transmission electron microscopy · GroupKFold: grouped k-fold cross-validation · AD: applicability domain</title>
     <line x1="154.5" y1="622" x2="154.5" y2="606" stroke="#7D8FA6" stroke-width="1.8" marker-end="url(#arrow-up)"/>
     <line x1="451.5" y1="622" x2="451.5" y2="606" stroke="#7D8FA6" stroke-width="1.8" marker-end="url(#arrow-up)"/>
     <line x1="748.5" y1="622" x2="748.5" y2="606" stroke="#7D8FA6" stroke-width="1.8" marker-end="url(#arrow-up)"/>
@@ -309,7 +347,13 @@
 
   <!-- Centred 6-badge ProvenanceBadge legend -->
   <g id="provenance-legend">
+    <title>ProvenanceBadge values: measured (experimental observation), mechanistic_model (analytical/physical calculation), calibrated_ml (in-domain calibrated machine-learning model), out_of_domain (outside applicability domain — verdict refused), not_modeled (endpoint not computed), unavailable (external structure/resource not present in cache)</title>
     <text x="600" y="687" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="700" fill="#CBD5E1">ProvenanceBadge vocabulary</text>
+    <a href="https://github.com/nanogareth/nanotoxicity-workbench#abbreviations" target="_blank">
+      <title>Click or hover for full abbreviations list: AD (applicability domain); AFDB (AlphaFold Protein Structure Database); AO (adverse outcome); AOP (Adverse Outcome Pathway); CLI (command-line interface); Co Kα / Cu Kα (cobalt / copper K-alpha X-ray radiation); CPU (central processing unit); d, Å (interplanar spacing in ångströms); DLS (dynamic light scattering); Fe3O4 (magnetite, iron(II,III) oxide; (311) Miller plane); GBDT (gradient-boosted decision trees); GPU (graphics processing unit); GroupKFold (grouped k-fold cross-validation); HSA (human serum albumin); IgG (immunoglobulin G); KE (key event); λ (Bragg X-ray wavelength); MCP (Model Context Protocol); MIE (molecular initiating event); ML (machine learning); MVA (multivariate analysis); OECD (Organisation for Economic Co-operation and Development); PCA, PC1/PC2 (principal component analysis, components 1 &amp; 2); PDB (Protein Data Bank); PEG (polyethylene glycol); pH (potential of hydrogen); pI (isoelectric point); PLS (partial least squares); QC (quality control); RDKit (open-source cheminformatics toolkit); RGD (arginylglycylaspartic acid peptide); ROS (reactive oxygen species); SA/V (surface-area-to-volume ratio); SiO2 (silicon dioxide / silica); TEM (transmission electron microscopy); Tf (transferrin); 2θ (diffraction scattering angle).</title>
+      <text x="1169" y="687" text-anchor="end" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="15" font-weight="600" text-decoration="underline" fill="#56B4E9">Abbreviations</text>
+      <path d="M 1174,686 L 1183,677 M 1176.5,677 L 1183,677 L 1183,683.5" fill="none" stroke="#56B4E9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </a>
     <g><rect x="119.0" y="698.0" width="112.0" height="32.0" rx="16.0" fill="#102436" stroke="#56B4E9" stroke-width="1.6"/><circle cx="135.0" cy="714.0" r="5.2" fill="#56B4E9"/><text x="147.0" y="719.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#8CD1F7">measured</text></g>
     <g><rect x="245.0" y="698.0" width="192.0" height="32.0" rx="16.0" fill="#0E2922" stroke="#26C296" stroke-width="1.6"/><circle cx="261.0" cy="714.0" r="4.5" fill="none" stroke="#26C296" stroke-width="2.2"/><text x="273.0" y="719.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#62E3BE">mechanistic_model</text></g>
     <g><rect x="451.0" y="698.0" width="156.0" height="32.0" rx="16.0" fill="#2B200D" stroke="#E69F00" stroke-width="1.6"/><polygon points="467.0,708.6 472.4,714.0 467.0,719.4 461.6,714.0" fill="#E69F00"/><text x="479.0" y="719.1" font-family="'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', Consolas, monospace" font-size="15.0" font-weight="600" fill="#F7C356">calibrated_ml</text></g>
@@ -320,5 +364,8 @@
 
   <!-- Subtle divider & single footer line -->
   <line x1="16" y1="748" x2="1184" y2="748" stroke="#6E7F94" stroke-width="1.0"/>
-  <text x="600" y="774" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#CBD5E1">One Python core &#xB7; 6 skills &#xB7; MCP server (10 tools) &#xB7; CLI &#xB7; 3 tutorials &#xB7; 20 eval tasks</text>
+  <g>
+    <title>MCP: Model Context Protocol · CLI: command-line interface · eval: deterministic failure-mode evaluation</title>
+    <text x="600" y="774" text-anchor="middle" font-family="'Inter', 'Helvetica Neue', Arial, 'Liberation Sans', sans-serif" font-size="16" font-weight="500" fill="#CBD5E1">One Python core &#xB7; 6 skills &#xB7; MCP server (10 tools) &#xB7; CLI &#xB7; 3 tutorials &#xB7; 20 eval tasks</text>
+  </g>
 </svg>

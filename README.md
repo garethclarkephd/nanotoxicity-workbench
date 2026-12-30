@@ -8,8 +8,53 @@ A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, mul
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/visual_abstract_dark.svg">
-  <img alt="Visual abstract of Nanotoxicity Workbench tracing a schematic Fe3O4@SiO2@PEG-RGD nanoparticle across four stages: (1) geometry and RDKit ligand sterics showing an eccentric patchy silica shell exposing the dark magnetite core and a tall PEG brush burying shorter RGD tips (mechanistic_model); (2) multimodal QC and multivariate analysis showing Cu K-alpha (35.4 deg) versus Co K-alpha (41.4 deg) Fe3O4 (311) XRD peaks at d = 2.532 A and grouped replicate dots inside a dashed PCA applicability-domain ellipse (measured and calibrated_ml); (3) protein-corona interface comparing pH 7.4 and pH 5.0 where HSA (pI 4.7) stays negative at both pH while other serum proteins flip positive at pH 5.0 (mechanistic_model), with a dashed side branch to the dry-run GPU planner; and (4) toxicity verdict linking Fenton/ROS, lipid peroxidation, and cytotoxicity through an applicability-domain gate to a provenance-badged scorecard or an out_of_domain REFUSED stop, all supported by a continuous VerificationCheck guardrail rail and a six-badge ProvenanceBadge legend." src="assets/visual_abstract.svg">
+  <img alt="Visual abstract of Nanotoxicity Workbench tracing a flat 2D schematic Fe3O4@SiO2@PEG-RGD nanoparticle across four stages: (1) geometry and RDKit ligand sterics showing an eccentric patchy silica shell exposing the dark magnetite core and a tall PEG brush burying shorter RGD tips (mechanistic_model); (2) multimodal QC and multivariate analysis showing Cu K-alpha (35.4 deg) versus Co K-alpha (41.4 deg) Fe3O4 (311) XRD peaks at d = 2.532 A and grouped replicate dots inside a dashed PCA applicability-domain ellipse (measured and calibrated_ml); (3) protein-corona interface comparing pH 7.4 and pH 5.0 where HSA (pI 4.7) stays negative at both pH while other serum proteins flip positive at pH 5.0 (mechanistic_model), with a dashed side branch to the dry-run GPU planner; and (4) toxicity verdict linking Fenton/ROS, lipid peroxidation, and cytotoxicity through an applicability-domain gate to a provenance-badged scorecard or an out_of_domain REFUSED stop, all supported by a continuous VerificationCheck guardrail rail and a six-badge ProvenanceBadge legend." src="assets/visual_abstract.svg">
 </picture>
+
+<details id="abbreviations">
+<summary>Abbreviations and chemical symbols in the visual abstract</summary>
+
+| Term | Expansion |
+| :--- | :--- |
+| **AD** (`in-AD`, `outside AD`) | Applicability domain |
+| **AFDB** | AlphaFold Protein Structure Database |
+| **AO** | Adverse outcome |
+| **AOP** | Adverse Outcome Pathway |
+| **CLI** | Command-line interface |
+| **Co Kα / Cu Kα** | Cobalt / copper K-alpha X-ray characteristic radiation |
+| **CPU / GPU** | Central processing unit / graphics processing unit |
+| **d (Å)** | Interplanar crystal lattice spacing in ångströms (`1 Å = 0.1 nm`) |
+| **DLS** | Dynamic light scattering |
+| **eval** | Deterministic failure-mode evaluation |
+| **Fe₃O₄ (`(311)`)** | Magnetite (iron(II,III) oxide; `(311)` Miller crystal plane) |
+| **GBDT** | Gradient-boosted decision trees |
+| **GroupKFold** | Grouped *k*-fold cross-validation (keeps batch replicates in one fold) |
+| **HSA** | Human serum albumin |
+| **IgG** | Immunoglobulin G |
+| **KE** | Key event |
+| **λ (`Bragg λ`)** | X-ray wavelength in Bragg's law (`nλ = 2d sin θ`) |
+| **MCP** | Model Context Protocol |
+| **MIE** | Molecular initiating event |
+| **ML (`calibrated_ml`)** | Machine learning |
+| **MVA** | Multivariate analysis |
+| **OECD** | Organisation for Economic Co-operation and Development |
+| **PCA (`PC1`, `PC2`)** | Principal component analysis (principal components 1 and 2) |
+| **PDB** | Protein Data Bank (RCSB) |
+| **PEG** | Polyethylene glycol |
+| **pH** | Potential of hydrogen (`−log₁₀ a_H⁺`) |
+| **pI** | Isoelectric point |
+| **PLS** | Partial least squares |
+| **QC** | Quality control |
+| **RDKit** | Open-source cheminformatics toolkit |
+| **RGD** | Arginylglycylaspartic acid tripeptide targeting motif |
+| **ROS** | Reactive oxygen species |
+| **SA/V** | Surface-area-to-volume ratio |
+| **SiO₂** | Silicon dioxide (amorphous silica shell) |
+| **TEM** | Transmission electron microscopy |
+| **Tf** | Transferrin |
+| **2θ** | Diffraction scattering angle (two-theta, degrees) |
+
+</details>
 
 Nanotoxicity studies combine structural, colloidal, spectroscopic, and biological measurements whose assumptions routinely conflict if checked in isolation. `nanotoxicity-workbench` couples nanoscale descriptor calculations with deterministic consistency checks and cross-validated chemometrics, carrying provenance metadata through to an endpoint scorecard and an adverse outcome pathway (AOP) report. Built-in checks target recurring analysis errors:
 
