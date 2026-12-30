@@ -15,27 +15,69 @@ LICENSE-CC-BY-4.0 in the root of this repository.
 Third-party dataset licences and required attributions are recorded in
 docs/DATA_LICENCES.md.
 
-Third-Party Public Data Families
---------------------------------
+Third-Party Public Data Families and Pinned Manifest Sources
+------------------------------------------------------------
 
-The workbench pins the following public data families. This summary is
-non-exhaustive; the full per-ID record (accession, URL, licence, SHA-256
-digest, verification date) and the primary literature citations for each
-family are in docs/DATA_LICENCES.md, and the machine-readable manifest is
-data/manifests/v01_sources.yaml.
+The workbench pins 27 public data sources in data/manifests/v01_sources.yaml
+(fetched on demand or referenced by identifier; no third-party coordinate or
+tabular files are committed to git). Full per-source URLs, SHA-256 digests,
+verification dates, and primary literature citations are documented in
+docs/DATA_LICENCES.md.
 
-- AlphaFold Protein Structure Database (EMBL-EBI and Google DeepMind):
-  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
-- RCSB Protein Data Bank: CC0-1.0 (public domain dedication),
-  https://creativecommons.org/publicdomain/zero/1.0/
-- Crystallography Open Database (COD): CC0-1.0 (public domain dedication),
-  https://creativecommons.org/publicdomain/zero/1.0/
-- Zenodo / NanoPharos open nanotoxicity datasets: CC-BY-4.0,
-  DOI 10.5281/zenodo.15385143 and DOI 10.5281/zenodo.14863537,
+- AlphaFold Protein Structure Database (EMBL-EBI and Google DeepMind;
+  Varadi et al., Nucleic Acids Research 52(D1), D368-D375, 2024,
+  DOI 10.1093/nar/gkad1011): CC-BY-4.0,
   https://creativecommons.org/licenses/by/4.0/
+  Pinned manifest source IDs (8):
+  * afdb_hsa_p02768 (AF-P02768-F1, UniProt P02768, Human Serum Albumin)
+  * afdb_transferrin_p02787 (AF-P02787-F1, UniProt P02787, Serotransferrin)
+  * afdb_c3_p01024 (AF-P01024-F1, UniProt P01024, Complement C3)
+  * afdb_apoa1_p02647 (AF-P02647-F1, UniProt P02647, Apolipoprotein A-I)
+  * afdb_igg_fc_p01857 (AF-P01857-F1, UniProt P01857, IgG1 Fc / IGHG1)
+  * afdb_fibrinogen_alpha_p02671 (AF-P02671-F1, UniProt P02671, Fibrinogen alpha)
+  * afdb_fibrinogen_beta_p02675 (AF-P02675-F1, UniProt P02675, Fibrinogen beta)
+  * afdb_fibrinogen_gamma_p02679 (AF-P02679-F1, UniProt P02679, Fibrinogen gamma)
+
+- RCSB Protein Data Bank (Berman et al., Nucleic Acids Research 28(1),
+  235-242, 2000): CC0-1.0 (public domain dedication),
+  https://creativecommons.org/publicdomain/zero/1.0/
+  Pinned manifest source IDs (6):
+  * rcsb_pdb_1ao6_hsa (PDB 1AO6, DOI 10.2210/pdb1ao6/pdb; Sugio et al., 1999)
+  * rcsb_pdb_3v83_transferrin (PDB 3V83, DOI 10.2210/pdb3V83/pdb; Noinaj et al., 2012)
+  * rcsb_pdb_2a73_c3 (PDB 2A73, DOI 10.2210/pdb2a73/pdb; Janssen et al., 2005)
+  * rcsb_pdb_3r2p_apoa1 (PDB 3R2P, DOI 10.2210/pdb3R2P/pdb; Mei & Atkinson, 2011)
+  * rcsb_pdb_3ave_igg_fc (PDB 3AVE, DOI 10.2210/pdb3AVE/pdb; Matsumiya et al., 2011)
+  * rcsb_pdb_3ghg_fibrinogen (PDB 3GHG, DOI 10.2210/pdb3GHG/pdb; Kollman et al., 2009)
+
+- Crystallography Open Database (COD; Grazulis et al., Nucleic Acids Research
+  40(D1), D420-D427, 2012, DOI 10.1093/nar/gkr900): CC0-1.0 (public domain
+  dedication), https://creativecommons.org/publicdomain/zero/1.0/
+  Pinned manifest source IDs (4):
+  * cod_9007644_magnetite_fe3o4 (COD:9007644, Fe3O4; Fleet, 1981)
+  * cod_9006316_maghemite_gamma_fe2o3 (COD:9006316, gamma-Fe2O3; Pecharroman et al., 1995)
+  * cod_9008463_gold_au (COD:9008463, fcc Au; Wyckoff, 1963)
+  * cod_1011097_quartz_sio2 (COD:1011097, alpha-SiO2; Wei, 1935)
+
+- Zenodo / NanoPharos open nanotoxicity datasets: CC-BY-4.0,
+  https://creativecommons.org/licenses/by/4.0/
+  Pinned manifest source IDs (2):
+  * zenodo_15385143_metal_oxide_nanotox_csv (DOI 10.5281/zenodo.15385143;
+    Ha & Ha, 2025)
+  * zenodo_14863537_nanopharos_metal_oxide_cytotox (DOI 10.5281/zenodo.14863537;
+    Papadiamantis et al., 2025, NanoPharos / NanoSolveIT)
+
 - PubChem chemical identifiers (CIDs, structures and properties):
   public domain factual identifiers under the NCBI/NLM policy,
   https://www.ncbi.nlm.nih.gov/home/about/policies/
+  Pinned manifest source IDs (7):
+  * pubchem_cid_8200_peg4 (PubChem CID:8200, Tetraethylene glycol / PEG4)
+  * pubchem_cid_78798_peg8 (PubChem CID:78798, Octaethylene glycol / PEG8)
+  * pubchem_cid_526558_mpeg8 (PubChem CID:526558, mPEG8-OH)
+  * pubchem_cid_13521_aptes (PubChem CID:13521, APTES)
+  * pubchem_cid_10465720_thiol_peg4 (PubChem CID:10465720, HS-PEG4-OH)
+  * pubchem_cid_3328704_linear_rgd (PubChem CID:3328704, linear RGD tripeptide)
+  * pubchem_cid_10196873_cyclic_rgdfk (PubChem CID:10196873, cyclo(-RGDfK))
+
 - AOP-Wiki reference identifiers (Society for Advancement of AOPs):
   CC BY-SA metadata-only references (IDs, verbatim titles, OECD statuses,
   licence notices, canonical URLs, and linked event IDs; no wiki prose

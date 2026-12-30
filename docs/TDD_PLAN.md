@@ -160,9 +160,9 @@ Scheduled by the M2 Phase Coordinator (`T0_COORD`) after `v0.1.0` tags:
 
 ---
 
-## 5. Milestone M3 — Remaining Phase 1 Critical Gaps, Pilot Validation & `v1.0.0` Release
+## 5. Milestone M3 — Remaining Phase 1 Critical Gaps & `v1.0.0` Release
 
-M0–M2 core modules, 6 skills, 10 MCP tools, 20 evaluation tasks, 27 live-pinned manifest sources, lazy MCP/AOP startup (`53fbd77`, `2206504`), and the repository-wide prose and metadata reconciliation (`803fdb7`) are in place. Three mid-tier Phase Coordinator sessions (`M3-C1`–`M3-C3`, `T0_COORD`) close the remaining Phase 1 gaps prior to scientist pilot sessions and `v1.0.0` tagging.
+M0–M2 core modules, 6 skills, 10 MCP tools, 20 evaluation tasks, 27 live-pinned manifest sources, lazy MCP/AOP startup (`53fbd77`, `2206504`), and the repository-wide prose and metadata reconciliation (`803fdb7`) are in place. Three mid-tier Phase Coordinator sessions (`M3-C1`–`M3-C3`, `T0_COORD`) close the remaining Phase 1 gaps prior to `v1.0.0` tagging (with the 3–5 scientist pilot sessions in `docs/PILOT_FEEDBACK.md` moved to post-`v1.0.0` under Phase 2).
 
 ### 5.1 Session A (`M3-C1`, `T0_COORD`) — Visual Assets, CLI Parity & Release Scaffolding
 
@@ -185,7 +185,7 @@ M0–M2 core modules, 6 skills, 10 MCP tools, 20 evaluation tasks, 27 live-pinne
 
 *Session B Gate (`M3-C2`):* Cross-provider `[AUDIT]` on allowlist enforcement, shell escaping, checksum verification, and provenance-badge alignment -> `uv run ruff format --check .` -> `uv run ruff check .` -> `uv run pytest -q` -> commit `feat(m3): add pluggable GA eval executors and remote GPU staging/verification` -> emit `OK M3-C2 | ...`.
 
-### 5.3 Session C (`M3-C3`, `T0_COORD`) — Pre-`v1.0.0` Release Audit, Clean-Machine Check & Pilots
+### 5.3 Session C (`M3-C3`, `T0_COORD`) — Pre-`v1.0.0` Release Audit & Clean-Machine Check
 
 **Human checkpoint:** **PAUSE after Session C** before tagging or pushing `v1.0.0`.
 
@@ -194,4 +194,4 @@ M0–M2 core modules, 6 skills, 10 MCP tools, 20 evaluation tasks, 27 live-pinne
 | **`M3-C1-A`** | `T1_FAST` | Read-only audit (+ targeted fix if drift found) | Verify Tutorial `01`–`03` HTML and `.ipynb` exports execute cleanly; check relative markdown links; verify version parity (`pyproject.toml`, `__init__.py`, `plugin.json`, `CITATION.cff`); scan tracked files for local paths, credentials, `Co-Authored-By`, unreleased model IDs, and `pending_fetch` entries; verify `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` | Skip unit tests; return terse audit checklist (`OK` / `WARN` / `BLK_*`) |
 | **`M3-C1-B`** | `T2_STD` | Ephemeral `%TEMP%` on clean target host (zero repo edits) | Clean-machine verification after approved push: `< 5 min` Quickstart, `nanotox doctor --json` (5 checks pass), `nanotox doctor --compile-bytecode` cold MCP `initialize` (`< 5 s`), first-call `generate_oecd_aop_report` (`< 1 s`), full cleanup (`Test-Path == False`) | Skip unit tests; return exact timing table + cleanup confirmation |
 
-*Session C Gate (`M3-C3`):* Full `uv run ruff format --check .`, `uv run ruff check .`, `uv run pytest -q`, `uv run nanotox doctor --json`, hygiene scan -> emit `OK M3-C3 | ...` and **pause for human sign-off** before tagging `v1.0.0`, running 3–5 scientist pilots (`docs/PILOT_FEEDBACK.md`), and recording the walkthrough demo (`docs/DEMO_STORYBOARD.md`).
+*Session C Gate (`M3-C3`):* Full `uv run ruff format --check .`, `uv run ruff check .`, `uv run pytest -q`, `uv run nanotox doctor --json`, hygiene scan -> emit `OK M3-C3 | ...` and **pause for human sign-off** before recording the walkthrough demo (`docs/DEMO_STORYBOARD.md`), running live evaluation ablations, and tagging `v1.0.0` (with 3–5 scientist pilots scheduled post-`v1.0.0` per `docs/PILOT_FEEDBACK.md`).

@@ -1079,7 +1079,7 @@ wheels = [
 
 [[package]]
 name = "nanotoxicity-workbench"
-version = "0.2.0"
+version = "1.0.0rc1"
 source = { editable = "." }
 dependencies = [
     { name = "marimo" },

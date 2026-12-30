@@ -2,7 +2,7 @@ cff-version: "1.2.0"
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
 title: "nanotoxicity-workbench"
-version: "0.2.0"
+version: "1.0.0rc1"
 license:
   - Apache-2.0
   - CC-BY-4.0

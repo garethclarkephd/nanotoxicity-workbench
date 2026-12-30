@@ -3,7 +3,7 @@
 **Package:** `nanotox_workbench` (Python 3.12+ via `uv`)  
 **Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`)  
 **Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)  
-**Status note:** Current checkout is `0.2.0` RC. Ten MCP tools, six skills, 20 evaluation tasks, and three tutorials are implemented, and all 27 manifest entries carry SHA-256 checksums verified from live downloads on `2026-12-30`. Remote GPU dispatch and evaluation runs against live language models remain dry-run contracts in this checkout.
+**Status note:** Current checkout is `1.0.0rc1`. Ten MCP tools, six skills, 20 evaluation tasks, pluggable live GA model executors, remote GPU staging/verification adapters, and three tutorials are implemented, and all 27 manifest entries carry SHA-256 checksums verified from live downloads on `2026-12-30`. Both remote GPU dispatch and the evaluation runner default to dry-run mode unless explicitly invoked with live credentials.
 
 ---
 

@@ -1,10 +1,10 @@
 # Decision Record: Nanotoxicity Workbench
 
-**Status:** Pre-scaffold architectural log (`2026-12-29`); current checkout is `0.2.0` RC  
+**Status:** Pre-scaffold architectural log (`2026-12-29`); current checkout is `1.0.0rc1`  
 **Date:** 2026-12-29  
 **Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)
 
-> *Implementation note (`0.2.0` RC):* This document preserves the architectural decisions recorded before implementation started, with three adjustments made as the codebase settled: `ProvenanceBadge` defines six values rather than five (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, and `unavailable`); the stdio server uses `MCPServer` from `mcp.server.mcpserver` in `src/nanotox_workbench/mcp_server.py`; and Tutorial 02 uses an explicitly labelled synthetic multimodal table (`unit_test_synthetic`) because no single openly licensed dataset covering all six characterization modalities has been verified yet.
+> *Implementation note (`1.0.0rc1`):* This document preserves the architectural decisions recorded before implementation started, with four adjustments made as the codebase settled: `ProvenanceBadge` defines six values rather than five (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, and `unavailable`); the stdio server uses `MCPServer` from `mcp.server.mcpserver` in `src/nanotox_workbench/mcp_server.py`; Tutorial 02 uses an explicitly labelled synthetic multimodal table (`unit_test_synthetic`) because no single openly licensed dataset covering all six characterization modalities has been verified yet; and the 3–5 scientist pilot sessions (`docs/PILOT_FEEDBACK.md`) are scheduled post-`v1.0.0` under Phase 2.
 
 ---
 

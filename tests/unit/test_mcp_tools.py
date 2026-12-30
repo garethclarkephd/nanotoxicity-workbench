@@ -39,9 +39,11 @@ def test_build_server_registers_exactly_ten_tools() -> None:
 
 
 def test_plugin_manifest_lists_same_tools() -> None:
+    from nanotox_workbench import __version__
+
     manifest = json.loads(PLUGIN_PATH.read_text(encoding="utf-8"))
     assert manifest["name"] == "nanotoxicity-workbench"
-    assert manifest["version"] == "0.2.0"
+    assert manifest["version"] == __version__
     assert manifest["license"] == "Apache-2.0"
     assert set(manifest["tools"]) == EXPECTED_TOOLS
     assert len(manifest["tools"]) == len(EXPECTED_TOOLS)

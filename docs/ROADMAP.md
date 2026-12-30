@@ -1,8 +1,8 @@
 # Implementation Roadmap & Pilot Checklist
 
-Tracks development from initial data-licence auditing through **`v0.1` (four-skill core spine)**, **`v1.0` (six-skill multimodal workbench)**, scientist pilot sessions, and Phase 2 extensions.
+Tracks development from initial data-licence auditing through **`v0.1` (four-skill core spine)**, **`v1.0` (six-skill multimodal workbench & release polish)**, and **Phase 2 post-`v1.0.0` extensions** (including domain-scientist pilot sessions).
 
-> **Current checkout (`0.2.0` RC):** The Python library, 6 `SKILL.md` skills, 10 `MCPServer` tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and live-verified SHA-256 checksums for all 27 manifest sources are implemented; `v0.1.0` is tagged. Remaining before `v1.0.0`: live evaluation runs against allowlisted public models, live remote GPU execution wiring, the recorded walkthrough video, and 3–5 scientist pilot sessions. Top-level milestone checkboxes remain unchecked until each milestone's full exit gate is signed off.
+> **Current checkout (`1.0.0rc1`):** The Python library, 6 `SKILL.md` skills, 10 `MCPServer` tools, 20 evaluation tasks with pluggable live GA model executors, SSH+Docker and Slurm GPU worker staging/verification adapters, 3 Marimo tutorials with `.ipynb` exports, light/dark visual abstracts, and live-verified SHA-256 checksums for all 27 manifest sources are implemented; `v0.1.0` and `v0.2.0` are tagged. Remaining before `v1.0.0`: live evaluation ablation runs against allowlisted public models and the recorded walkthrough video (`3–5` scientist pilot sessions have been moved to post-`v1.0.0` under Phase 2). Top-level milestone checkboxes remain unchecked until each milestone's full exit gate is signed off.
 
 ---
 
@@ -66,23 +66,26 @@ Tracks development from initial data-licence auditing through **`v0.1` (four-ski
 
 ---
 
-## Milestone M3 — Scientist Pilot Validation & `v1.0.0` Public Release
-**Goal:** Validate onboarding and scientific calibration with domain researchers, close pre-release gaps, and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
+## Milestone M3 — Pre-`v1.0.0` Quality, Audit & Public Release
+**Goal:** Close pre-release performance, prose, visual, and licence-audit gaps and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
 
 ### Pre-`v1.0.0` Quality, Language & Visual Polish (Ordered)
 - [x] **1. Eliminate first-call AOP / scorecard import latency:** Keep `toxicity/aop.py` and `toxicity/scorecard.py` free of eager `numpy`, `scipy`, `sklearn`, `shap`, and `rdkit` imports when those modalities are omitted, keeping cold `generate_oecd_aop_report` calls well below 10 s MCP client timeouts on Windows and Linux.
-- [x] **2. Reviewer-facing prose & metadata accuracy pass:** Rewrite `README.md`, `docs/`, `skills/*/SKILL.md`, and tutorial narration in plain, idiomatic technical prose and reconcile `0.2.0` metadata (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker scope, OECD framework attribution, `nanotox doctor` checks, and honest tutorial data-origin disclosures).
+- [x] **2. Reviewer-facing prose & metadata accuracy pass:** Rewrite `README.md`, `docs/`, `skills/*/SKILL.md`, and tutorial narration in plain, idiomatic technical prose and reconcile release-candidate metadata (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker defaults, OECD framework attribution, `nanotox doctor` checks, and honest tutorial data-origin disclosures).
 - [x] **3. Redesign `assets/visual_abstract.svg` (and matching `assets/icon.svg`):** Decouple pipeline stage fills from provenance badge hues, meet WCAG AA contrast, fix card/arrow geometry, illustrate a continuous `Fe3O4@SiO2@PEG-RGD` schematic alongside XRD, corona pH, and AOP motifs, condense software entrypoints into a compact footer rail, and ship light/dark `<picture>` variants.
 
-### Pilot Validation & Release Audit
-- [ ] Conduct **3–5 scientist pilot sessions** using the protocol in `docs/PILOT_FEEDBACK.md`, logging setup times, stalls, calibration critiques, and resulting fixes.
-- [ ] Resolve high-severity pilot findings prior to tagging `v1.0.0`.
+### Pre-Release Audit & `v1.0.0` Cut
 - [ ] Final pre-release audit for `v1.0.0`:
-  - Verify `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` completeness and confirm zero `pending_fetch` manifest entries remain.
+  - Verify `LICENSE`, `LICENSE-CC-BY-4.0`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` completeness and confirm zero `pending_fetch` manifest entries remain.
   - Scan tracked files for workstation paths, credentials, unreleased model IDs, `Co-Authored-By` trailers, and unverified data files.
-  - Confirm GitHub Actions CI passes on Windows and Linux and publish the tagged `v1.0.0` release.
+  - Confirm clean-clone Quickstart (`scripts/review/clean_clone.ps1`) and GitHub Actions CI pass on Windows and Linux, and publish the tagged `v1.0.0` release.
 
-### 3–5 Scientist Pilot Feedback Checklist (Summary)
+---
+
+## Phase 2 — Post-`v1.0.0` Field Validation & Planned Extensions
+
+### Post-`v1.0.0` Scientist Pilot Validation (3–5 Sessions)
+- [ ] Conduct **3–5 scientist pilot sessions** against `v1.0.0` using the protocol in `docs/PILOT_FEEDBACK.md`, logging setup times, stalls, calibration critiques, and resulting fixes for `v1.0.x` / `v1.1` follow-up releases.
 - [ ] Participant domain background (nanochemistry, chemometrics, toxicology, computational biology)
 - [ ] **Onboarding metrics:** install drop-off (`yes/no` + step), **time-to-first-verified-output** via `nanotox doctor` (target `< 5 min`), **tool-call failure rate**, and **repeat usage** on own research question or schema
 - [ ] Unassisted completion and stall points across Tutorials `01`–`03`
@@ -91,10 +94,7 @@ Tracks development from initial data-licence auditing through **`v0.1` (four-ski
 - [ ] Top two missing features or instrument conventions needed for routine lab use
 - [ ] Fix PRs merged (and upstream issues filed, if applicable) in response to pilot findings
 
----
-
-## Phase 2 — Planned Extensions (Post-`v1`)
-
+### Technical Extensions
 - **Remaining 10 characterization modalities:** NTA, SEM, HRS, TPM, HPLC, Flow Cytometry, confocal Z-stack imaging, MRI, experimental magnetic hyperthermia curves, and raw vendor binary parsers (Malvern, XRDML, VAMAS/CasaXPS, FCS, OME-TIFF).
 - **Live lab-GPU deployment** of **Boltz / Chai / AlphaFold / explicit-solvent OpenMM** production pipelines.
 - **Blender Python/MCP bridge** for cutaway 3D renders of defective core-shell particles, grafted polymer brushes, and adsorbed corona proteins.

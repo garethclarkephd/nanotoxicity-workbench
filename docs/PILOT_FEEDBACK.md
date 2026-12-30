@@ -1,20 +1,20 @@
-# Scientist Pilot Protocol & Feedback Log (`Milestone M3`)
+# Scientist Pilot Protocol & Feedback Log (`Phase 2` — Post-`v1.0.0`)
 
-Facilitator protocol, per-session observation template, and pre-`v1.0.0` triage ledger for **3–5 domain-scientist pilot sessions** under [Milestone M3](ROADMAP.md).
+Facilitator protocol, per-session observation template, and post-`v1.0.0` triage ledger for **3–5 domain-scientist pilot sessions** scheduled under [Phase 2](ROADMAP.md) following the `v1.0.0` release.
 
 ---
 
 ## 1. Purpose, Scope & Anonymization Policy
 
 ### Purpose & Scope
-Verify that domain researchers can clone `nanotoxicity-workbench`, pass `nanotox doctor` in **under 5 minutes**, and work through Tutorials `01`–`03` without facilitator intervention. Sessions also audit whether emitted `VerificationCheck` diagnostics, the six provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`), the MCP tools, and the `SKILL.md` instructions reflect sound domain assumptions and state their uncertainty bounds clearly prior to `v1.0.0`.
+Verify that domain researchers can clone `nanotoxicity-workbench`, pass `nanotox doctor` in **under 5 minutes**, and work through Tutorials `01`–`03` without facilitator intervention. Sessions also audit whether emitted `VerificationCheck` diagnostics, the six provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`), the MCP tools, and the `SKILL.md` instructions reflect sound domain assumptions and state their uncertainty bounds clearly, feeding calibration fixes and modality priorities into `v1.0.x` / `v1.1` follow-up releases.
 
 ### Consent & Anonymization Note
 - Participation is voluntary; participants may skip any prompt or end the session at any point.
 - **No PII in version control:** Never record names, email addresses, institutional affiliations, usernames, hostnames, or local filesystem paths in this ledger or linked issues.
 - Identify participants solely by sequential anonymous codes (`P01`–`P05`).
 - Do not commit unpublished or proprietary laboratory files; capture only the modality metadata and instrument conventions needed to reproduce an issue on public or synthetic fixtures.
-- Aggregate findings logged in this document are distributed under the repository documentation licence (`CC-BY-4.0`) to support open `v1.0.0` release review.
+- Aggregate findings logged in this document are distributed under the repository documentation licence (`CC-BY-4.0`) to support open post-`v1.0.0` field validation and iteration.
 
 ---
 
@@ -160,13 +160,13 @@ Invite the participant to test 1–2 questions from their own research workflow�
 | **Aggregate tool-call failure rate** | `sum(failed) / sum(total)` across sessions | | |
 | **Repeat usage rate (own question or lab data)** | Fraction of participants running a follow-up query | | |
 | **`VerificationCheck` accuracy & clarity pass rate** | 6 core checks rated accurate & clear | | |
-| **Overconfident / misleading skill outputs logged** | `0` unresolved high-severity calibration issues pre-`v1.0.0` | | |
+| **Overconfident / misleading skill outputs logged** | `0` unresolved high-severity calibration issues (`v1.0.x` patch target) | | |
 
 ---
 
-## 7. Pre-`v1.0.0` High-Impact Friction Items Triage
+## 7. Post-`v1.0.0` High-Impact Friction Items Triage
 
-Every `high`-severity finding—along with recurring `medium` items affecting clean installation, physical/statistical validity, or provenance labelling—must be fixed or explicitly dispositioned before tagging `v1.0.0`.
+Every `high`-severity finding—along with recurring `medium` items affecting clean installation, physical/statistical validity, or provenance labelling—should be triaged into `v1.0.x` patch PRs or `v1.1` roadmap items.
 
 | Item | Frequency (`n / N` pilots) | Severity (`critical/high/med/low`) | Fix PR | Status |
 | :--- | :--- | :--- | :--- | :--- |

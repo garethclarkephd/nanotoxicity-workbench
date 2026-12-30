@@ -4,7 +4,7 @@
 
 A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The same core functions back an MCP server (`MCPServer`) and six agent skills.
 
-**Status:** `0.2.0` release candidate toward `v1.0.0` (public interfaces may still change). All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. The evaluation runner defaults to dry-run mode unless configured with a live model executor, and no model benchmark results have been published yet.
+**Status:** `1.0.0rc1` release candidate toward `v1.0.0` (public interfaces may still change). All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. The evaluation runner defaults to dry-run mode unless configured with a live model executor, and no model benchmark results have been published yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/visual_abstract_dark.svg">
