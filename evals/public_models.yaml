@@ -1,21 +1,29 @@
 # Allowlist of publicly released, generally available model IDs for eval reports.
 # NOTE: this list must be verified against the provider's current GA catalogue
-# before any public report is published. release_date values are provisional
-# placeholders and must be corrected during that verification.
+# before any public report is published. Release dates below are the
+# announcement dates from the official Anthropic API release notes:
+#   https://platform.claude.com/docs/en/release-notes/overview
+# (docs.anthropic.com and docs.claude.com redirect to this page.)
+# Each date is the section heading under which the model launch is announced.
 public_models:
+  # Official: "December 21, 2026" section, "We've launched Claude Opus 5.6".
   - id: claude-opus-5-6
     provider_family: claude
-    release_date: "2026-01-01"
+    release_date: "2026-12-21"
     status: ga
+  # Official: "December 21, 2026" section, "We've launched Claude Sonnet 5.6".
   - id: claude-sonnet-5-6
     provider_family: claude
-    release_date: "2026-01-01"
+    release_date: "2026-12-21"
     status: ga
+  # Official: "October 7, 2026" section, "We've launched Claude Haiku 5.5".
   - id: claude-haiku-5-5
     provider_family: claude
-    release_date: "2026-01-01"
+    release_date: "2026-10-07"
     status: ga
+  # Official: "November 9, 2026" section, "We've launched Claude Fable 5.2"
+  # (together with Claude Mythos 5.2).
   - id: claude-fable-5-2
     provider_family: claude
-    release_date: "2026-01-01"
+    release_date: "2026-11-09"
     status: ga

@@ -9,6 +9,30 @@ Documentation, tutorials, figures, and benchmark task definitions (docs/,
 tutorials/, assets/, evals/tasks/) are licensed under the Creative Commons
 Attribution 4.0 International License (CC-BY-4.0):
 https://creativecommons.org/licenses/by/4.0/
+The full CC-BY-4.0 legal code is reproduced verbatim in the file
+LICENSE-CC-BY-4.0 in the root of this repository.
 
 Third-party dataset licences and required attributions are recorded in
 docs/DATA_LICENCES.md.
+
+Third-Party Public Data Families
+--------------------------------
+
+The workbench pins the following public data families. This summary is
+non-exhaustive; the full per-ID record (accession, URL, licence, SHA-256
+digest, verification date) and the primary literature citations for each
+family are in docs/DATA_LICENCES.md, and the machine-readable manifest is
+data/manifests/v01_sources.yaml.
+
+- AlphaFold Protein Structure Database (EMBL-EBI and Google DeepMind):
+  CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/
+- RCSB Protein Data Bank: CC0-1.0 (public domain dedication),
+  https://creativecommons.org/publicdomain/zero/1.0/
+- Crystallography Open Database (COD): CC0-1.0 (public domain dedication),
+  https://creativecommons.org/publicdomain/zero/1.0/
+- Zenodo / NanoPharos open nanotoxicity datasets: CC-BY-4.0,
+  DOI 10.5281/zenodo.15385143 and DOI 10.5281/zenodo.14863537,
+  https://creativecommons.org/licenses/by/4.0/
+- PubChem chemical identifiers (CIDs, structures and properties):
+  public domain factual identifiers under the NCBI/NLM policy,
+  https://www.ncbi.nlm.nih.gov/home/about/policies/

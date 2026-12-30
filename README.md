@@ -161,7 +161,7 @@ Whenever a query falls outside the applicability domain or fails a critical `Ver
 ## Licence
 
 - **Code:** [Apache-2.0](LICENSE).
-- **Documentation, tutorials, figures (including the visual abstract), and evaluation task definitions:** CC-BY-4.0.
+- **Documentation, tutorials, figures (including the visual abstract), and evaluation task definitions:** [CC-BY-4.0](LICENSE-CC-BY-4.0).
 
 Third-party dataset and software attributions are recorded in [NOTICE](NOTICE) and [docs/DATA_LICENCES.md](docs/DATA_LICENCES.md).
 
