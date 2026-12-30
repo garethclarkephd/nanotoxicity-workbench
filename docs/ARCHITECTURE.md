@@ -45,60 +45,70 @@ flowchart TD
 
 ---
 
-## 2. Planned Repository Layout
+## 2. Repository Layout
 
 ```text
 nanotoxicity-workbench/
-├── pyproject.toml                  # uv + Python 3.12, Apache-2.0, CPU core + optional extras
-├── LICENSE                         # Apache-2.0
-├── NOTICE                          # Third-party dataset & software attributions
+├── pyproject.toml                  # uv + Python 3.12+, Apache-2.0, CPU core + optional extras
+├── LICENSE                         # Apache-2.0 (code)
+├── LICENSE-CC-BY-4.0               # CC-BY-4.0 legal code (docs, tutorials, figures, eval tasks)
+├── NOTICE                          # Third-party dataset & 27 pinned manifest attributions
+├── CITATION.cff                    # Machine-readable software citation metadata
 ├── CONTRIBUTING.md                 # Contribution, eval-task & dataset-licence rules
 ├── README.md
+├── assets/                         # Light/dark visual abstracts and core-shell icon SVGs
 ├── docs/
 │   ├── DECISION_RECORD.md
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
 │   ├── DATA_LICENCES.md            # Audited dataset & redistribution ledger
-│   └── PILOT_FEEDBACK.md           # 3-5 scientist pilot protocol & issue tracker
+│   ├── DEMO_STORYBOARD.md          # 3.5-min narrated walkthrough storyboard
+│   ├── TDD_PLAN.md                 # Parallel-agent TDD build plan
+│   └── PILOT_FEEDBACK.md           # Post-v1.0.0 scientist pilot protocol & triage log
 ├── plugin.json                     # Plugin and MCP server manifest
 ├── skills/                         # 6 SKILL.md agent skill definitions
-│   ├── np-geometry-heterogeneity/
-│   │   ├── SKILL.md
-│   │   └── references/
-│   ├── ligand-steric-rdkit/
-│   ├── corona-structure-interface/
-│   ├── multimodal-characterization-qc/
-│   ├── mva-leakage-safe-modeling/
-│   └── nanotox-aop-reporting/
+│   ├── np-geometry-heterogeneity/SKILL.md
+│   ├── ligand-steric-rdkit/SKILL.md
+│   ├── corona-structure-interface/SKILL.md
+│   ├── multimodal-characterization-qc/SKILL.md
+│   ├── mva-leakage-safe-modeling/SKILL.md
+│   └── nanotox-aop-reporting/SKILL.md
 ├── src/nanotox_workbench/
 │   ├── schemas/                    # Pydantic v2 models + JSON-LD contexts
 │   │   ├── nanoparticle.py         # Core-shell, layers, distributions, ligands
-│   │   ├── characterization.py     # Core 6 modalities + Phase 2 extension slots
+│   │   ├── characterization.py     # Core modalities + Phase 2 extension slots
+│   │   ├── surface_spectroscopy.py # XPS and FTIR records
+│   │   ├── magnetometry.py         # VSM hysteresis and mass-normalization records
 │   │   ├── verification.py         # Structured VerificationCheck & ProvenanceBadge
-│   │   └── aop.py                  # AOP graph nodes and edges (OECD framework)
+│   │   └── aop.py                  # AOP graph nodes, edges & AOP-Wiki refs
 │   ├── cli.py                      # `nanotox doctor` / `nanotox fetch` CLI
+│   ├── data_loader.py              # Manifest parser & SHA-256 verified cache loader
 │   ├── geometry/                   # SA/V, polydispersity moments, patchiness/eccentricity
 │   ├── ligands/                    # RDKit conformers, Flory Rg/D, cone angle, reactive SASA
-│   ├── corona/                     # Electrostatics, AFDB/PDB cache client, worker contracts
-│   ├── characterization/           # FAIR bundle I/O (Parquet/JSON-LD; optional Zarr/HDF5) + QC
-│   ├── mva/                        # PCA/PLS (optional UMAP), grouped CV, GBDT, SHAP, AD
-│   ├── toxicity/                   # Mechanistic surrogates, scorecards, AOP graph builder
-│   ├── workers/                    # Typed job specs for CPU / SSH / Slurm / Docker-GPU
+│   ├── corona/                     # Electrostatics, AFDB/PDB cache client
+│   ├── characterization/           # FAIR bundle I/O (Parquet/JSON-LD) + 6-modality QC
+│   ├── mva/                        # PCA/PLS, grouped CV, GBDT, SHAP, group-centroid AD
+│   ├── toxicity/                   # Endpoint scorecards & AOP graph builder
+│   ├── workers/                    # Typed job specs & SSH+Docker / Slurm GPU adapters
 │   └── mcp_server.py               # MCPServer tool registration wrapping core functions
 ├── evals/
 │   ├── tasks/                      # 20 YAML tasks with data refs & reference answers
 │   ├── graders/                    # Deterministic numerical, unit, flag & refusal graders
-│   ├── runner.py                   # Multi-model x 3-ablation runner (bare / +MCP / +MCP+skills)
-│   └── reports/                    # Generated comparison tables & failure analyses
+│   ├── public_models.yaml          # Allowlist of publicly released GA models
+│   ├── executors.py                # Pluggable Anthropic / Gemini / OpenAI / CLI executors
+│   └── runner.py                   # Multi-model x 3-ablation runner (dry-run default)
 ├── tutorials/
-│   ├── 01_core_shell_sterics.py    # Marimo primary (+ exported .ipynb & .html)
+│   ├── 01_core_shell_sterics.py    # Marimo primary (+ synced .ipynb export)
 │   ├── 02_multimodal_txrd_mva.py
 │   └── 03_corona_aop_report.py
 ├── data/
-│   ├── manifests/                  # Pinned checksums, URLs, licences
+│   ├── manifests/                  # v01_sources.yaml + verified aop_wiki_refs.yaml
 │   └── cache/                      # Gitignored downloaded public datasets & AFDB/PDB structures
+├── scripts/
+│   ├── run_pytest.ps1              # Venv-enforced PowerShell pytest runner
+│   └── review/                     # 60-check reviewer audit, cold-start & clean-clone harness
 └── tests/
-    ├── unit/                       # Physics, math, and schema unit tests (synthetic fixtures)
+    ├── unit/                       # Physics, math, CLI, worker, and schema unit tests
     └── integration/                # End-to-end pipeline and tutorial smoke tests
 ```
 
@@ -130,7 +140,7 @@ Uses **RDKit** (`ETKDGv3` embedding with `MMFF94s` optimization, falling back to
 
 - **Molecular descriptors:** molecular weight, Wildman-Crippen $\log P$, TPSA, estimated net charge at physiological (`7.4`) and lysosomal (`4.5–5.5`) pH, H-bond donors/acceptors, rotatable bonds, reactive or chelating SMARTS alerts, and per-conformer maximum heavy-atom span.
 - **Polymer grafting regime (de Gennes / Flory scaling):** compares mean anchor spacing $D = \sigma^{-1/2}$ from grafting density $\sigma$ (chains/nm²) against the good-solvent Flory radius $R_F \approx a N^{3/5}$:
-  - **Mushroom regime ($D > R_F$):** isolated coils leaving greater substrate exposure between chains.
+  - **Mushroom regime ($D > R_F$):** non-overlapping grafted chains leaving greater substrate exposure between anchors.
   - **Transition regime ($D \approx R_F$):** onset of lateral chain overlap.
   - **Brush regime ($D < R_F$):** extended chains providing stronger steric repulsion while restricting lateral access to shorter co-grafted ligands.
 - **Steric burial & accessible surface:** estimates ligand cone angle, excluded footprint, co-grafted burial ratio when a short targeting peptide is recessed beneath a taller polymer brush, and sterically accessible reactive solvent-accessible surface area (`rSASA`).
@@ -149,7 +159,7 @@ Serum corona reference panel (`v1`): **HSA, transferrin, ApoA1, IgG1 Fc, fibrino
 
 ### 3.4 `characterization/` — FAIR Experiment Bundle & Core 6 Modalities
 
-Canonical bundle format: **JSON-LD manifest + Parquet feature/curve tables** in the base installation (with optional **Zarr/HDF5** array storage via `[arrays]` for multidimensional spectra or image stacks). Payloads validate through Pydantic v2 models carrying instrument metadata, explicit units, uncertainty fields, `VerificationCheck` results, and `data_origin` (`real_public` | `user_lab` | `unit_test_synthetic`).
+Canonical bundle format: **JSON-LD manifest + Parquet feature/curve tables** in the base installation (the optional `[arrays]` group installs `zarr` and `h5py` for multidimensional data, though core loaders do not yet read or write those formats). Payloads validate through Pydantic v2 models carrying instrument metadata, explicit units, uncertainty fields, `VerificationCheck` results, and `data_origin` (`real_public` | `user_lab` | `unit_test_synthetic`).
 
 Reference datasets are curated modularly by capability—crystallographic patterns, nanotoxicity tables, serum protein structures, and ligand structures come from distinct openly licensed repositories rather than a single six-modality study.
 
@@ -167,9 +177,9 @@ Reference datasets are curated modularly by capability—crystallographic patter
 ### 3.5 `mva/` — Grouped Multivariate Modeling & Applicability Domain
 
 - **Preprocessing:** in-fold `StandardScaler` pipelines (rejecting pre-scaled matrices to prevent calibration leakage across folds), spectral preprocessing hooks, and missing-data checks.
-- **Latent-variable & tree models:** PCA (scores, loadings, Hotelling's $T^2$, $Q$-residuals), PLS regression (VIP scores and group-preserving permutation tests), out-of-fold `GradientBoostingRegressor` with `shap.TreeExplainer` attributions, and optional exploratory UMAP via `[extras]`.
+- **Latent-variable & tree models:** PCA (scores, loadings, Hotelling's $T^2$, $Q$-residuals), PLS regression (VIP scores and group-preserving permutation tests), and out-of-fold `GradientBoostingRegressor` with `shap.TreeExplainer` attributions (the optional `[extras]` group installs `umap-learn` for exploratory notebook plots; core modules do not import it).
 - **Group-disjoint cross-validation:** `GroupKFold` splitting by synthesis batch or `replicate_group_id` so technical and biological replicates of a single batch never span training and validation folds, backed by an explicit set-intersection leakage audit.
-- **Applicability Domain (AD):** calibration-only PCA testing query observations against F-distributed Hotelling $T^2$ limits and Jackson-Mudholkar $Q$-residual thresholds before permitting `calibrated_ml` provenance.
+- **Applicability Domain (AD):** calibration-only PCA testing query observations against F-distributed Hotelling $T^2$ limits and Jackson-Mudholkar $Q$-residual thresholds before permitting `calibrated_ml` provenance. Passing `groups` fits the limits on replicate-group centroids so technical replicates do not inflate the calibration sample size.
 
 ### 3.6 `toxicity/` & `schemas/verification.py` — Diagnostics, Provenance & AOP Graphs
 
@@ -205,10 +215,10 @@ To run comfortably on standard laptops and 8 GB VRAM workstations while supporti
   - `[arrays]` — `zarr` and `h5py` for multidimensional spectral or imaging arrays.
 - **Installation check (`nanotox doctor`):** verifies Python 3.12+, checks that the MCP server registers its 10 tools without eagerly importing the heavy scientific stacks, embeds a single conformer via RDKit ETKDGv3, parses the YAML data manifest, and reports cached structure files that pass their checksums (an empty cache passes). `--compile-bytecode` precompiles dependencies, and `nanotox fetch` downloads manifest sources with sha256 verification. Clean-checkout target from `uv sync` to passing output is under 5 minutes.
 - **Worker contract (`workers/spec.py`):** Pydantic `WorkerRequest` (tool identifier, input SHA-256 hashes, `min_vram_gb`, wall-time limit, and backend `cache` | `local_subprocess` | `ssh_docker` | `slurm`) paired with `WorkerResult` (artifact paths, digests, logs, runtime, and device metadata).
-- **Sidecar worker environments (isolated from the base package):**
-  - `envs/folding` — Boltz / Chai / AlphaFold on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Live runs (`dry_run=False`) add opt-in lifecycle stages through the injected `CommandRunner`: SHA-256 verification of `local_input_paths` before any upload (`InputChecksumMismatchError`), `mkdir -p` + `scp` staging, Slurm sbatch-script staging, job-ID parsing and bounded `sacct` polling, `sha256sum` artifact verification, and validated `OpenMMRelaxationMetrics` (`RemoteDispatchResult.relaxation_metrics`, `None` on dry-run or failed runs). Tutorials and evaluations read coordinates from the local AFDB/PDB cache instead.
-  - `envs/openmm` — short implicit-solvent OpenMM relaxation for $\Delta\text{RMSD}$ estimation.
-  - `envs/ml-gpu` — reserved for Phase 2 graph or spectral neural encoders.
+- **Remote GPU worker environments (isolated from the base package, not shipped as container images in this repository):**
+  - **Folding (`boltz`, `chai`, `af2`):** runs on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Live runs (`dry_run=False`) add opt-in lifecycle stages through the injected `CommandRunner`: SHA-256 verification of `local_input_paths` before any upload (`InputChecksumMismatchError`), `mkdir -p` + `scp` staging, Slurm sbatch-script staging, job-ID parsing and bounded `sacct` polling, `sha256sum` artifact verification, and validated `OpenMMRelaxationMetrics` (`RemoteDispatchResult.relaxation_metrics`, `None` on dry-run or failed runs). Tutorials and default evaluations read coordinates from the local AFDB/PDB cache instead.
+  - **OpenMM (`+openmm_relax`):** short implicit-solvent OpenMM relaxation for $\Delta\text{RMSD}$ estimation.
+  - **Phase 2 neural encoders:** reserved for future graph or spectral encoders.
 
 ---
 
@@ -232,7 +242,7 @@ Designed for 15–25 domain failure-mode tasks; 20 are implemented. Each task re
 - **Task split:** 12 tasks in `v01_tasks.yaml` and 8 tasks in `v10_tasks.yaml`.
 - **Model allowlist:** restricted to publicly released general-availability models listed in `evals/public_models.yaml` and enforced by `evals/runner.py`. Generated reports record model ID, run date, temperature, and prompt SHA-256 hash.
 - **Ablation conditions:** (A) bare model, (B) model + MCP tools, (C) model + MCP tools + `SKILL.md` skills.
-- **Deterministic grading:** checks numerical tolerances, units, X-ray wavelengths, required `VerificationCheck` flags, ranked orderings, and explicit OOD/missing-modality refusals without an LLM judge. Because the default executor in this checkout is a dry-run stub, running `evals/runner.py` locally makes no model API calls and emits no benchmark scores.
+- **Deterministic grading:** checks numerical tolerances, units, X-ray wavelengths, required `VerificationCheck` flags, ranked orderings, and explicit OOD/missing-modality refusals without an LLM judge. Pluggable live adapters (`evals/executors.py`) support Anthropic, Gemini, OpenAI, and local CLI executors with `bare`, `mcp`, and `mcp_skills` context injection, while `evals/runner.py` defaults to `--executor dry-run` so local smoke runs make no API calls and emit no benchmark scores.
 
 ---
 

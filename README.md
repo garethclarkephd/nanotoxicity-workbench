@@ -171,7 +171,7 @@ If you build on this workbench, please credit the public resources it draws upon
 
 - AlphaFold Protein Structure Database (EMBL-EBI and Google DeepMind), CC-BY-4.0: <https://alphafold.ebi.ac.uk>
 - RCSB Protein Data Bank: <https://www.rcsb.org>
-- OECD Adverse Outcome Pathway Programme: <https://www.oecd.org/chemicalsafety/testing/adverse-outcome-pathways-molecular-screening-and-toxicogenomics.htm>
+- OECD Adverse Outcome Pathway Programme: <https://www.oecd.org/en/topics/sub-issues/testing-of-chemicals/adverse-outcome-pathways.html>
 - RDKit (open-source cheminformatics): <https://www.rdkit.org>
 - UniProt Consortium: <https://www.uniprot.org>
 

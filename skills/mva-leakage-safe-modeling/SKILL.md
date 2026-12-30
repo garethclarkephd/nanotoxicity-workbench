@@ -23,7 +23,7 @@ Apply this skill when auditing batch-grouped data splits, fitting cross-validate
   - `audit_replicate_leakage(sample_ids, replicate_group_ids, train_indices, test_indices) -> VerificationCheck`
   - `fit_leakage_safe_pls(X, y, groups, *, n_components=2, n_splits=5, n_permutations=100, seed=42, feature_names=None, sample_ids=None, scale=True, pre_scaled=False) -> PLSModelResult` *(invoked by MCP tool)*
   - `fit_gbdt_with_shap(X, y, groups, *, n_splits=5, n_estimators=50, max_depth=3, learning_rate=0.1, seed=42, feature_names=None, sample_ids=None) -> GBDTSHAPResult` *(Python API only)*
-  - `evaluate_applicability_domain(X_train, X_query=None, *, n_components=None, alpha=0.05) -> ApplicabilityDomainResult` *(Python API only)*
+  - `evaluate_applicability_domain(X_train, X_query=None, *, groups=None, n_components=None, alpha=0.05) -> ApplicabilityDomainResult` *(Python API only)*
 
 ### Implemented Methods and Equations
 
@@ -35,6 +35,7 @@ Apply this skill when auditing batch-grouped data splits, fitting cross-validate
 - **Out-of-fold GBDT and SHAP:** `GroupKFold` `GradientBoostingRegressor` evaluates pooled out-of-fold `cv_r2`, `cv_rmse`, validation-fold `shap.TreeExplainer` `shap_values`, and `shap_mean_abs`.
 - **Applicability Domain (`evaluate_applicability_domain`):**
   - Fits `StandardScaler` and `PCA` exclusively on `X_train` (default `n_components` captures `>= 90%` cumulative calibration variance, capped at `min(n_train - 2, n_features)`).
+  - When `groups` is supplied, collapses `X_train` to replicate-group centroids before fitting so `n` reflects independent synthesis batches or molecules rather than technical replicates (requires `>= 3` unique non-empty groups).
   - Hotelling `T2 = sum_a(t_a^2 / lambda_a)` compared against the F-distribution limit `t2_limit = (A * (n^2 - 1) / (n * (n - A))) * F_{1 - alpha; A, n - A}`.
   - Squared prediction error (`Q`-residual) `sum_j((z_j - z_hat_j)^2)` compared against the Jackson-Mudholkar threshold `q_limit` (falling back to a Box scaled chi-squared limit if `h0 <= 1e-6`).
   - Assigns `provenance = ProvenanceBadge.CALIBRATED_ML` when `n_ood == 0` and `ProvenanceBadge.OUT_OF_DOMAIN` when `n_ood > 0`.
@@ -70,5 +71,5 @@ Apply this skill when auditing batch-grouped data splits, fitting cross-validate
 2. Call `run_leakage_safe_mva` and confirm every `mva_group_split_audit` entry returns `pass` (`overlapping_groups=0`, `overlapping_samples=0`, `missing_replicate_ids=0`); fix batch grouping before modeling if `fail` or `warn` occurs.
 3. Keep `n_permutations > 0` (default `100`) for PLS and check `q2`, `cv_rmse`, `vip_scores`, and `mva_pls_permutation_test`; treat `warn` (`p_value >= 0.05` or `q2 <= 0`) as lacking predictive skill.
 4. When fitting nonlinear baselines via `fit_gbdt_with_shap` in Python, check `cv_r2`, `cv_rmse`, and `mva_gbdt_cv_performance`, and refrain from interpreting `shap_mean_abs` if `cv_r2 <= 0`.
-5. Run `evaluate_applicability_domain` in Python for all query nanoparticles and inspect `applicability_domain_hotelling_t2`, `ood_t2_flags`, and `ood_q_flags`.
+5. Run `evaluate_applicability_domain` in Python for all query nanoparticles (when passing `groups` to fit limits on batch centroids, query batch centroids as well so calibration and query `Q`-residual variances match) and inspect `applicability_domain_hotelling_t2`, `ood_t2_flags`, and `ood_q_flags`.
 6. Assign `calibrated_ml` provenance only to in-domain queries (`n_ood == 0`); whenever `applicability_domain_hotelling_t2` fails, badge affected queries `out_of_domain` and refuse an unqualified safety verdict.
