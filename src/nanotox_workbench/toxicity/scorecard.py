@@ -5,37 +5,10 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
-import numpy as np
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
-from nanotox_workbench.characterization import (
-    check_bioassay_interference,
-    check_dls_vs_tem_delta,
-    check_xrd_wavelength_consistency,
-)
-from nanotox_workbench.geometry import (
-    SAVResult,
-    compute_exposed_core_fraction,
-    compute_sav_polydisperse,
-)
-from nanotox_workbench.ligands import (
-    FloryRegime,
-    FloryRegimeResult,
-    LigandSpecAnalysisResult,
-    StericBurialResult,
-    analyze_ligand_spec,
-    classify_flory_regime,
-    compute_steric_burial,
-)
-from nanotox_workbench.mva import (
-    ApplicabilityDomainResult,
-    GBDTSHAPResult,
-    PLSModelResult,
-    audit_replicate_leakage,
-    evaluate_applicability_domain,
-)
 from nanotox_workbench.schemas.characterization import (
     BioassayRecord,
     DLSZetaRecord,
@@ -50,6 +23,21 @@ from nanotox_workbench.schemas.verification import (
     VerificationCheck,
     badge_is_qualified,
 )
+
+if TYPE_CHECKING:
+    import numpy as np
+
+    from nanotox_workbench.geometry import SAVResult
+    from nanotox_workbench.ligands import (
+        FloryRegimeResult,
+        LigandSpecAnalysisResult,
+        StericBurialResult,
+    )
+    from nanotox_workbench.mva import (
+        ApplicabilityDomainResult,
+        GBDTSHAPResult,
+        PLSModelResult,
+    )
 
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 
@@ -635,7 +623,7 @@ def _build_colloidal_endpoint(
             risks.append(RiskLevel.MODERATE)
         endpoint_badge = ProvenanceBadge.MEASURED
     else:
-        if flory_regime is not None and flory_regime.regime is FloryRegime.MUSHROOM:
+        if flory_regime is not None and str(flory_regime.regime) == "mushroom":
             risks.append(RiskLevel.MODERATE)
         endpoint_badge = ProvenanceBadge.MECHANISTIC_MODEL
 
@@ -691,52 +679,55 @@ def _build_cytotoxicity_endpoint(
         ml_badge = ProvenanceBadge.NOT_MODELED
 
     cv_score: float | None = None
-    if isinstance(mva_result, PLSModelResult):
-        cv_score = mva_result.q2
-        metrics.append(
-            ScorecardMetric(
-                name="mva_cv_q2",
-                value=mva_result.q2,
-                unit="dimensionless",
-                provenance=ml_badge,
-                modality="mva_ad",
-                endpoint="cytotoxicity",
-                cv_score=mva_result.q2,
+    if mva_result is not None:
+        from nanotox_workbench.mva import GBDTSHAPResult, PLSModelResult
+
+        if isinstance(mva_result, PLSModelResult):
+            cv_score = mva_result.q2
+            metrics.append(
+                ScorecardMetric(
+                    name="mva_cv_q2",
+                    value=mva_result.q2,
+                    unit="dimensionless",
+                    provenance=ml_badge,
+                    modality="mva_ad",
+                    endpoint="cytotoxicity",
+                    cv_score=mva_result.q2,
+                )
             )
-        )
-        metrics.append(
-            ScorecardMetric(
-                name="mva_cv_rmse",
-                value=mva_result.cv_rmse,
-                provenance=ml_badge,
-                modality="mva_ad",
-                endpoint="cytotoxicity",
-                cv_score=mva_result.q2,
+            metrics.append(
+                ScorecardMetric(
+                    name="mva_cv_rmse",
+                    value=mva_result.cv_rmse,
+                    provenance=ml_badge,
+                    modality="mva_ad",
+                    endpoint="cytotoxicity",
+                    cv_score=mva_result.q2,
+                )
             )
-        )
-    elif isinstance(mva_result, GBDTSHAPResult):
-        cv_score = mva_result.cv_r2
-        metrics.append(
-            ScorecardMetric(
-                name="mva_cv_r2",
-                value=mva_result.cv_r2,
-                unit="dimensionless",
-                provenance=ml_badge,
-                modality="mva_ad",
-                endpoint="cytotoxicity",
-                cv_score=mva_result.cv_r2,
+        elif isinstance(mva_result, GBDTSHAPResult):
+            cv_score = mva_result.cv_r2
+            metrics.append(
+                ScorecardMetric(
+                    name="mva_cv_r2",
+                    value=mva_result.cv_r2,
+                    unit="dimensionless",
+                    provenance=ml_badge,
+                    modality="mva_ad",
+                    endpoint="cytotoxicity",
+                    cv_score=mva_result.cv_r2,
+                )
             )
-        )
-        metrics.append(
-            ScorecardMetric(
-                name="mva_cv_rmse",
-                value=mva_result.cv_rmse,
-                provenance=ml_badge,
-                modality="mva_ad",
-                endpoint="cytotoxicity",
-                cv_score=mva_result.cv_r2,
+            metrics.append(
+                ScorecardMetric(
+                    name="mva_cv_rmse",
+                    value=mva_result.cv_rmse,
+                    provenance=ml_badge,
+                    modality="mva_ad",
+                    endpoint="cytotoxicity",
+                    cv_score=mva_result.cv_r2,
+                )
             )
-        )
 
     if applicability_domain is not None:
         metrics.append(
@@ -1085,6 +1076,8 @@ def _resolve_sterics(
     if ligand_analyses is not None:
         resolved_analyses = tuple(ligand_analyses)
     elif nanoparticle is not None and nanoparticle.ligands:
+        from nanotox_workbench.ligands import analyze_ligand_spec
+
         resolved_analyses = tuple(
             analyze_ligand_spec(
                 lig,
@@ -1098,6 +1091,8 @@ def _resolve_sterics(
 
     resolved_flory = flory_regime
     if resolved_flory is None and resolved_analyses:
+        from nanotox_workbench.ligands import classify_flory_regime
+
         primary = max(
             resolved_analyses,
             key=lambda item: item.flory_regime.estimated_brush_height_nm,
@@ -1109,6 +1104,8 @@ def _resolve_sterics(
 
     resolved_burial = steric_burial
     if resolved_burial is None and resolved_analyses and len(resolved_analyses) >= 2:
+        from nanotox_workbench.ligands import compute_steric_burial
+
         brush = max(
             resolved_analyses,
             key=lambda item: item.flory_regime.estimated_brush_height_nm,
@@ -1184,6 +1181,8 @@ def build_endpoint_scorecard(
     # 1. Geometry (delegating to nanotox_workbench.geometry)
     resolved_sav = sav_result
     if resolved_sav is None and nanoparticle is not None:
+        from nanotox_workbench.geometry import compute_sav_polydisperse
+
         resolved_sav = compute_sav_polydisperse(
             nanoparticle.core,
             density_g_cm3=nanoparticle.core_density_g_cm3,
@@ -1191,6 +1190,8 @@ def build_endpoint_scorecard(
 
     resolved_exposed = exposed_core_fraction
     if resolved_exposed is None and nanoparticle is not None:
+        from nanotox_workbench.geometry import compute_exposed_core_fraction
+
         resolved_exposed = compute_exposed_core_fraction(
             nanoparticle,
             pinhole_threshold_nm=pinhole_threshold_nm,
@@ -1221,11 +1222,15 @@ def build_endpoint_scorecard(
         None,
     )
     if dls_record is not None and tem_record is not None and dls_tem_check is None:
+        from nanotox_workbench.characterization import check_dls_vs_tem_delta
+
         dls_tem_check = check_dls_vs_tem_delta(dls_record, tem_record)
         checks.append(dls_tem_check)
         existing_check_names.add(dls_tem_check.check_name)
 
     if xrd_observed_two_theta_deg is not None:
+        from nanotox_workbench.characterization import check_xrd_wavelength_consistency
+
         source = (
             xrd_declared_source
             if xrd_declared_source is not None
@@ -1242,6 +1247,8 @@ def build_endpoint_scorecard(
         existing_check_names.add(xrd_check.check_name)
 
     if bioassay_record is not None and "bioassay_interference" not in existing_check_names:
+        from nanotox_workbench.characterization import check_bioassay_interference
+
         bio_check = check_bioassay_interference(
             bioassay_record,
             has_absorbance_control=has_absorbance_control,
@@ -1253,6 +1260,8 @@ def build_endpoint_scorecard(
     # 4. MVA & Applicability Domain (delegating to nanotox_workbench.mva)
     resolved_ad = applicability_domain
     if resolved_ad is None and ad_calibration_x is not None:
+        from nanotox_workbench.mva import evaluate_applicability_domain
+
         resolved_ad = evaluate_applicability_domain(
             ad_calibration_x,
             ad_query_x,
@@ -1260,6 +1269,8 @@ def build_endpoint_scorecard(
         )
 
     if leakage_audit_inputs is not None:
+        from nanotox_workbench.mva import audit_replicate_leakage
+
         leak_check = audit_replicate_leakage(
             sample_ids=leakage_audit_inputs["sample_ids"],
             replicate_group_ids=leakage_audit_inputs["replicate_group_ids"],

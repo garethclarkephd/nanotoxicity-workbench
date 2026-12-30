@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from nanotox_workbench.mva import ApplicabilityDomainResult
 from nanotox_workbench.schemas.aop import AOPEdge, AOPGraph, AOPNode, AOPStage
 from nanotox_workbench.schemas.verification import (
     CheckStatus,
@@ -19,6 +19,9 @@ from nanotox_workbench.toxicity.scorecard import (
     RiskLevel,
     ScorecardMetric,
 )
+
+if TYPE_CHECKING:
+    from nanotox_workbench.mva import ApplicabilityDomainResult
 
 _PROVENANCE_STRENGTH: dict[ProvenanceBadge, int] = {
     ProvenanceBadge.OUT_OF_DOMAIN: 0,

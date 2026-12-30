@@ -69,6 +69,12 @@ Tracks the phased build from architecture lock through **v0.1 (thin vertical spi
 ## Milestone M3 — Scientist Pilot Feedback & `v1.0.0` Public Release
 **Goal:** Validate with domain researchers, measure onboarding friction, and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
 
+### Pre-`v1.0.0` Quality, Language & Visual Polish (Ordered)
+- [x] **1. Eliminate first-call AOP / scorecard import latency:** Keep `toxicity/aop.py` and `toxicity/scorecard.py` free of eager `numpy`, `scipy`, `sklearn`, `shap`, and `rdkit` imports when those modalities are not supplied, so `generate_oecd_aop_report` stays well under standard 10 s MCP client timeouts even on a cold Windows workstation.
+- [ ] **2. Reviewer-facing prose & accuracy pass across the repo:** Edit `README.md`, `docs/`, `skills/*/SKILL.md`, tutorial copy, and user-facing strings to remove promotional or AI-formulaic phrasing (e.g., *"fail quietly / fail loudly"*), and reconcile metadata drift (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker wording, and package version alignment).
+- [ ] **3. Redesign `assets/visual_abstract.svg` (and matching `assets/icon.svg`):** Decouple stage colors from provenance badge hues, fix WCAG AA contrast and card/arrow geometry, replace text-only boxes with a continuous schematic core-shell nanoparticle + XRD/corona/AOP motifs, compress software layers into a clean footer rail, and ship light/dark `<picture>` variants for GitHub dark mode.
+
+### Pilot Validation & Release Audit
 - [ ] Run **3–5 scientist pilot sessions** using the checklist below; log onboarding metrics, friction points, and shipped fixes in `docs/PILOT_FEEDBACK.md`.
 - [ ] Resolve high-impact friction items before tagging `v1.0.0`.
 - [ ] Pre-release audit for `v1.0.0`:

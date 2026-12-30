@@ -291,3 +291,23 @@ def test_lazy_loaded_handlers_work_end_to_end() -> None:
     )
     assert len(mva["fold_leakage_audits"]) == 4
     assert all(audit["status"] == "pass" for audit in mva["fold_leakage_audits"])
+
+
+def test_generate_oecd_aop_report_stays_lightweight() -> None:
+    """Building a minimal AOP report must not eagerly import heavy scientific stacks."""
+    probe = (
+        "import json, sys; "
+        "from nanotox_workbench.mcp_server import generate_oecd_aop_report; "
+        "res = generate_oecd_aop_report(sample_id='lazy-check'); "
+        "assert res['refused'] is False; "
+        "heavy = ['numpy', 'scipy', 'sklearn', 'rdkit', 'shap']; "
+        "print(json.dumps([mod for mod in heavy if mod in sys.modules]))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    assert json.loads(proc.stdout.strip()) == []
