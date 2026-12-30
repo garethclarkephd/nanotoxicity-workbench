@@ -1,0 +1,15 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.parquet binary
+*.xlsx binary
+*.cif binary
+*.gz binary
+*.zip binary
+*.woff2 binary
+*.pdf binary

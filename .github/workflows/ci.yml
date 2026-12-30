@@ -49,7 +49,7 @@ jobs:
         run: uv run nanotox doctor --json
 
       - name: Test
-        run: uv run pytest -q
+        run: uv run pytest -q --cov=nanotox_workbench --cov-report=term-missing:skip-covered
 
       - name: Tutorial HTML export smoke
         run: uv run marimo export html tutorials/01_core_shell_sterics.py -o "${RUNNER_TEMP:-/tmp}/01_core_shell_sterics.html"
