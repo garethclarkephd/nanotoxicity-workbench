@@ -2,7 +2,7 @@
 
 Tracks the phased build from architecture lock through **v0.1 (thin vertical spine)**, **v1.0 (full 6-skill workbench)**, scientist pilot validation, and Phase 2 extensions.
 
-> **Current checkout (`0.2.0` RC):** The core library, all 6 skills, 10 MCP tools, 20 evaluation tasks, and 3 Marimo/Jupyter tutorials are in place. Live dataset downloads (replacing `sha256: pending_fetch` markers), non-dry-run evaluation runs, the recorded demo video, and the scientist pilot sessions remain open.
+> **Current checkout (`0.2.0` RC):** The core library, all 6 skills, 10 MCP tools, 20 evaluation tasks, 3 Marimo/Jupyter tutorials, and all 27 live-verified SHA-256 dataset checksums are in place. Live multi-model evaluation reports, the recorded demo video, and the scientist pilot sessions remain open.
 
 ---
 

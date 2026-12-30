@@ -4,7 +4,7 @@
 
 A provenance-aware toolkit for nanoparticle geometry, ligand sterics, characterization QC, leakage-safe multivariate modeling, protein-corona screening, and toxicity reporting. Available as a Python library, a FastMCP server, and six agent skills.
 
-**Status:** `0.2.0` release candidate on the path to `v1.0.0`. Interfaces may still change, the evaluation runner defaults to dry-run mode (no live model calls), and fetch-on-demand dataset checksums remain marked `pending_fetch` until downloaded and verified.
+**Status:** `0.2.0` release candidate on the path to `v1.0.0`. Interfaces may still change; all 27 public data sources carry live-verified SHA-256 checksums in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml), while the evaluation runner defaults to dry-run mode unless a live executor is supplied.
 
 ![Visual abstract: the four-stage multiscale spine](assets/visual_abstract.svg)
 

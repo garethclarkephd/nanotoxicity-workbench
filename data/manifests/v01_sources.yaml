@@ -18,7 +18,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02768-F1
       (UniProt P02768), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "8ac73784130a34b8c1464aedff4cc559b137283a7c4cd415d6835a3201f7df9f"
+    bytes: 565369
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -42,7 +43,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02787-F1
       (UniProt P02787), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "988c104cd728ab6dc9c27ef2c99c53a0dae7d22c7ff82642cdf6c84fd07c95b3"
+    bytes: 633633
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -66,7 +68,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P01024-F1
       (UniProt P01024), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "85e18a57bacaa2c6ccae0938f03f5034507c914736620c6d738761c6b8f78197"
+    bytes: 1580765
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -89,7 +92,8 @@ sources:
       Engineering, 12(6), 439-446. https://doi.org/10.1093/protein/12.6.439;
       PDB ID: 1AO6 (https://doi.org/10.2210/pdb1ao6/pdb); Berman, H.M., et al.
       (2000). The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "d45995f381aa8d35a639c1e1eb218effee057ef3559df5266f81793bc432220e"
+    bytes: 940902
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -112,7 +116,8 @@ sources:
       https://doi.org/10.1038/nature10823; PDB ID: 3V83
       (https://doi.org/10.2210/pdb3V83/pdb); Berman, H.M., et al. (2000).
       The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "62d7afc4797f179dff563f6377de85491b5c78b4187a8416ed0ab58486fd831c"
+    bytes: 6301215
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -136,7 +141,8 @@ sources:
       https://doi.org/10.1038/nature04005; PDB ID: 2A73
       (https://doi.org/10.2210/pdb2a73/pdb); Berman, H.M., et al. (2000).
       The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "b284c3d63d17f944672b5cdc78a35241fcbde7624e0f9321a86f50eab99b183c"
+    bytes: 1368372
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -159,7 +165,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02647-F1
       (UniProt P02647), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "82258bbe4d263e0d29f82a4172f12e66e9be3c8266b646513baf9b7caaea62e3"
+    bytes: 258491
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -182,7 +189,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P01857-F1
       (UniProt P01857), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "cf2c7dc5e017eb32332174762204516d6cec488651c492ef0d11650238c53822"
+    bytes: 368689
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -205,7 +213,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02671-F1
       (UniProt P02671), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "cd893c32f90f3911642f12a1ecb53614236bf1f90132e126fbe084e2502c8382"
+    bytes: 773598
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -228,7 +237,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02675-F1
       (UniProt P02675), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "9195556d56d0b3b74447e225efaaae4dc9f980bd7947cffb3e16d562ed6239a3"
+    bytes: 465230
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -251,7 +261,8 @@ sources:
       million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
       https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02679-F1
       (UniProt P02679), CC-BY-4.0.
-    sha256: pending_fetch
+    sha256: "cbe67005f33fee3838a8062841c72da1091d298bb592ae450c9027e86d95fc62"
+    bytes: 431700
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -275,7 +286,8 @@ sources:
       https://doi.org/10.1074/jbc.M111.238719; PDB ID: 3R2P
       (https://doi.org/10.2210/pdb3R2P/pdb); Berman, H.M., et al. (2000).
       The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "80ccfc5e830ecab797ea80fa6317a726bf09fc059c8033fdc3b56df9e71c6046"
+    bytes: 323338
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -299,7 +311,8 @@ sources:
       https://doi.org/10.1016/j.jmb.2011.03.031; PDB ID: 3AVE
       (https://doi.org/10.2210/pdb3AVE/pdb); Berman, H.M., et al. (2000).
       The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "a018f215035632cdfa429548cda561c608b464774ba91238e2f5ec791a0bc07b"
+    bytes: 757920
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -322,7 +335,8 @@ sources:
       3877-3886. https://doi.org/10.1021/bi802205g; PDB ID: 3GHG
       (https://doi.org/10.2210/pdb3GHG/pdb); Berman, H.M., et al. (2000).
       The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
-    sha256: pending_fetch
+    sha256: "d2c5e5758a9a55d67c8186c227e2db596e237aa0d34e1ce7d0215b7b327545d2"
+    bytes: 3464283
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -349,7 +363,8 @@ sources:
       (COD): an open-access collection of crystal structures and platform for
       world-wide collaboration. Nucleic Acids Research, 40(D1), D420-D427.
       https://doi.org/10.1093/nar/gkr900.
-    sha256: pending_fetch
+    sha256: "08972798a1b1ef399adc9ca8e4c39fc5e55cdc39c5b7e0b7161f03b800289327"
+    bytes: 5406
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -375,7 +390,8 @@ sources:
       Minerals, 22(1), 21-29; Crystallography Open Database (COD) entry
       9006316; Grazulis, S., et al. (2012). Nucleic Acids Research, 40(D1),
       D420-D427. https://doi.org/10.1093/nar/gkr900.
-    sha256: pending_fetch
+    sha256: "e6f9f8a1c661ceb160b06ab8469cd417eb4e6fa09779f362968160346c15acbc"
+    bytes: 5219
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -397,7 +413,8 @@ sources:
       Interscience Publishers, New York; Crystallography Open Database (COD)
       entry 9008463; Grazulis, S., et al. (2012). Nucleic Acids Research,
       40(D1), D420-D427. https://doi.org/10.1093/nar/gkr900.
-    sha256: pending_fetch
+    sha256: "fbd5287b2982a6e5b86d07d5077cf42d0dc18da8d9668317c27e7abb5a9f104e"
+    bytes: 4577
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -418,7 +435,8 @@ sources:
       Crystallography Open Database (COD) entry 1011097; Grazulis, S., et al.
       (2012). Nucleic Acids Research, 40(D1), D420-D427.
       https://doi.org/10.1093/nar/gkr900.
-    sha256: pending_fetch
+    sha256: "67c8003189d8da1e6fdac0eeb97c19c02f4c3f12fef8f52af5c41a6ff4c3a84f"
+    bytes: 2279
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -431,7 +449,8 @@ sources:
   # ===========================================================================
   - source_id: zenodo_15385143_metal_oxide_nanotox_csv
     name: "Structured Nanotoxicity Datasets with Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles"
-    url: "https://zenodo.org/records/15385143"
+    url: "https://zenodo.org/api/records/15385143/files/HaHa-Manual.csv/content"
+    landing_url: "https://zenodo.org/records/15385143"
     doi_or_accession: "10.5281/zenodo.15385143"
     licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
     licence_url: "https://creativecommons.org/licenses/by/4.0/"
@@ -442,7 +461,21 @@ sources:
       Ha, E., & Ha, S. (2025). Structured Nanotoxicity Datasets with
       Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles
       (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.15385143.
-    sha256: pending_fetch
+    sha256: "1f68c4a810c2392e2511e790757a814da006b159ed322392195cdcca9611294e"
+    bytes: 343289
+    additional_files:
+      - filename: "HaHa-Auto.csv"
+        url: "https://zenodo.org/api/records/15385143/files/HaHa-Auto.csv/content"
+        bytes: 267385
+        sha256: "bde989ace0ddd378ae4988cc5f4b74ded467e870647af81c09f21ce4c5aa7715"
+      - filename: "HaHa-Manual.csv"
+        url: "https://zenodo.org/api/records/15385143/files/HaHa-Manual.csv/content"
+        bytes: 343289
+        sha256: "1f68c4a810c2392e2511e790757a814da006b159ed322392195cdcca9611294e"
+      - filename: "HA3B.csv"
+        url: "https://zenodo.org/api/records/15385143/files/HA3B.csv/content"
+        bytes: 63061
+        sha256: "2b8fb8e219280bf84eba2ee080ecb06a3feca5fc392a8017e7d42c49a7e78124"
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -454,7 +487,8 @@ sources:
 
   - source_id: zenodo_14863537_nanopharos_metal_oxide_cytotox
     name: "NanoPharos / NanoSolveIT Cytotoxicity Data for 14 Metal Oxide Nanoparticles"
-    url: "https://zenodo.org/records/14863537"
+    url: "https://zenodo.org/api/records/14863537/files/NP1_Metal_Oxide_cytotoxicity.xlsx/content"
+    landing_url: "https://zenodo.org/records/14863537"
     doi_or_accession: "10.5281/zenodo.14863537"
     licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
     licence_url: "https://creativecommons.org/licenses/by/4.0/"
@@ -467,7 +501,8 @@ sources:
       Melagraki, G., Tamm, K., & Afantitis, A. (2025). Cytotoxicity data for
       14 metal oxide nanoparticles (v1) [Data set]. Zenodo.
       https://doi.org/10.5281/zenodo.14863537.
-    sha256: pending_fetch
+    sha256: "90838ad59174ed3580909b5d6a4bd3713caddcf9746787897e5b45a878254a41"
+    bytes: 355044
     verification_status: verified
     verified_on: "2026-12-30"
     notes: >-
@@ -482,7 +517,8 @@ sources:
   # ===========================================================================
   - source_id: pubchem_cid_8200_peg4
     name: "Tetraethylene glycol (PEG4)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/8200"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/8200/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/8200"
     doi_or_accession: "PubChem CID:8200"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -493,7 +529,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 8200, Tetraethylene glycol.
       https://pubchem.ncbi.nlm.nih.gov/compound/8200.
-    sha256: pending_fetch
+    sha256: "01820bc8a4ac1778375fd2a66cdbb9b323007373ec30c9415a77faf50cebc403"
+    bytes: 267
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "C(COCCOCCOCCO)O"
@@ -503,7 +540,8 @@ sources:
 
   - source_id: pubchem_cid_78798_peg8
     name: "Octaethylene glycol (PEG8)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/78798"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/78798/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/78798"
     doi_or_accession: "PubChem CID:78798"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -514,7 +552,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 78798, Octaethylene glycol.
       https://pubchem.ncbi.nlm.nih.gov/compound/78798.
-    sha256: pending_fetch
+    sha256: "9c44e9473059c02bd7ec3e712a75dd96236df3121e06709b339a58c3482e9de3"
+    bytes: 293
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "C(COCCOCCOCCOCCOCCOCCOCCO)O"
@@ -524,7 +563,8 @@ sources:
 
   - source_id: pubchem_cid_526558_mpeg8
     name: "Octaethylene glycol monomethyl ether (mPEG8-OH)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/526558"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/526558/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/526558"
     doi_or_accession: "PubChem CID:526558"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -535,7 +575,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 526558, 3,6,9,12,15,18,21,24-octaoxapentacosan-1-ol
       (mPEG8-OH). https://pubchem.ncbi.nlm.nih.gov/compound/526558.
-    sha256: pending_fetch
+    sha256: "a97e2ecdca26830e8107fb791873c384086a7704353a42349bf27e95e021a2d2"
+    bytes: 292
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "COCCOCCOCCOCCOCCOCCOCCOCCO"
@@ -545,7 +586,8 @@ sources:
 
   - source_id: pubchem_cid_13521_aptes
     name: "(3-Aminopropyl)triethoxysilane (APTES)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/13521"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/13521/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/13521"
     doi_or_accession: "PubChem CID:13521"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -556,7 +598,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 13521, (3-Aminopropyl)triethoxysilane.
       https://pubchem.ncbi.nlm.nih.gov/compound/13521.
-    sha256: pending_fetch
+    sha256: "7d14619baecf27e7e780ebc174f09616446ab6e04a58f77f15010bc9bf7eaddb"
+    bytes: 283
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "CCO[Si](CCCN)(OCC)OCC"
@@ -566,7 +609,8 @@ sources:
 
   - source_id: pubchem_cid_10465720_thiol_peg4
     name: "2-[2-[2-(2-Sulfanylethoxy)ethoxy]ethoxy]ethanol (HS-PEG4-OH, Thiol-PEG4-alcohol)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/10465720"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/10465720/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/10465720"
     doi_or_accession: "PubChem CID:10465720"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -577,7 +621,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 10465720, 2-[2-[2-(2-sulfanylethoxy)ethoxy]ethoxy]ethanol.
       https://pubchem.ncbi.nlm.nih.gov/compound/10465720.
-    sha256: pending_fetch
+    sha256: "71b6c9f1c06d69416b5367ef0e8984ff3e74ce6afdafa791b7bd59fbe2e63ab0"
+    bytes: 272
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "C(COCCOCCOCCS)O"
@@ -587,7 +632,8 @@ sources:
 
   - source_id: pubchem_cid_3328704_linear_rgd
     name: "L-Arginyl-glycyl-L-aspartic acid (linear RGD tripeptide)"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/3328704"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/3328704/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/3328704"
     doi_or_accession: "PubChem CID:3328704"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -598,7 +644,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 3328704, Arginylglycylaspartic acid (Arg-Gly-Asp).
       https://pubchem.ncbi.nlm.nih.gov/compound/3328704.
-    sha256: pending_fetch
+    sha256: "0b65cf1c2b43b3c889e6ba6b6ed66763716fb6e03124250eed86101657e5b4b3"
+    bytes: 333
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "C(C[C@@H](C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)O)N)CN=C(N)N"
@@ -610,7 +657,8 @@ sources:
 
   - source_id: pubchem_cid_10196873_cyclic_rgdfk
     name: "Cyclo(-Arg-Gly-Asp-D-Phe-Lys-) (c(RGDfK))"
-    url: "https://pubchem.ncbi.nlm.nih.gov/compound/10196873"
+    url: "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/10196873/property/ConnectivitySMILES,IsomericSMILES,MolecularFormula,InChIKey/JSON"
+    landing_url: "https://pubchem.ncbi.nlm.nih.gov/compound/10196873"
     doi_or_accession: "PubChem CID:10196873"
     licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
     licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
@@ -621,7 +669,8 @@ sources:
       National Center for Biotechnology Information (NCBI). PubChem Compound
       Summary for CID 10196873, Cyclo(-RGDfK).
       https://pubchem.ncbi.nlm.nih.gov/compound/10196873.
-    sha256: pending_fetch
+    sha256: "42a3b6ead620c052c8692a812f40a460ba1061608c232cb661da9c7b8b299c33"
+    bytes: 419
     verification_status: verified
     verified_on: "2026-12-30"
     smiles: "C1C(=O)N[C@H](C(=O)N[C@@H](C(=O)N[C@H](C(=O)N[C@H](C(=O)N1)CCCN=C(N)N)CCCCN)CC2=CC=CC=C2)CC(=O)O"
