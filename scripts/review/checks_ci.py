@@ -13,7 +13,22 @@ import sys
 import tempfile
 from pathlib import Path
 
-from _harness import FAIL, INFO, PASS, WARN, Context, Result, check, have, head, run, tail
+from _harness import (
+    FAIL,
+    INFO,
+    PASS,
+    WARN,
+    Context,
+    Result,
+    check,
+    have,
+    head,
+    run,
+    tail,
+    venv_env,
+    venv_python,
+    venv_script,
+)
 
 S1 = "1. First contact"
 S6 = "6. CI and tooling"
@@ -21,8 +36,13 @@ S6 = "6. CI and tooling"
 WORKFLOW = ".github/workflows/ci.yml"
 
 
-def _uv(argv: list[str]) -> list[str]:
-    return ["uv", "run", *argv] if have("uv") else argv
+def _venv_cmd(ctx: Context, argv: list[str]) -> list[str]:
+    exe = venv_script(ctx.repo, argv[0])
+    if exe is not None:
+        return [str(exe), *argv[1:]]
+    if have("uv"):
+        return ["uv", "run", *argv]
+    return argv
 
 
 # --------------------------------------------------------------------------
@@ -32,7 +52,12 @@ def _uv(argv: list[str]) -> list[str]:
 
 @check("1.1", S1, "doctor passes and --json is machine-readable")
 def doctor_json(ctx: Context) -> Result:
-    rc, out, err = run(_uv(["nanotox", "doctor", "--json"]), cwd=ctx.repo, timeout=900)
+    rc, out, err = run(
+        _venv_cmd(ctx, ["nanotox", "doctor", "--json"]),
+        cwd=ctx.repo,
+        timeout=900,
+        env=venv_env(ctx.repo),
+    )
     if rc == -2:
         return Result(INFO, "nanotox not installed; run scripts/review/clean_clone.ps1 first")
     line = next((ln for ln in out.splitlines() if ln.strip().startswith("{")), "")
@@ -58,7 +83,13 @@ def mcp_cold_start(ctx: Context) -> Result:
     script = ctx.path("scripts/review/mcp_cold_start.py")
     if not script.is_file():
         return Result(FAIL, "scripts/review/mcp_cold_start.py is missing")
-    rc, out, err = run([sys.executable, str(script)], cwd=ctx.repo, timeout=600)
+    py = venv_python(ctx.repo) or Path(sys.executable)
+    rc, out, err = run(
+        [str(py), str(script), "--repo", str(ctx.repo)],
+        cwd=ctx.repo,
+        timeout=600,
+        env=venv_env(ctx.repo),
+    )
     line = next((ln for ln in out.splitlines() if ln.strip().startswith("{")), "")
     if not line:
         return Result(FAIL, f"no timing payload (exit {rc})").with_evidence(*tail(out + err, 12))
@@ -90,7 +121,8 @@ def tutorial_export(ctx: Context) -> Result:
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp) / "01.html"
         rc, out, err = run(
-            _uv(
+            _venv_cmd(
+                ctx,
                 [
                     "marimo",
                     "export",
@@ -98,10 +130,11 @@ def tutorial_export(ctx: Context) -> Result:
                     "tutorials/01_core_shell_sterics.py",
                     "-o",
                     str(target),
-                ]
+                ],
             ),
             cwd=ctx.repo,
             timeout=1800,
+            env=venv_env(ctx.repo),
         )
         size = target.stat().st_size if target.is_file() else 0
     evidence = [f"exit {rc}", f"html bytes: {size}"] + tail(out + err, 8)
@@ -117,7 +150,12 @@ def tutorial_export(ctx: Context) -> Result:
 
 @check("6.1", S6, "ruff check is clean")
 def ruff_check(ctx: Context) -> Result:
-    rc, out, err = run(_uv(["ruff", "check", "."]), cwd=ctx.repo, timeout=600)
+    rc, out, err = run(
+        _venv_cmd(ctx, ["ruff", "check", "."]),
+        cwd=ctx.repo,
+        timeout=600,
+        env=venv_env(ctx.repo),
+    )
     if rc == -2:
         return Result(INFO, "ruff not available; run under uv")
     if rc != 0:
@@ -127,7 +165,12 @@ def ruff_check(ctx: Context) -> Result:
 
 @check("6.2", S6, "ruff format --check is clean")
 def ruff_format(ctx: Context) -> Result:
-    rc, out, err = run(_uv(["ruff", "format", "--check", "."]), cwd=ctx.repo, timeout=600)
+    rc, out, err = run(
+        _venv_cmd(ctx, ["ruff", "format", "--check", "."]),
+        cwd=ctx.repo,
+        timeout=600,
+        env=venv_env(ctx.repo),
+    )
     if rc == -2:
         return Result(INFO, "ruff not available; run under uv")
     if rc != 0:
@@ -148,7 +191,10 @@ def hygiene_scan(ctx: Context) -> Result:
     with tempfile.TemporaryDirectory() as tmp:
         script = Path(tmp) / "hygiene.py"
         script.write_text(dedented, encoding="utf-8")
-        rc, out, err = run([sys.executable, str(script)], cwd=ctx.repo, timeout=600)
+        py = venv_python(ctx.repo) or Path(sys.executable)
+        rc, out, err = run(
+            [str(py), str(script)], cwd=ctx.repo, timeout=600, env=venv_env(ctx.repo)
+        )
     evidence = tail(out + err, 15)
     if rc != 0:
         return Result(FAIL, f"hygiene scan exited {rc}").with_evidence(*evidence)

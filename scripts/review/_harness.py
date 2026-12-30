@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -166,13 +167,59 @@ def have(tool: str) -> bool:
     return shutil.which(tool) is not None
 
 
-def python_snippet(code: str, *, cwd: Path, timeout: int = 300) -> tuple[int, str, str]:
-    """Run a Python snippet in a fresh interpreter with the repo's src on the path.
+def venv_python(repo: Path = REPO_ROOT) -> Path | None:
+    """Return the repository virtualenv Python interpreter if present."""
+    for rel in (".venv/Scripts/python.exe", ".venv/bin/python"):
+        candidate = repo / rel
+        if candidate.is_file():
+            return candidate
+    return None
 
-    Uses the interpreter running this script, so invoke ``review.py`` itself under
-    ``uv run`` when a check needs the project's dependencies.
-    """
-    return run([sys.executable, "-c", code], cwd=cwd, timeout=timeout)
+
+def venv_script(repo: Path, name: str) -> Path | None:
+    """Return a console script inside ``repo/.venv`` if present."""
+    for rel in (f".venv/Scripts/{name}.exe", f".venv/bin/{name}"):
+        candidate = repo / rel
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def venv_env(repo: Path) -> dict[str, str]:
+    """Return an environment dictionary with ``repo/.venv`` placed first on ``PATH``."""
+    env = dict(os.environ)
+    vp = venv_python(repo)
+    if vp is not None:
+        bin_dir = str(vp.parent)
+        env["VIRTUAL_ENV"] = str(vp.parent.parent)
+        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
+    return env
+
+
+def reexec_in_venv(repo: Path = REPO_ROOT, script_argv: Sequence[str] | None = None) -> int | None:
+    """If running outside ``repo/.venv`` while ``.venv`` exists, re-run inside ``.venv``."""
+    if os.environ.get("NANOTOX_IN_VENV_REEXEC") == "1":
+        return None
+    vp = venv_python(repo)
+    if vp is None:
+        return None
+    try:
+        in_target_venv = Path(sys.prefix).resolve() == vp.parent.parent.resolve()
+    except OSError:
+        in_target_venv = False
+    if in_target_venv:
+        return None
+    env = venv_env(repo)
+    env["NANOTOX_IN_VENV_REEXEC"] = "1"
+    args = list(script_argv) if script_argv is not None else sys.argv
+    proc = subprocess.run([str(vp), *args], env=env, check=False)
+    return proc.returncode
+
+
+def python_snippet(code: str, *, cwd: Path, timeout: int = 300) -> tuple[int, str, str]:
+    """Run a Python snippet inside ``cwd/.venv`` when present (else current interpreter)."""
+    vp = venv_python(cwd) or Path(sys.executable)
+    return run([str(vp), "-c", code], cwd=cwd, timeout=timeout, env=venv_env(cwd))
 
 
 def tail(text: str, limit: int = 12) -> list[str]:

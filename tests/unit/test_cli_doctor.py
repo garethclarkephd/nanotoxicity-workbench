@@ -495,10 +495,14 @@ def test_fetch_cleans_up_partial_file_on_replace_failure(tmp_path, monkeypatch, 
 def test_nanotox_console_script_subprocess(tmp_path):
     import shutil
     import subprocess
+    import sys
 
-    exe = shutil.which("nanotox")
+    bin_dir = Path(sys.executable).parent
+    candidates = [bin_dir / "nanotox.exe", bin_dir / "nanotox"]
+    exe_path = next((p for p in candidates if p.is_file()), None)
+    exe = str(exe_path) if exe_path is not None else shutil.which("nanotox")
     if exe is None:
-        pytest.skip("nanotox console script not on PATH")
+        pytest.skip("nanotox console script not installed in active environment")
 
     proc = subprocess.run(
         [exe, "doctor", "--json"],

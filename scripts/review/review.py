@@ -1,12 +1,13 @@
 """Reviewer checklist runner for nanotoxicity-workbench.
 
-    py scripts/review/review.py --list
-    py scripts/review/review.py --section 0 --section 7 --section 8
+    uv run python scripts/review/review.py --list
+    uv run python scripts/review/review.py --section 0 --section 7 --section 8
     uv run python scripts/review/review.py --all --slow --network
 
 Every check prints PASS, FAIL, WARN, INFO or SKIP and the evidence behind it.
 INFO means the script gathered the facts but the judgement is yours. Nothing here
-writes to the repository.
+writes to the repository. When ``.venv`` exists, running under a bare system
+``python``/``py`` automatically re-executes inside ``.venv``.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from _harness import (
     REPO_ROOT,
     Context,
     execute,
+    reexec_in_venv,
     registry,
     render_json,
     render_markdown,
@@ -65,6 +67,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", type=Path, default=None, help="write the Markdown report here")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     args = parser.parse_args(argv)
+    target_repo = args.repo.resolve()
+    if argv is None:
+        reexec_rc = reexec_in_venv(target_repo)
+        if reexec_rc is not None:
+            return reexec_rc
 
     checks = registry()
     if args.list:

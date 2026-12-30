@@ -9,7 +9,20 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from _harness import FAIL, INFO, PASS, WARN, Context, Result, check, have, run, tail
+from _harness import (
+    FAIL,
+    INFO,
+    PASS,
+    WARN,
+    Context,
+    Result,
+    check,
+    have,
+    run,
+    tail,
+    venv_env,
+    venv_python,
+)
 
 S4 = "4. Tests"
 
@@ -25,10 +38,19 @@ def _summary_line(output: str) -> str:
     return output.strip().splitlines()[-1] if output.strip() else ""
 
 
+def _pytest_argv(ctx: Context, *extra: str) -> list[str]:
+    vp = venv_python(ctx.repo)
+    if vp is not None:
+        return [str(vp), "-m", "pytest", *extra]
+    if have("uv"):
+        return ["uv", "run", "pytest", *extra]
+    return ["pytest", *extra]
+
+
 @check("4.1", S4, "The whole suite passes, and you know how long it takes")
 def suite_passes(ctx: Context) -> Result:
-    argv = ["uv", "run", "pytest", "-q"] if have("uv") else ["pytest", "-q"]
-    rc, out, err = run(argv, cwd=ctx.repo, timeout=3600)
+    argv = _pytest_argv(ctx, "-q")
+    rc, out, err = run(argv, cwd=ctx.repo, timeout=3600, env=venv_env(ctx.repo))
     combined = out + err
     summary = _summary_line(combined)
     counts = {
@@ -54,10 +76,10 @@ def suite_passes(ctx: Context) -> Result:
 
 @check("4.2", S4, "The suite is deterministic across two consecutive runs", needs=("slow",))
 def suite_deterministic(ctx: Context) -> Result:
-    argv = ["uv", "run", "pytest", "-q", "-p", "no:randomly"] if have("uv") else ["pytest", "-q"]
+    argv = _pytest_argv(ctx, "-q", "-p", "no:randomly")
     summaries = []
     for _ in range(2):
-        rc, out, err = run(argv, cwd=ctx.repo, timeout=3600)
+        rc, out, err = run(argv, cwd=ctx.repo, timeout=3600, env=venv_env(ctx.repo))
         summaries.append((rc, _summary_line(out + err)))
     evidence = [f"run {i + 1}: exit {rc}, {summary}" for i, (rc, summary) in enumerate(summaries)]
     comparable = [(rc, re.sub(r"\s+in\s+\d+(?:\.\d+)?s\b.*$", "", s)) for rc, s in summaries]

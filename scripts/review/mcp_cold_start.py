@@ -4,14 +4,15 @@ Spawns ``python -m nanotox_workbench.mcp_server`` as a client would, performs th
 JSON-RPC ``initialize`` handshake and a ``tools/list`` call, and prints one JSON
 object with the elapsed times and the tool names actually offered over the wire.
 
-    py scripts/review/mcp_cold_start.py
-    py scripts/review/mcp_cold_start.py --repeat 3
+    uv run python scripts/review/mcp_cold_start.py
+    uv run python scripts/review/mcp_cold_start.py --repeat 3
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -46,16 +47,30 @@ def _read_response(proc: subprocess.Popen, want_id: int, deadline: float) -> dic
     return None
 
 
+def _venv_python(repo: Path) -> Path | None:
+    for rel in (".venv/Scripts/python.exe", ".venv/bin/python"):
+        candidate = repo / rel
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def measure(repo: Path, *, timeout: float = 60.0) -> dict:
-    argv = (
-        ["uv", "run", "python", "-m", "nanotox_workbench.mcp_server"]
-        if shutil.which("uv")
-        else [sys.executable, "-m", "nanotox_workbench.mcp_server"]
-    )
+    vp = _venv_python(repo)
+    env = dict(os.environ)
+    if vp is not None:
+        argv = [str(vp), "-m", "nanotox_workbench.mcp_server"]
+        env["VIRTUAL_ENV"] = str(vp.parent.parent)
+        env["PATH"] = str(vp.parent) + os.pathsep + env.get("PATH", "")
+    elif shutil.which("uv"):
+        argv = ["uv", "run", "python", "-m", "nanotox_workbench.mcp_server"]
+    else:
+        argv = [sys.executable, "-m", "nanotox_workbench.mcp_server"]
     started = time.perf_counter()
     proc = subprocess.Popen(
         argv,
         cwd=repo,
+        env=env,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,

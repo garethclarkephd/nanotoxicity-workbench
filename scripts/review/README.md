@@ -5,9 +5,9 @@ proves something mechanically or gathers the evidence you need to judge it, and
 nothing here writes to the repository.
 
 ```powershell
-py scripts\review\review.py --list                      # every check and what it needs
-py scripts\review\review.py --section 0 --section 7     # no project install needed
-uv run python scripts\review\review.py --all            # the full run
+uv run python scripts\review\review.py --list                      # every check and what it needs
+uv run python scripts\review\review.py --section 0 --section 7     # static checks (also works before uv sync)
+uv run python scripts\review\review.py --all                       # the full run inside .venv
 uv run python scripts\review\review.py --all --slow --network --report review-report.md
 ```
 
@@ -56,7 +56,7 @@ handshake. Writes `review-clone-report.json`, which check 0.4 reads.
 ```powershell
 .\scripts\review\clean_clone.ps1
 .\scripts\review\clean_clone.ps1 -Dest D:\scratch\nanotox-review -SkipTutorial
-py scripts\review\review.py --id 0.4 --clone-dir D:\scratch\nanotox-review
+uv run python scripts\review\review.py --id 0.4 --clone-dir D:\scratch\nanotox-review
 ```
 
 This is the one step that proves what a reviewer actually receives: the working tree's
@@ -80,8 +80,8 @@ fills of the largest rectangles, which are the page and card backgrounds; overri
 to look at in the file, not a defect.
 
 ```powershell
-py scripts\review\svg_contrast.py assets\visual_abstract.svg
-py scripts\review\svg_contrast.py assets\visual_abstract_dark.svg --threshold 4.5
+uv run python scripts\review\svg_contrast.py assets\visual_abstract.svg
+uv run python scripts\review\svg_contrast.py assets\visual_abstract_dark.svg --threshold 4.5
 ```
 
 ## How the science checks work

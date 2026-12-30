@@ -129,5 +129,5 @@ if ($failed.Count -gt 0) {
 }
 Write-Host ""
 Write-Host "Feed it back into the checklist with:" -ForegroundColor DarkGray
-Write-Host "  py scripts\review\review.py --id 0.4 --clone-dir `"$Dest`"" -ForegroundColor DarkGray
+Write-Host "  uv run python scripts\review\review.py --id 0.4 --clone-dir `"$Dest`"" -ForegroundColor DarkGray
 if ($failed.Count -gt 0) { exit 1 } else { exit 0 }

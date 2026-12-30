@@ -916,11 +916,19 @@ def test_toxicity_aop_has_no_heavy_scientific_imports() -> None:
         "heavy = [m for m in ('numpy', 'scipy', 'sklearn', 'shap', 'rdkit') if m in sys.modules]; "
         "print(json.dumps({'heavy': heavy, 'verified_on': g.aop_wiki_verified_on}))"
     )
+    import os
+
+    src_dir = str(Path(__file__).resolve().parents[2] / "src")
+    sub_env = {
+        **os.environ,
+        "PYTHONPATH": os.pathsep.join(filter(None, [src_dir, os.environ.get("PYTHONPATH", "")])),
+    }
     proc = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
         check=True,
+        env=sub_env,
     )
     payload = json.loads(proc.stdout.strip().splitlines()[-1])
     assert payload["heavy"] == []

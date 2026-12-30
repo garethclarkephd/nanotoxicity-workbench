@@ -6,8 +6,8 @@ narrows the field: it lists every colour in the file, computes the contrast rati
 of each foreground candidate against each background candidate, and flags the pairs
 that would fail AA if they are ever placed together.
 
-    py scripts/review/svg_contrast.py assets/visual_abstract.svg
-    py scripts/review/svg_contrast.py assets/*.svg --threshold 4.5 --json
+    uv run python scripts/review/svg_contrast.py assets/visual_abstract.svg
+    uv run python scripts/review/svg_contrast.py assets/*.svg --threshold 4.5 --json
 
 Backgrounds default to the colours used by the largest shapes plus white and black;
 pass --background to name them explicitly.
