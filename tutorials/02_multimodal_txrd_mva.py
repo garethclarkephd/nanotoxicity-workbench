@@ -1,13 +1,13 @@
-"""Tutorial 02: Co K-alpha TXRD + DLS/TEM/XPS/FTIR/VSM fusion and leakage-safe MVA.
+"""Tutorial 02: Co K-alpha TXRD, DLS/TEM/XPS/FTIR/VSM quality control, and grouped MVA.
 
-Interactive Marimo notebook demonstrating multimodal characterization QC fusion,
-batch-grouped leakage-safe PLS, out-of-fold GBDT + SHAP attributions, Hotelling T2/Q
-applicability-domain warnings, and a consolidated VerificationCheck audit table.
+Interactive Marimo notebook covering six-modality characterization QC, batch-grouped
+PLS regression, out-of-fold GBDT with SHAP attributions, PCA Hotelling T2/Q
+applicability-domain checks, and a consolidated VerificationCheck summary table.
 
-NOTE: The multimodal measurement table and MVA response matrix used in this notebook
-are a deterministic, clearly labeled **synthetic offline teaching fixture**
-(`data_origin=unit_test_synthetic`) anchored to verified `real_public` crystal and
-benchmark nanoparticle references in `data/manifests/v01_sources.yaml`.
+NOTE: The characterization records and 36-row MVA table in this notebook form an
+explicitly labelled synthetic dataset (data_origin=unit_test_synthetic), paired with
+verified real_public crystal structures and particle architectures from
+data/manifests/v01_sources.yaml.
 
 Code licence: Apache-2.0.
 Tutorial narrative, figures, and attribution tables: CC-BY-4.0 (see docs/DATA_LICENCES.md).
@@ -156,32 +156,33 @@ def export_notebook(
 def _():
     mo.md(
         """
-        # Tutorial 02: Co K$\\alpha$ TXRD + DLS/TEM/XPS/VSM Fusion & Leakage-Safe MVA
+        # Tutorial 02: Co K$\\alpha$ TXRD, Multimodal QC & Batch-Grouped MVA
 
-        > **Synthetic Offline Fixture Notice:** All characterization measurement records
-        > (`DLSZetaRecord`, `TEMRecord`, `XRDRecord`, `XPSRecord`, `FTIRRecord`,
-        > `VSMRecord`, `BioassayRecord`) and the 36-row multimodal MVA matrix below are a
-        > **synthetic offline teaching fixture** tagged `data_origin=unit_test_synthetic`
-        > for reproducible offline demonstration. Crystallographic lattice references
-        > (`COD:9007644`, `COD:1011097`, `COD:9008463`) and nanoparticle architectures
-        > (`Fe3O4@SiO2@PEG-RGD`, `Fe3O4@Au@thiol-PEG-cRGDfK`) come from verified
-        > `real_public` entries in `data/manifests/v01_sources.yaml`.
+        > **Synthetic dataset notice:** All characterization records (`DLSZetaRecord`,
+        > `TEMRecord`, `XRDRecord`, `XPSRecord`, `FTIRRecord`, `VSMRecord`,
+        > `BioassayRecord`) and the 36-row multimodal matrix below are a deterministic
+        > **synthetic teaching fixture** tagged `data_origin=unit_test_synthetic`
+        > because no single openly licensed dataset covers all six modalities on one
+        > batch series. Crystal lattice constants (`COD:9007644`, `COD:1011097`,
+        > `COD:9008463`) and benchmark particle specifications (`Fe3O4@SiO2@PEG-RGD`,
+        > `Fe3O4@Au@thiol-PEG-cRGDfK`) come from verified `real_public` entries in
+        > `data/manifests/v01_sources.yaml`.
 
-        This interactive Marimo walkthrough covers four stages:
+        The notebook walks through four analysis steps:
 
-        1. **Multimodal Characterization QC Fusion:** Co K$\\alpha$ TXRD Bragg guardrail
-           (contrasted against misdeclared Cu K$\\alpha$), DLS vs. dry TEM delta,
-           XPS Beer-Lambert shell attenuation, Fe 2p oxidation ratio, C 1s charge
-           calibration, FTIR ligand binding shift, and VSM superparamagnetism +
-           core-mass dilution (`SiO2` vs. dense `Au` shell).
-        2. **Leakage-Safe GroupKFold PLS:** Replicate-group leakage audit contrasting
-           a naive interleaved split (`FAIL`) against batch-grouped cross-validation
-           with in-fold scaling, VIP scores, and group-preserving permutation testing.
-        3. **Non-Linear GBDT + Out-of-Fold SHAP & Applicability-Domain Warnings:**
-           TreeExplainer SHAP feature attributions across modalities and PCA Hotelling
-           $T^2$ / Jackson-Mudholkar $Q$-residual out-of-domain warnings.
-        4. **Consolidated `VerificationCheck` Audit Table:** Machine-readable pass/warn/fail
-           ledger across every fused modality and statistical guardrail.
+        1. **Six-modality characterization QC:** Co K$\\alpha$ Bragg wavelength check
+           (contrasted with a misdeclared Cu K$\\alpha$ anode), DLS-versus-TEM diameter
+           delta, XPS Beer-Lambert overlayer attenuation, Fe 2p oxidation stoichiometry,
+           C 1s charge referencing, ATR-FTIR bound-ligand shift, and VSM superparamagnetic
+           regime plus shell-mass dilution (`SiO2` vs. dense `Au`).
+        2. **Batch-grouped `GroupKFold` PLS:** replicate-leakage audit comparing an
+           interleaved split (`fail`) against a batch-disjoint split (`pass`), followed by
+           in-fold-scaled PLS with VIP scores and a group-preserving permutation test.
+        3. **Out-of-fold GBDT + SHAP & applicability domain:** `TreeExplainer` feature
+           attributions across modalities alongside PCA Hotelling $T^2$ and
+           Jackson-Mudholkar $Q$-residual domain checks.
+        4. **`VerificationCheck` summary ledger:** consolidated pass/warn/fail table across
+           all positive and negative-control checks.
         """
     )
     return ()
@@ -239,10 +240,10 @@ def _():
         [
             mo.md(
                 f"""
-                ## 1. Fixture & Synthetic QC Controls
+                ## 1. Benchmark Architecture & QC Controls
 
                 **Manifest loaded:** `{_manifest_path.as_posix()}` ({len(manifest.sources)}
-                `real_public` entries) · **Dual benchmarks:** `{sio2_spec.name}` and
+                `real_public` entries) · **Particle architectures:** `{sio2_spec.name}` and
                 `{au_spec.name}`
                 """
             ),
@@ -459,24 +460,24 @@ def _(DataOrigin, au_spec, c1s_drift_slider, fixture_selector, sio2_spec):
 
     mo.md(
         f"""
-        ## 2. Multimodal Characterization QC (`{active_spec.name}`, Synthetic Offline Fixture)
+        ## 2. Six-Modality Characterization QC (`{active_spec.name}`, Synthetic Fixture)
 
         - **Co K$\\alpha$ TXRD (`{txrd_record.wavelength_angstrom:.5f}` $\\text{{\\AA}}$):**
-          Fe$_3$O$_4$ (311) Bragg peak at `{fe3o4_311_co_2theta:.2f} deg` 2$\\theta$
-          passes Co K$\\alpha$ (`{txrd_co_check.status.value}`) and immediately catches
-          a misdeclared Cu K$\\alpha$ source (`{txrd_cu_mismatch_check.status.value}`).
+          Fe$_3$O$_4$ (311) reflection at `{fe3o4_311_co_2theta:.2f} deg` 2$\\theta$
+          is consistent with Co K$\\alpha$ (`{txrd_co_check.status.value}`) and fails
+          when indexed under Cu K$\\alpha$ (`{txrd_cu_mismatch_check.status.value}`).
         - **DLS vs. TEM:** $D_h = {dls_record.Dh_nm:.1f}$ nm vs. dry core+shell
           `{_dry_total_nm:.1f}` nm (`{dls_tem_check.status.value}`).
-        - **XPS & FTIR:** Shell attenuation (`{xps_atten_check.status.value}`),
-          Fe$^{{2+}}$/Fe$^{{3+}}$ ratio (`{xps_fe_check.status.value}`),
-          C 1s calibration (`{xps_c1s_check.status.value}`),
-          ATR-FTIR ligand binding (`{ftir_check.status.value}`).
-        - **VSM Magnetometry (`w_core = {w_core:.4f}` for `{shell_choice}` shell):**
+        - **XPS & FTIR:** Overlayer attenuation (`{xps_atten_check.status.value}`),
+          Fe$^{{2+}}$/Fe$^{{3+}}$ stoichiometry (`{xps_fe_check.status.value}`),
+          C 1s charge reference (`{xps_c1s_check.status.value}`), and
+          ATR-FTIR bound-ligand shift (`{ftir_check.status.value}`).
+        - **VSM magnetometry (`w_core = {w_core:.4f}` for `{shell_choice}` shell):**
           $M_s = {vsm_record.Ms_emu_per_g:.2f}$ emu/g total NP mass,
           $M_r/M_s = {vsm_hysteresis.remanence_ratio:.4f}$
-          (`superparamagnetic={vsm_hysteresis.superparamagnetic}`), dilution check
-          `{vsm_dilution_check.status.value}`; mislabelled undiluted core $M_s$ triggers
-          `{vsm_mislabel_check.status.value}`.
+          (`superparamagnetic={vsm_hysteresis.superparamagnetic}`), shell dilution check
+          `{vsm_dilution_check.status.value}`; reporting undiluted core $M_s$ as total
+          mass returns `{vsm_mislabel_check.status.value}`.
         """
     )
     return (
@@ -647,13 +648,13 @@ def _(n_components_slider):
 
     mo.md(
         f"""
-        ## 3. Leakage-Safe PLS, Out-of-Fold SHAP & Applicability-Domain Warnings
+        ## 3. Grouped PLS, Out-of-Fold SHAP & Applicability Domain
 
-        **Synthetic offline cohort:** `{len(_sample_ids)}` observations across `{_n_batches}`
-        synthetic synthesis batches (`{_n_reps}` technical replicates per batch;
-        `data_origin=unit_test_synthetic`). All splits and scaling are grouped by batch ID.
+        **Synthetic cohort:** `{len(_sample_ids)}` rows across `{_n_batches}` simulated
+        synthesis batches (`{_n_reps}` technical replicates per batch;
+        `data_origin=unit_test_synthetic`), split and scaled within batch groups:
 
-        - **Deliberate leaky replicate split:** `{leaky_split_check.status.value}` —
+        - **Interleaved replicate split:** `{leaky_split_check.status.value}` —
           `{leaky_split_check.measured_vs_threshold}`
         - **Batch-disjoint split:** `{safe_split_check.status.value}` —
           `{safe_split_check.measured_vs_threshold}`
@@ -662,14 +663,14 @@ def _(n_components_slider):
           permutation $p = {pls_result.permutation_p_value:.3f}`
         - **GroupKFold GBDT + TreeExplainer SHAP:**
           CV $R^2 = {shap_result.cv_r2:.3f}$, CV-RMSE = `{shap_result.cv_rmse:.3f}`
-        - **Applicability Domain (in-domain batch):** `{ad_in_domain.check.status.value}`
+        - **Applicability domain (held-out in-domain batch):** `{ad_in_domain.check.status.value}`
           (`provenance={ad_in_domain.provenance.value}`,
           `{ad_in_domain.check.measured_vs_threshold}`)
-        - **Applicability Domain (OOD query warning):** `{ad_ood_warning.check.status.value}`
+        - **Applicability domain (out-of-domain query):** `{ad_ood_warning.check.status.value}`
           (`provenance={ad_ood_warning.provenance.value}`,
           `{ad_ood_warning.check.measured_vs_threshold}`)
 
-        ### Multimodal Feature Importance (PLS VIP vs. Out-of-Fold Mean `|SHAP|`)
+        ### Feature Importance Comparison (PLS VIP vs. Out-of-Fold Mean `|SHAP|`)
 
         | Modality Feature | PLS VIP Score | Mean `|SHAP|` (OOF) |
         | :--- | ---: | ---: |
@@ -717,15 +718,15 @@ def _(
 
     mo.md(
         f"""
-        ## 4. Consolidated `VerificationCheck` Audit Table
+        ## 4. Consolidated `VerificationCheck` Ledger
 
-        Total deterministic checks recorded: `{len(verification_checks)}`
+        Recorded `{len(verification_checks)}` checks
         (`pass={sum(c.status.value == "pass" for c in verification_checks)}`,
         `warn={sum(c.status.value == "warn" for c in verification_checks)}`,
         `fail={sum(c.status.value == "fail" for c in verification_checks)}`).
-        Notice that deliberate negative-control checks (misdeclared Cu K$\\alpha$ source,
-        mislabelled undiluted VSM $M_s$, leaky replicate split, and out-of-domain query)
-        explicitly report `fail` to demonstrate guardrail enforcement.
+        The four negative controls—misdeclared Cu K$\\alpha$ radiation, undiluted VSM $M_s$
+        labelled as total nanoparticle mass, interleaved batch replicates, and the
+        out-of-domain query—return `fail` as expected.
 
         | Check Name | Status | Trigger Condition | Measured vs. Threshold |
         | :--- | :---: | :--- | :--- |
@@ -743,14 +744,14 @@ def _():
 
         ## Data Sources, Synthetic-Fixture Disclosure & Licences (`docs/DATA_LICENCES.md`)
 
-        This tutorial's narrative, tables, and documentation are licensed under
-        **Creative Commons Attribution 4.0 International (CC-BY-4.0)**; workbench source
-        code is licensed under **Apache-2.0**.
+        Tutorial narrative, tables, and figures are licensed under **Creative Commons
+        Attribution 4.0 International (CC-BY-4.0)**; workbench source code is licensed under
+        **Apache-2.0**.
 
-        - **Synthetic Offline Teaching Data (`data_origin: unit_test_synthetic`):**
-          The multimodal measurement records and 36-row batch-grouped MVA matrix in this
-          notebook are deterministically generated synthetic offline fixtures designed to
-          exercise multimodal fusion and guardrails without network access.
+        - **Synthetic teaching fixture (`data_origin: unit_test_synthetic`):**
+          The characterization records and 36-row batch-grouped MVA matrix in this notebook
+          are generated synthetically with a fixed random seed to illustrate six-modality
+          QC and grouped chemometrics offline; they do not represent experimental data.
         - **Crystallography Open Database (`CC0-1.0`):**
           Grazulis, S., et al. (2012). *Nucleic Acids Research*, 40(D1), D420-D427
           (`https://doi.org/10.1093/nar/gkr900`).

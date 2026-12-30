@@ -1,7 +1,9 @@
 """Tutorial 01: Fe3O4@SiO2@PEG-RGD core-shell geometry, ligand sterics, QC, and MVA.
 
-Flagship Marimo notebook for the v0.1 nanotoxicity-workbench vertical spine using
-only verified real-public manifest references (data/manifests/v01_sources.yaml).
+Interactive Marimo walkthrough of the four-stage nanotoxicity-workbench pipeline.
+Crystallographic constants, ligand SMILES, and protein accessions come from verified
+public sources in data/manifests/v01_sources.yaml; the DLS, TEM, and bioassay records
+in Section 3A are fixed example inputs chosen to exercise the QC checks.
 
 Code licence: Apache-2.0.
 Tutorial narrative, figures, and attribution tables: CC-BY-4.0 (see docs/DATA_LICENCES.md).
@@ -152,26 +154,29 @@ def _():
         """
         # Tutorial 01: `Fe3O4@SiO2@PEG-RGD` Core-Shell Geometry, Sterics, QC & MVA
 
-        This notebook runs the four stages of the workbench on one particle,
-        `Fe3O4@SiO2@PEG-RGD`. The crystal, ligand, and protein references come from
-        `data/manifests/v01_sources.yaml`. The DLS, TEM, and bioassay records in
-        section 3A are illustrative values chosen to exercise the checks, not
-        measurements from a cited dataset.
+        This notebook steps through the four stages of the workbench on a silica-coated,
+        PEG/RGD-functionalized magnetite particle (`Fe3O4@SiO2@PEG-RGD`). Crystal lattice
+        parameters, ligand SMILES, and serum protein accessions are loaded from
+        `data/manifests/v01_sources.yaml`. The DLS, TEM, and bioassay entries in
+        Section 3A are illustrative example inputs chosen to exercise the QC checks rather
+        than experimental measurements from a cited paper.
 
-        1. **Core-shell geometry and heterogeneity:** polydisperse surface-area-to-volume
+        1. **Core-shell geometry and shell defects:** polydisperse surface-area-to-volume
            ratio ($A/V = 3\\langle r^2 \\rangle / \\langle r^3 \\rangle$), exposed magnetite
-           core fraction $f_{\\text{exposed}}$ from porosity, eccentricity, and patchy
-           coverage, and dose conversions between mass, surface area, and particle number.
+           core fraction $f_{\\text{exposed}}$ arising from open porosity, core eccentricity,
+           and incomplete coverage, plus dose conversions across mass, surface area, and
+           particle count.
         2. **RDKit ligand sterics:** ETKDGv3/MMFF94s conformer ensembles, de Gennes / Flory
-           grafting regimes, burial of the co-grafted linear `RGD` beneath `PEG8`,
-           accessible reactive SASA, and charge at pH 7.4 and pH 5.0.
-        3. **Characterization QC and multivariate analysis:** the Co K$\\alpha$ versus
-           Cu K$\\alpha$ Bragg check (`COD:9007644`), the DLS-versus-TEM delta, the bioassay
-           interference check, and `GroupKFold` PLS with a Hotelling $T^2$/Q applicability
-           domain, fitted on RDKit descriptors of the seven manifest ligands.
-        4. **Corona electrostatics and the scorecard:** Debye-Huckel screening at pH 7.4
-           and pH 5.0, read from the local structure cache, and `not_modeled` reporting for
-           the modalities that were not supplied.
+           mushroom-to-brush regimes, steric burial of co-grafted linear `RGD` beneath a
+           `PEG8` spacer, accessible reactive SASA, and net charge at pH 7.4 and pH 5.0.
+        3. **Characterization QC and grouped PLS:** Co K$\\alpha$ versus Cu K$\\alpha$ Bragg
+           wavelength verification (`COD:9007644`), DLS-versus-TEM size comparison, cell-free
+           assay optical-interference checks, and `GroupKFold` PLS with a PCA Hotelling
+           $T^2$/$Q$ applicability domain fitted on RDKit descriptors of the seven manifest
+           ligands.
+        4. **Corona electrostatics and endpoint scorecard:** local AFDB/PDB cache lookup with
+           Debye-Huckel electrostatic screening at pH 7.4 and pH 5.0, assembled into a
+           provenance-badged scorecard that marks omitted modalities `not_modeled`.
         """
     )
     return ()
@@ -572,7 +577,7 @@ def _(DataOrigin):
 
     mo.md(
         f"""
-        ## 3A. Multimodal Characterization QC Guardrails
+        ## 3A. Multimodal Characterization QC Checks
 
         | Check | Status | Measured vs. Threshold |
         | :--- | :--- | :--- |
@@ -680,13 +685,13 @@ def _(manifest):
 
     mo.md(
         f"""
-        ## 3B. Leakage-Safe MVA & Applicability Domain on Manifest Ligands
+        ## 3B. Grouped PLS & Applicability Domain on Manifest Ligands
 
-        Built from deterministic RDKit descriptors of the `{len(_ligand_sources)}`
-        pinned `real_public` PubChem ligands in `v01_sources.yaml` (two conformer-ensemble
-        replicates per molecule; grouped by `source_id` so replicate pairs never cross splits):
+        Constructed from RDKit conformer descriptors of the `{len(_ligand_sources)}`
+        PubChem ligands in `v01_sources.yaml` (two conformer-seed replicates per molecule,
+        grouped by `source_id` so replicate pairs stay in the same fold):
 
-        - **Deliberate leaky split audit:** `{leaky_audit.status.value}` —
+        - **Interleaved replicate split audit:** `{leaky_audit.status.value}` —
           `{leaky_audit.measured_vs_threshold}`
         - **Group-disjoint split audit:** `{safe_audit.status.value}` —
           `{safe_audit.measured_vs_threshold}`
@@ -764,13 +769,13 @@ def _(
         f"""
         ## 4. Offline Corona Electrostatics & Provenance-Badged Scorecard
 
-        - **HSA (`P02768`) offline cache status:** `{corona_hsa.structure_cache.status.value}`
+        - **HSA (`P02768`) local cache status:** `{corona_hsa.structure_cache.status.value}`
           (Debye length $\\kappa^{{-1}} = {_hsa_74.debye_length_nm:.3f}$ nm;
           pH 7.4 score `{_hsa_74.interaction_score:+.3f} k_B T` [{_hsa_74.regime.value}] vs.
           pH 5.0 score `{_hsa_50.interaction_score:+.3f} k_B T` [{_hsa_50.regime.value}])
         - **Overall verdict:** `{scorecard.verdict.value}`
           (`unqualified_verdict_allowed={scorecard.unqualified_verdict_allowed}`)
-        - **Missing modalities (never silently zeroed):** `{list(scorecard.missing_modalities)}`
+        - **Omitted modalities (marked `not_modeled`):** `{list(scorecard.missing_modalities)}`
 
         | Endpoint | Risk Level | Provenance Badge | Summary |
         | :--- | :--- | :--- | :--- |
@@ -788,10 +793,11 @@ def _():
 
         ## Data Sources, Attributions & Licences (`docs/DATA_LICENCES.md`)
 
-        This tutorial's narrative, figures, and documentation content are licensed under
-        **Creative Commons Attribution 4.0 International (CC-BY-4.0)**; workbench source
-        code is licensed under **Apache-2.0**. The references below are pinned in
-        the manifest with `data_origin: real_public` and a SHA-256 checksum:
+        Tutorial narrative, tables, and figures are licensed under **Creative Commons
+        Attribution 4.0 International (CC-BY-4.0)**; workbench source code is licensed under
+        **Apache-2.0**. Public reference entries below are recorded in
+        `data/manifests/v01_sources.yaml` with `data_origin: real_public` and verified
+        SHA-256 checksums:
 
         - **Crystallography Open Database (`CC0-1.0`):**
           Grazulis, S., et al. (2012). *Nucleic Acids Research*, 40(D1), D420-D427

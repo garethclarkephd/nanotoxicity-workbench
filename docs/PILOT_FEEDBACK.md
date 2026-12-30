@@ -1,32 +1,32 @@
 # Scientist Pilot Protocol & Feedback Log (`Milestone M3`)
 
-Reusable facilitator protocol, per-session log template, and pre-`v1.0.0` triage ledger for **3–5 domain-scientist pilot sessions** tracked under [Milestone M3](ROADMAP.md).
+Facilitator protocol, per-session observation template, and pre-`v1.0.0` triage ledger for **3–5 domain-scientist pilot sessions** under [Milestone M3](ROADMAP.md).
 
 ---
 
 ## 1. Purpose, Scope & Anonymization Policy
 
 ### Purpose & Scope
-Confirm that domain researchers can install `nanotoxicity-workbench` from a clean checkout, pass `nanotox doctor` in **under 5 minutes**, and complete Tutorials `01`–`03` unassisted. Also check, before tagging `v1.0.0`, whether the `VerificationCheck` flags, the six provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`), the MCP tools, and the agent skills are scientifically correct and state their uncertainty accurately.
+Verify that domain researchers can clone `nanotoxicity-workbench`, pass `nanotox doctor` in **under 5 minutes**, and work through Tutorials `01`–`03` without facilitator intervention. Sessions also audit whether emitted `VerificationCheck` diagnostics, the six provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`, `unavailable`), the MCP tools, and the `SKILL.md` instructions reflect sound domain assumptions and state their uncertainty bounds clearly prior to `v1.0.0`.
 
 ### Consent & Anonymization Note
-- Participation is voluntary; participants may skip any question or stop at any time.
-- **No PII in version control:** Do not record names, email addresses, affiliations, usernames, hostnames, or local filesystem paths in this file or linked issues.
-- Assign each scientist an anonymous sequential ID (`P01`–`P05`).
-- Do not commit unpublished or proprietary raw lab datasets; record only high-level modality descriptions and instrument conventions needed to reproduce issues on public fixtures.
-- Feedback logged here is licensed under the repository documentation licence (`CC-BY-4.0`) to support transparent `v1.0.0` release review.
+- Participation is voluntary; participants may skip any prompt or end the session at any point.
+- **No PII in version control:** Never record names, email addresses, institutional affiliations, usernames, hostnames, or local filesystem paths in this ledger or linked issues.
+- Identify participants solely by sequential anonymous codes (`P01`–`P05`).
+- Do not commit unpublished or proprietary laboratory files; capture only the modality metadata and instrument conventions needed to reproduce an issue on public or synthetic fixtures.
+- Aggregate findings logged in this document are distributed under the repository documentation licence (`CC-BY-4.0`) to support open `v1.0.0` release review.
 
 ---
 
 ## 2. Pilot Protocol (45–60 min per session)
 
 ### Pre-Session Setup
-1. Confirm the participant is working on a standard workstation (Windows, macOS, or Linux) with `git`, Python `>=3.12`, and [`uv`](https://docs.astral.sh/uv/) available (or include `uv` installation inside the timed onboarding window if absent).
-2. If testing agent skills and MCP tools interactively, ensure an MCP-compatible client is installed and configured against `plugin.json` (`uv run python -m nanotox_workbench.mcp_server`).
-3. Prepare a stopwatch before the participant runs the first setup command.
+1. Confirm the participant is using a standard Windows, macOS, or Linux workstation with `git`, Python `>=3.12`, and [`uv`](https://docs.astral.sh/uv/) installed (if `uv` is absent, include its installation within the timed setup window).
+2. For sessions exercising agent skills and MCP tools interactively, verify that an MCP client is configured against `plugin.json` (`uv run python -m nanotox_workbench.mcp_server`).
+3. Start a timer when the participant runs the first setup command.
 
 ### Step 1 — Clean Install & `nanotox doctor` (Target `< 5 min`)
-Start timing when the participant begins repository setup and stop timing when `nanotox doctor` exits cleanly with verified output:
+Measure elapsed time from initial clone/setup until `nanotox doctor` completes with a passing status:
 
 ```bash
 git clone <repository-url>
@@ -36,10 +36,10 @@ uv run nanotox doctor
 uv run nanotox doctor --json
 ```
 
-Record any drop-off step, dependency resolution failure, OS-specific path issue, or missing system prerequisite.
+Log any setup drop-off, wheel or dependency failure, OS-specific path issue, or missing prerequisite.
 
 ### Step 2 — Guided Tutorials (`tutorials/01`–`03`)
-Ask the participant to run and step through all three Marimo tutorials in sequence:
+Ask the participant to launch and work through the three Marimo notebooks in order:
 
 ```bash
 uv run marimo run tutorials/01_core_shell_sterics.py
@@ -47,20 +47,20 @@ uv run marimo run tutorials/02_multimodal_txrd_mva.py
 uv run marimo run tutorials/03_corona_aop_report.py
 ```
 
-*(Participants who prefer editing cells interactively may use `uv run marimo edit <tutorial-path>`.)*
+*(Participants who prefer inspecting or modifying cells directly may run `uv run marimo edit <tutorial-path>`.)*
 
-1. **`tutorials/01_core_shell_sterics.py`** — `Fe3O4@SiO2@PEG-RGD` polydisperse geometry, SA/V, RDKit conformers, Flory grafting regime, steric burial, initial QC, and MVA.
-2. **`tutorials/02_multimodal_txrd_mva.py`** — Co Kα TXRD wavelength check, DLS/TEM/XPS/VSM multimodal fusion, leakage-safe `GroupKFold` PLS, SHAP attributions, and PCA applicability-domain (`AD/OOD`) warnings.
-3. **`tutorials/03_corona_aop_report.py`** — Serum protein corona screening (AFDB/PDB cache + ZP/pH electrostatics), endpoint toxicity scorecard, uncertainty intervals, and OECD AOP report generation.
+1. **`tutorials/01_core_shell_sterics.py`** — `Fe3O4@SiO2@PEG-RGD` polydisperse SA/V, shell heterogeneity, RDKit conformers, Flory grafting regime, steric burial, baseline QC, and grouped PLS.
+2. **`tutorials/02_multimodal_txrd_mva.py`** — Co Kα XRD wavelength verification, DLS/TEM/XPS/FTIR/VSM quality control on the labelled synthetic cohort, `GroupKFold` PLS, out-of-fold SHAP attributions, and PCA applicability-domain (`AD/OOD`) gating.
+3. **`tutorials/03_corona_aop_report.py`** — Six-protein serum corona screening (offline AFDB/PDB cache + zeta/pH electrostatics), endpoint scorecard with uncertainty intervals, and AOP report generation (OECD framework).
 
-### Step 3 — Open Exploration / Own-Question Trial
-Invite the participant to pose 1–2 questions from their own research workflow (or inspect compatibility with an anonymised schema of their own lab data) using the CLI, Python API, or MCP skills, and log tool-call successes vs. failures and repeat-usage intent.
+### Step 3 — Open Exploration / Own-Workflow Trial
+Invite the participant to test 1–2 questions from their own research workflow—or check schema compatibility against an anonymized summary of their own characterization tables—via the CLI, Python API, or MCP tools. Record tool-call outcomes and whether they intend to reuse the package on lab data.
 
 ### Facilitation Rules
-- **Observe silently:** Let the participant read the docs, run the commands, and interpret the warnings on their own, thinking aloud as they go.
-- **5-minute stall rule:** Do not offer hints unless the participant has been stuck on the exact same issue for `> 5 min` (or hits a hardware/network outage).
-- **Log every stall:** Record elapsed time, step or tutorial cell, exact command or tool call, error text, what the participant tried, and whether the `> 5 min` rescue rule fired.
-- **Check calibration:** Explicitly ask whether any `VerificationCheck` rationale or skill response overstated certainty, mixed mechanistic estimates with measured data, or missed standard domain caveats.
+- **Observe without prompting:** Let the participant read documentation, execute commands, and interpret diagnostic messages independently while thinking aloud.
+- **5-minute stall threshold:** Withhold hints unless the participant remains blocked on the same obstacle for `> 5 min` (or encounters an external network/hardware failure).
+- **Record every stall:** Note elapsed time, notebook cell or CLI step, exact command or tool payload, error output, attempted workarounds, and whether facilitator intervention was required.
+- **Audit scientific calibration:** Ask explicitly whether any `VerificationCheck` rationale, provenance badge, or skill explanation overstated precision, blurred mechanistic estimates with measured quantities, or omitted standard experimental caveats.
 
 ---
 
@@ -78,7 +78,7 @@ Invite the participant to pose 1–2 questions from their own research workflow 
 
 ## 4. Per-Session Log Template
 
-> Copy the template below for each completed session (`P01`–`P05`) and update Section 3, Section 6, and Section 7. All sessions are currently marked **`Not yet run`**.
+> Duplicate the template below for each completed session (`P01`–`P05`) and roll summary figures into Sections 3, 6, and 7. All five slots are currently **`Not yet run`**.
 
 ### Session Record — `P0X` (`Status: Not yet run`)
 
@@ -140,11 +140,11 @@ Invite the participant to pose 1–2 questions from their own research workflow 
 
 ## 5. Planned Session Slots (`P01`–`P05`)
 
-- **`P01`:** Not yet run *(populate using Section 4 template when executed)*.
-- **`P02`:** Not yet run *(populate using Section 4 template when executed)*.
-- **`P03`:** Not yet run *(populate using Section 4 template when executed)*.
-- **`P04`:** Not yet run *(populate using Section 4 template when executed)*.
-- **`P05`:** Not yet run *(populate using Section 4 template when executed)*.
+- **`P01`:** Not yet run *(populate from Section 4 template once completed)*.
+- **`P02`:** Not yet run *(populate from Section 4 template once completed)*.
+- **`P03`:** Not yet run *(populate from Section 4 template once completed)*.
+- **`P04`:** Not yet run *(populate from Section 4 template once completed)*.
+- **`P05`:** Not yet run *(populate from Section 4 template once completed)*.
 
 ---
 
@@ -153,20 +153,20 @@ Invite the participant to pose 1–2 questions from their own research workflow 
 | Rollup Metric | Release Gate / Reference | Cohort Result (`P01`–`P05`) | Notes |
 | :--- | :--- | :--- | :--- |
 | **Pilot sessions completed** | `3–5` domain scientists | | Not yet run |
-| **Install drop-off count** | `0` unmitigated blockers on clean Python 3.12 + `uv` | | |
+| **Install drop-off count** | `0` unresolved blockers on clean Python 3.12 + `uv` | | |
 | **Median time-to-first-verified-output (`nanotox doctor`)** | `< 5 min` | | |
-| **Max time-to-first-verified-output (`nanotox doctor`)** | `< 5 min` (log outliers & OS cause) | | |
-| **Tutorials `01`–`03` unassisted completion rate** | Completed without `> 5 min` stall intervention | | |
+| **Max time-to-first-verified-output (`nanotox doctor`)** | `< 5 min` (record outliers & OS cause) | | |
+| **Tutorials `01`–`03` unassisted completion rate** | Completed without `> 5 min` stall rescue | | |
 | **Aggregate tool-call failure rate** | `sum(failed) / sum(total)` across sessions | | |
-| **Repeat usage rate (own question or lab data)** | Fraction of participants running follow-up query | | |
-| **`VerificationCheck` accuracy & clarity pass rate** | 6 core guards rated accurate & clear | | |
-| **Overconfident / misleading skill outputs logged** | `0` unresolved high-severity calibration bugs pre-`v1.0.0` | | |
+| **Repeat usage rate (own question or lab data)** | Fraction of participants running a follow-up query | | |
+| **`VerificationCheck` accuracy & clarity pass rate** | 6 core checks rated accurate & clear | | |
+| **Overconfident / misleading skill outputs logged** | `0` unresolved high-severity calibration issues pre-`v1.0.0` | | |
 
 ---
 
 ## 7. Pre-`v1.0.0` High-Impact Friction Items Triage
 
-All `high`-severity items—and recurring `medium` items affecting onboarding, scientific validity, or provenance accuracy—must be resolved or explicitly dispositioned before tagging `v1.0.0`.
+Every `high`-severity finding—along with recurring `medium` items affecting clean installation, physical/statistical validity, or provenance labelling—must be fixed or explicitly dispositioned before tagging `v1.0.0`.
 
 | Item | Frequency (`n / N` pilots) | Severity (`critical/high/med/low`) | Fix PR | Status |
 | :--- | :--- | :--- | :--- | :--- |

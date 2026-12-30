@@ -3,7 +3,7 @@
 **Machine-readable manifest:** [`data/manifests/v01_sources.yaml`](../data/manifests/v01_sources.yaml)  
 **Last audited:** `2026-12-30`
 
-> **Open-source research & provenance policy:** Code in this workbench is licensed under **Apache-2.0**, and documentation, tutorials, figures, and evaluation task definitions are licensed under **CC-BY-4.0** (see [`NOTICE`](../NOTICE)). Because both allow downstream reuse with attribution, any dataset pinned for redistribution, tutorials, or evals must carry a compatible open licence (`CC0-1.0`, `CC-BY-4.0`, or public domain) with no non-commercial (`NC`) or redistribution bans. Every dataset referenced by `tutorials/` and `evals/` is marked `data_origin: real_public` (`real_vs_synthetic: real_public`). Synthetic fixtures (`unit_test_synthetic`) belong in `tests/unit/`, with one labelled exception: Tutorial 02 generates a synthetic multimodal measurement table, since no openly licensed dataset covers all six modalities for one particle. No synthetic value is reported as a measurement, in a tutorial or anywhere else.
+> **Provenance & licensing policy:** Source code in this repository is licensed under **Apache-2.0**, while documentation, tutorials, figures, and evaluation task definitions are licensed under **CC-BY-4.0** (see [`NOTICE`](../NOTICE)). Because both licences permit downstream reuse with attribution, every external dataset pinned for tutorials, evaluations, or redistribution must carry a compatible open licence (`CC0-1.0`, `CC-BY-4.0`, or public domain) without non-commercial (`NC`) clauses or redistribution restrictions. All external sources in `data/manifests/v01_sources.yaml` carry `data_origin: real_public` (`real_vs_synthetic: real_public`). Synthetic data (`unit_test_synthetic`) is restricted to `tests/unit/`, with one documented exception: Tutorial 02 generates an explicitly labelled synthetic multimodal table because no single openly licensed dataset covers all six characterization modalities for one core-shell series. Synthetic or illustrative inputs are never reported as experimental measurements.
 
 ---
 
@@ -86,19 +86,19 @@ Policy reference: `https://www.ncbi.nlm.nih.gov/home/about/policies/` (U.S. Gove
 
 ---
 
-## 5. Unverified / Pending & Excluded Candidates
+## 5. Verification Summary, Deferred Sources & Exclusions
 
-### Live Fetch & Checksum Verification Status
-- **All 27 entries in `data/manifests/v01_sources.yaml`** were live-fetched on `2026-12-30` and pinned with exact 64-hex SHA-256 checksums and byte sizes (`27/27` verified cache hits via `data_loader.cache_status`).
-- **AlphaFold DB (`v6`):** All 8 human corona protein entries confirmed live at `model_v6.cif` via `https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}`.
-- **Zenodo (`15385143`, `14863537`):** Both records confirmed `cc-by-4.0` via the Zenodo API with matching MD5 digests across all 4 files (`HaHa-Manual.csv`, `HaHa-Auto.csv`, `HA3B.csv`, `NP1_Metal_Oxide_cytotoxicity.xlsx`; primary + `additional_files` SHA-256 checksums pinned in `data/manifests/v01_sources.yaml`).
-- **PubChem ligands:** All 7 SMILES parsed in RDKit and matched their exact molecular formulas (`C8H18O5`, `C16H34O9`, `C17H36O9`, `C9H23NO3Si`, `C8H18O4S`, `C12H22N6O6`, `C27H41N9O7`); PUG-REST property JSON responses are SHA-256 pinned.
+### Live Fetch & Checksum Verification
+- **Manifest coverage:** All 27 entries in `data/manifests/v01_sources.yaml` were downloaded live on `2026-12-30` and pinned with full 64-character SHA-256 digests and exact byte counts (`27/27` cache hits verified via `data_loader.cache_status`).
+- **AlphaFold DB (`v6`):** All eight human serum-corona protein chains resolved to active `model_v6.cif` files via `https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}`.
+- **Zenodo (`15385143`, `14863537`):** Both records confirmed `cc-by-4.0` licensing through the Zenodo REST API, with matching MD5 digests across `HaHa-Manual.csv`, `HaHa-Auto.csv`, `HA3B.csv`, and `NP1_Metal_Oxide_cytotoxicity.xlsx`; primary and `additional_files` SHA-256 checksums are pinned in `data/manifests/v01_sources.yaml`.
+- **PubChem ligands:** All seven canonical SMILES strings parsed cleanly in RDKit and matched their expected molecular formulas (`C8H18O5`, `C16H34O9`, `C17H36O9`, `C9H23NO3Si`, `C8H18O4S`, `C12H22N6O6`, `C27H41N9O7`); PUG-REST property JSON responses are likewise SHA-256 pinned.
 
 ### Deferred / Not Yet Audited
-- **eNanoMapper (`https://data.enanomapper.net`):** Aggregates EU NanoSafety Cluster datasets under mixed per-project licences (some `CC-BY`, many `CC BY-NC-SA 4.0`, including NanoReg2 and caLIBRAte). Excluded from `v01_sources.yaml` to keep Apache-2.0 redistribution unambiguous; individual `CC-BY` subsets with static export DOIs may be audited later, and researchers can still use `CC BY-NC-SA` subsets independently under their original terms.
-- **Interactive NanoPharos portal exports (`https://db.nanopharos.eu/Queries/Datasets.zul`):** Only the static Zenodo-archived CC-BY-4.0 dataset (`10.5281/zenodo.14863537`) is pinned for `v0.1`. Additional subsets need static DOI/file pinning before inclusion.
-- **(11-Mercaptoundecyl)tetra(ethylene glycol) (`MUTEG`):** Only a PubChem Substance ID (`SID 24885216`) was found during lookup rather than a verified Compound ID (`CID`), so it is excluded in favor of verified `HS-PEG4-OH` (`PubChem CID:10465720`).
-- **Core-shell `Fe3O4@SiO2` / `Fe3O4@Au` multimodal open-access supplementary tables** (DLS/TEM/XRD/XPS/VSM/ROS/cytotoxicity): not yet audited with per-file CC-BY verification; scheduled for M1/M2.
+- **eNanoMapper (`https://data.enanomapper.net`):** Aggregates EU NanoSafety Cluster studies under heterogeneous per-project licences (some `CC-BY`, many `CC BY-NC-SA 4.0`, including NanoReg2 and caLIBRAte). Omitted from `v01_sources.yaml` to keep downstream reuse unambiguous; individual `CC-BY` exports with static DOIs can be added after per-dataset review, and researchers remain free to analyze `CC BY-NC-SA` tables locally under their original terms.
+- **Interactive NanoPharos portal queries (`https://db.nanopharos.eu/Queries/Datasets.zul`):** Only the static Zenodo-archived `CC-BY-4.0` deposit (`10.5281/zenodo.14863537`) is pinned here; additional subsets require stable archival DOIs and file checksums before inclusion.
+- **(11-Mercaptoundecyl)tetra(ethylene glycol) (`MUTEG`):** Lookup returned a PubChem Substance record (`SID 24885216`) without a standardized Compound identifier (`CID`); omitted in favor of verified `HS-PEG4-OH` (`PubChem CID:10465720`).
+- **Multimodal `Fe3O4@SiO2` / `Fe3O4@Au` supplementary datasets** covering DLS, TEM, XRD, XPS, VSM, ROS, and cytotoxicity on the same batch series: not yet audited with per-file `CC-BY` verification.
 
 ### Excluded Due to Restrictive Licence
-- **RRUFF Project (`rruff.info` / `rruff.net`):** Its Terms of Use (Arizona Board of Regents / University of Arizona) restrict access to informational use and prohibit distributing, publishing, circulating, or commercially exploiting data without written permission. Replaced by the **Crystallography Open Database (`COD`, `CC0-1.0`)** for all crystal-structure and XRD references.
+- **RRUFF Project (`rruff.info` / `rruff.net`):** Terms of Use (Arizona Board of Regents / University of Arizona) limit access to informational use and prohibit redistribution, publication, or commercial use without written permission. Replaced across the workbench by the **Crystallography Open Database (`COD`, `CC0-1.0`)**.

@@ -1,102 +1,102 @@
 # Implementation Roadmap & Pilot Checklist
 
-Tracks the phased build from architecture lock through **v0.1 (thin vertical spine)**, **v1.0 (full 6-skill workbench)**, scientist pilot validation, and Phase 2 extensions.
+Tracks development from initial data-licence auditing through **`v0.1` (four-skill core spine)**, **`v1.0` (six-skill multimodal workbench)**, scientist pilot sessions, and Phase 2 extensions.
 
-> **Current checkout (`0.2.0` RC):** The core library, 6 skills, 10 MCP tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and SHA-256 checksums for all 27 manifest sources are in place; `v0.1.0` is tagged. Still open: evaluation runs against real models, the recorded demo video, live remote GPU execution, and the scientist pilot sessions. Milestone checkboxes below stay unticked until each milestone's exit gate has been signed off.
-
----
-
-## Milestone M0 — Foundation, Lean Tooling & Modular Real-Data Audit
-**Goal:** Lock fast-installing tooling and verify **modular, licence-clean public datasets** before writing modeling demos.
-
-- [ ] Initialize `uv` Python 3.12 workspace (`pyproject.toml` with lean core + `[extras]`/`[arrays]` optional groups, Apache-2.0 `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `ruff`, `pytest`, Windows & Linux CI).
-- [ ] Audit and record exact licences, DOIs, checksums, and fetch policies in `docs/DATA_LICENCES.md` using **modular real-data fixtures per capability** (never blocking on a single monolithic paper):
-  - **Diffraction references (v0.1):** COD / RRUFF open patterns for $\text{Fe}_3\text{O}_4$, $\gamma\text{-Fe}_2\text{O}_3$, Au, $\text{SiO}_2$ (Co Kα & Cu Kα conversion checks).
-  - **Nanotoxicity / MVA tables (v0.1):** NanoPharos / eNanoMapper / CC-BY open nanotoxicity datasets with size, ZP, coating, dose, and bioassay endpoints.
-  - **Serum corona structures (v0.1 → v1.0):** AFDB (CC-BY-4.0) / RCSB PDB (CC0) for HSA, transferrin, C3 first; then ApoA1, IgG Fc, fibrinogen.
-  - **Ligand library (v0.1):** RDKit-verified SMILES for PEG oligomers, APTES/silane, thiol-PEG, cyclic/linear RGD.
-  - **Additional surface/magnetic benchmarks (v1.0):** CC-BY open XPS/FTIR and VSM datasets for oxide/noble-metal core-shell NPs.
-- [ ] Build `data/manifests/` + checksummed fetch-on-demand loader (zero invented data in `tutorials/` or `evals/`).
-- [ ] Implement initial `nanotox doctor` CLI check and verify `uv sync` reproducibility across development machines.
-
-**Exit gate:** `uv run pytest` and `uv run nanotox doctor` green; `docs/DATA_LICENCES.md` has zero unverified datasets; all v0.1 inputs resolve cleanly.
+> **Current checkout (`0.2.0` RC):** The Python library, 6 `SKILL.md` skills, 10 `MCPServer` tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and live-verified SHA-256 checksums for all 27 manifest sources are implemented; `v0.1.0` is tagged. Remaining before `v1.0.0`: visual abstract redesign, live evaluation runs against allowlisted public models, live remote GPU execution wiring, the recorded walkthrough video, and 3–5 scientist pilot sessions. Top-level milestone checkboxes remain unchecked until each milestone's full exit gate is signed off.
 
 ---
 
-## Milestone M1 (v0.1) — Thin Vertical Spine & First Tagged Release (`v0.1.0`)
-**Goal:** Ship a tight, deeply tested, researcher-runnable vertical slice end-to-end (`Geometry & RDKit Sterics → Multimodal QC & Leakage-Safe MVA → AFDB Corona Cache → Provenance-Badged Verdict`).
+## Milestone M0 — Workspace Foundation & Open-Data Licence Audit
+**Goal:** Establish a fast-installing CPU Python environment and verify openly licensed public reference datasets before building tutorials or evaluations.
 
-- [ ] `schemas/`: Pydantic v2 models for `NanoparticleSpec`, `LayerSpec`, `LigandSpec`, `VerificationCheck` (`check_name`, `status`, `mechanism`, `trigger_condition`, `scientific_rationale`, `measured_vs_threshold`), `ProvenanceBadge`, and v0.1 characterization schemas.
-- [ ] `geometry/`: analytical + Monte Carlo polydispersity SA/V, surface-atom fraction, shell eccentricity/porosity/patchiness, `exposed_core_fraction`, and `Fe3O4@SiO2@PEG-RGD` benchmark fixture.
-- [ ] `ligands/`: RDKit ETKDGv3/MMFF94s conformers, pH-dependent charge (`7.4` vs. `5.0`), Flory mushroom/transition/brush classification, cone angle, co-grafted burial ratio, rSASA.
-- [ ] `characterization/` (v0.1 core 4): Parquet/JSON-LD FAIR bundle I/O + `VerificationCheck` QC extractors for **DLS/ZP, TEM (`D_h` vs `d_TEM`), XRD/TXRD (`Co Kα` vs `Cu Kα` guard), and Bioassay/ROS (dose metric, interference & replicate ID preservation)**.
-- [ ] `mva/`: PCA, PLS/PLS-DA (VIP + permutation test), `GroupKFold`/batch-safe CV, automated leakage audit, RF/GBDT + bootstrap/conformal uncertainty, SHAP attributions, Hotelling $T^2$/Q-residual AD checks.
-- [ ] `corona/` & `workers/`: AFDB/PDB local cache client (HSA, transferrin, C3), ZP/Debye-Hückel electrostatics, plus typed `WorkerRequest`/`WorkerResult` spec (remote GPU execution deferred to v1.0).
-- [ ] `mcp_server.py` + `plugin.json` + **4 core `SKILL.md` skills**:
+- [ ] Initialize `uv` Python 3.12 workspace (`pyproject.toml` with CPU core + `[extras]`/`[arrays]` optional groups, Apache-2.0 `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `ruff`, `pytest`, Windows & Linux CI).
+- [ ] Audit and record exact licences, DOIs, SHA-256 checksums, and redistribution rules in `docs/DATA_LICENCES.md` across modular reference families:
+  - **Diffraction references (`v0.1`):** COD open crystal entries for $\text{Fe}_3\text{O}_4$, $\gamma\text{-Fe}_2\text{O}_3$, Au, and $\alpha\text{-SiO}_2$ (RRUFF evaluated and excluded on redistribution terms).
+  - **Nanotoxicity / MVA tables (`v0.1`):** Zenodo / NanoPharos `CC-BY-4.0` metal-oxide datasets with physicochemical descriptors and cytotoxicity endpoints.
+  - **Serum corona structures (`v0.1` → `v1.0`):** AlphaFold DB (`CC-BY-4.0`) and RCSB PDB (`CC0-1.0`) entries for HSA, transferrin, and C3 first; ApoA1, IgG1 Fc, and fibrinogen in `v1.0`.
+  - **Ligand library (`v0.1`):** RDKit-verified PubChem SMILES for PEG oligomers, APTES, thiol-PEG, and linear/cyclic RGD peptides.
+  - **Additional surface/magnetic benchmarks (`v1.0`):** candidate `CC-BY` XPS/FTIR and VSM datasets for core-shell nanoparticles.
+- [ ] Build `data/manifests/` and checksum-verified fetch/cache loader enforcing `data_origin` separation (`real_public` vs. `unit_test_synthetic`).
+- [ ] Implement `nanotox doctor` smoke check and confirm clean `uv sync` reproducibility across workstations.
+
+**Exit gate:** `uv run pytest` and `uv run nanotox doctor` pass; `docs/DATA_LICENCES.md` contains no unverified sources; all `v0.1` manifest references resolve cleanly.
+
+---
+
+## Milestone M1 (`v0.1`) — Four-Stage Core Spine & First Tagged Release (`v0.1.0`)
+**Goal:** Deliver an end-to-end tested vertical slice on CPU (`Geometry & RDKit Sterics → Multimodal QC & Leakage-Safe MVA → AFDB Corona Cache → Provenance-Badged Verdict`).
+
+- [ ] `schemas/`: Pydantic v2 models for `NanoparticleSpec`, `LayerSpec`, `LigandSpec`, `VerificationCheck` (`check_name`, `status`, `mechanism`, `trigger_condition`, `scientific_rationale`, `measured_vs_threshold`), `ProvenanceBadge`, and `v0.1` characterization records.
+- [ ] `geometry/`: analytical and moment-based polydisperse SA/V, surface-atom fraction, shell eccentricity/porosity/patchiness, `exposed_core_fraction`, dose conversions, and `Fe3O4@SiO2@PEG-RGD` fixture.
+- [ ] `ligands/`: RDKit ETKDGv3/MMFF94s conformer ensembles, Henderson-Hasselbalch charge estimates at pH `7.4` and `5.0`, Flory mushroom/transition/brush classification, cone angle, co-grafted steric burial, and `rSASA`.
+- [ ] `characterization/` (`v0.1` core 4): Parquet/JSON-LD FAIR bundle I/O and `VerificationCheck` functions for **DLS/ZP, TEM (`D_h` vs. dry diameter), XRD/TXRD (`Co Kα` vs. `Cu Kα` Bragg check), and Bioassay/ROS (optical interference & `replicate_group_id` preservation)**.
+- [ ] `mva/`: PCA, grouped PLS (in-fold scaling, VIP scores, group-preserving permutation test), `GroupKFold` leakage audit, out-of-fold GBDT + SHAP attributions, and PCA Hotelling $T^2$ / $Q$-residual applicability-domain checks.
+- [ ] `corona/` & `workers/`: read-only AFDB/PDB cache lookup (HSA, transferrin, C3), Debye-Hückel pH/zeta electrostatics, and typed `WorkerRequest`/`WorkerResult` contracts.
+- [ ] `mcp_server.py` (`MCPServer`) + `plugin.json` + **4 core `SKILL.md` skills**:
   1. `np-geometry-heterogeneity`
   2. `ligand-steric-rdkit`
   3. `multimodal-characterization-qc`
   4. `mva-leakage-safe-modeling`
-- [ ] `evals/` (v0.1): **10–12 calibrated failure-mode tasks** + deterministic graders + `evals/runner.py` with explicit `public_models` GA allowlist (`bare` vs. `+MCP` vs. `+MCP+skills`).
-- [ ] `tutorials/01_core_shell_sterics.py` (Marimo primary + exported `.ipynb` + standalone HTML) + clean-machine `nanotox doctor` verification (`< 5 min` time-to-first-verified-output).
-- [ ] Tag `v0.1.0` once Windows & Linux CI pass.
+- [ ] `evals/` (`v0.1`): **10–12 failure-mode tasks** with deterministic graders and `evals/runner.py` enforcing the `public_models` GA allowlist across `bare`, `+MCP`, and `+MCP+skills`.
+- [ ] `tutorials/01_core_shell_sterics.py` (Marimo `.py` + exported `.ipynb` and HTML) and `< 5 min` clean-machine verification via `nanotox doctor`.
+- [ ] Tag `v0.1.0` once Windows and Linux CI pass.
 
-**Exit gate:** Fresh clone reaches verified output via `nanotox doctor` + Tutorial 01 in `< 5 min`; 10–12 hard evals show measurable ablation delta on released models; all 4 skills load cleanly in Antigravity.
+**Exit gate:** Clean clone reaches passing `nanotox doctor` and Tutorial 01 execution in `< 5 min`; 10–12 evaluation tasks show a clear ablation signal on allowlisted public models; all 4 skills load cleanly.
 
 ---
 
-## Milestone M2 (v1.0) — Full 6-Skill Workbench, OECD AOP & Demo Media
-**Goal:** Complete the dual-fixture 6-modality workbench, full evaluation matrix, all 3 tutorials, and shareable visual/video documentation.
+## Milestone M2 (`v1.0`) — Six-Skill Workbench, AOP Graph & Walkthrough Media
+**Goal:** Expand to dual core-shell fixtures, six characterization modalities, remote GPU job adapters, AOP reporting, 20 evaluation tasks, and three tutorials.
 
-- [ ] Add second benchmark fixture (`Fe3O4@Au@thiol-PEG-ligand`) and remaining 3 serum corona proteins (ApoA1, IgG, fibrinogen).
-- [ ] Complete remaining Core 6 characterization loaders: **XPS/FTIR** (surface attenuation & bound-ligand shifts) and **VSM** (core-mass shell-dilution `VerificationCheck`).
-- [ ] Implement remote lab-GPU worker adapter (`ssh_docker` / `slurm`) for optional Boltz/Chai/AF2 and short implicit-solvent OpenMM relaxation delta-RMSD.
-- [ ] Complete `toxicity/`: full endpoint scorecard + **OECD AOP graph generator** with mandatory provenance badges.
+- [ ] Add `Fe3O4@Au@thiol-PEG-ligand` fixture and remaining three serum corona proteins (ApoA1, IgG1 Fc, fibrinogen).
+- [ ] Implement **XPS/FTIR** QC (C 1s calibration, Beer-Lambert overlayer attenuation, $\text{Fe}^{2+}/\text{Fe}^{3+}$ stoichiometry, bound-ligand shifts) and **VSM** QC (hysteresis regime and non-magnetic shell core-mass dilution).
+- [ ] Implement `ssh_docker` and `slurm` GPU worker adapters for Boltz/Chai/AF2 folding and optional short implicit-solvent OpenMM relaxation.
+- [ ] Complete `toxicity/`: six-endpoint scorecard and **AOP graph generator** (OECD framework structure) with provenance badges on every node and edge.
 - [ ] Add remaining **2 `SKILL.md` skills** (6 total):
   5. `corona-structure-interface`
   6. `nanotox-aop-reporting`
-- [ ] Expand `evals/` to **15–25 calibrated failure-mode tasks** across 2–3 publicly released models × 3 ablations; drop or harden any task solved trivially (>90% bare-LLM pass rate).
+- [ ] Expand `evals/` to **15–25 failure-mode tasks** (20 implemented) across allowlisted public models × 3 ablations; tighten or replace items with >90% bare-model pass rates.
 - [ ] Ship Tutorials 02 & 03 (Marimo `.py` + `.ipynb` + standalone HTML):
-  - `02_multimodal_txrd_mva.py` — Co Kα TXRD, DLS/TEM/XPS/VSM fusion, leakage-safe PLS, SHAP & AD warnings.
-  - `03_corona_aop_report.py` — Serum protein corona (AFDB/PDB + ZP/pH), endpoint scorecard, uncertainty & OECD AOP report.
-- [ ] Produce **visual abstract** and **one 3–4 min narrated walkthrough demo video** linked from `README.md`.
-- [ ] Log concrete tooling/plugin friction findings during build and file reproducible upstream issues where real bugs surface.
+  - `02_multimodal_txrd_mva.py` — Co Kα XRD, DLS/TEM/XPS/FTIR/VSM quality control, grouped PLS, out-of-fold SHAP, and applicability-domain checks.
+  - `03_corona_aop_report.py` — Six-protein serum corona screening, endpoint scorecard, uncertainty bands, and AOP report.
+- [ ] Produce **visual abstract** and **3–4 min narrated walkthrough video** linked from `README.md`.
+- [ ] Record concrete plugin or tooling friction encountered during development and file reproducible upstream bug reports where applicable.
 
-**Exit gate:** All 6 skills, 3 tutorials, visual abstract, demo video, and full 15–25 task ablation report pass CI cleanly.
+**Exit gate:** All 6 skills, 10 MCP tools, 3 tutorials, visual abstract, walkthrough video, and live 20-task ablation report pass CI cleanly.
 
 ---
 
-## Milestone M3 — Scientist Pilot Feedback & `v1.0.0` Public Release
-**Goal:** Validate with domain researchers, measure onboarding friction, and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
+## Milestone M3 — Scientist Pilot Validation & `v1.0.0` Public Release
+**Goal:** Validate onboarding and scientific calibration with domain researchers, close pre-release gaps, and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
 
 ### Pre-`v1.0.0` Quality, Language & Visual Polish (Ordered)
-- [x] **1. Eliminate first-call AOP / scorecard import latency:** Keep `toxicity/aop.py` and `toxicity/scorecard.py` free of eager `numpy`, `scipy`, `sklearn`, `shap`, and `rdkit` imports when those modalities are not supplied, so `generate_oecd_aop_report` stays well under standard 10 s MCP client timeouts even on a cold Windows workstation.
-- [x] **2. Reviewer-facing prose & accuracy pass across the repo:** Edit `README.md`, `docs/`, `skills/*/SKILL.md`, tutorial copy, and user-facing strings to remove promotional or AI-formulaic phrasing (e.g., *"fail quietly / fail loudly"*), and reconcile metadata drift (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker wording, and package version alignment).
-- [ ] **3. Redesign `assets/visual_abstract.svg` (and matching `assets/icon.svg`):** Decouple stage colors from provenance badge hues, fix WCAG AA contrast and card/arrow geometry, replace text-only boxes with a continuous schematic core-shell nanoparticle + XRD/corona/AOP motifs, compress software layers into a clean footer rail, and ship light/dark `<picture>` variants for GitHub dark mode.
+- [x] **1. Eliminate first-call AOP / scorecard import latency:** Keep `toxicity/aop.py` and `toxicity/scorecard.py` free of eager `numpy`, `scipy`, `sklearn`, `shap`, and `rdkit` imports when those modalities are omitted, keeping cold `generate_oecd_aop_report` calls well below 10 s MCP client timeouts on Windows and Linux.
+- [x] **2. Reviewer-facing prose & metadata accuracy pass:** Rewrite `README.md`, `docs/`, `skills/*/SKILL.md`, and tutorial narration in plain, idiomatic technical prose and reconcile `0.2.0` metadata (all 6 `ProvenanceBadge` values including `unavailable`, `MCPServer` naming, dry-run GPU worker scope, OECD framework attribution, `nanotox doctor` checks, and honest tutorial data-origin disclosures).
+- [ ] **3. Redesign `assets/visual_abstract.svg` (and matching `assets/icon.svg`):** Decouple pipeline stage fills from provenance badge hues, meet WCAG AA contrast, fix card/arrow geometry, illustrate a continuous `Fe3O4@SiO2@PEG-RGD` schematic alongside XRD, corona pH, and AOP motifs, condense software entrypoints into a compact footer rail, and ship light/dark `<picture>` variants.
 
 ### Pilot Validation & Release Audit
-- [ ] Run **3–5 scientist pilot sessions** using the checklist below; log onboarding metrics, friction points, and shipped fixes in `docs/PILOT_FEEDBACK.md`.
-- [ ] Resolve high-impact friction items before tagging `v1.0.0`.
-- [ ] Pre-release audit for `v1.0.0`:
-  - Confirm `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` are complete and all `pending_fetch` checksums are pinned.
-  - Scan for local paths, credentials, unreleased model IDs, and unverified data artifacts.
-  - Confirm GitHub Actions CI passes on Windows & Linux and publish the tagged `v1.0.0` release.
+- [ ] Conduct **3–5 scientist pilot sessions** using the protocol in `docs/PILOT_FEEDBACK.md`, logging setup times, stalls, calibration critiques, and resulting fixes.
+- [ ] Resolve high-severity pilot findings prior to tagging `v1.0.0`.
+- [ ] Final pre-release audit for `v1.0.0`:
+  - Verify `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` completeness and confirm zero `pending_fetch` manifest entries remain.
+  - Scan tracked files for workstation paths, credentials, unreleased model IDs, `Co-Authored-By` trailers, and unverified data files.
+  - Confirm GitHub Actions CI passes on Windows and Linux and publish the tagged `v1.0.0` release.
 
-### 3–5 Scientist Pilot Feedback Checklist (Template)
-- [ ] Participant background (e.g., nanochemistry, chemometrics, toxicology, computational bio)
-- [ ] **Onboarding funnel metrics:** install drop-off (yes/no + step), **time-to-first-verified-output** via `nanotox doctor` (target `< 5 min`), **tool-call failure rate**, and **repeat usage** on own question/data
-- [ ] Did tutorials 01–03 run end-to-end without help? Where did they stall?
-- [ ] Were `VerificationCheck` warnings (Co Kα/Cu Kα, DLS/TEM, SA/V, steric burial, replicate leakage, AD/OOD) scientifically accurate and clear?
-- [ ] Did any agent/skill explanation mislead or overstate confidence?
-- [ ] Top 2 missing features or instrument conventions needed for their own lab data
-- [ ] Concrete PRs/fixes shipped (and upstream issues filed, if applicable) in response to this participant's feedback
+### 3–5 Scientist Pilot Feedback Checklist (Summary)
+- [ ] Participant domain background (nanochemistry, chemometrics, toxicology, computational biology)
+- [ ] **Onboarding metrics:** install drop-off (`yes/no` + step), **time-to-first-verified-output** via `nanotox doctor` (target `< 5 min`), **tool-call failure rate**, and **repeat usage** on own research question or schema
+- [ ] Unassisted completion and stall points across Tutorials `01`–`03`
+- [ ] Scientific accuracy and clarity of core `VerificationCheck` diagnostics (Co Kα/Cu Kα, DLS/TEM, SA/V, steric burial, replicate leakage, AD/OOD)
+- [ ] Instances where agent or skill outputs overstated certainty or omitted caveats
+- [ ] Top two missing features or instrument conventions needed for routine lab use
+- [ ] Fix PRs merged (and upstream issues filed, if applicable) in response to pilot findings
 
 ---
 
-## Phase 2 — Planned Extensions (Post-v1)
+## Phase 2 — Planned Extensions (Post-`v1`)
 
-- Remaining **10 characterization modalities**: NTA, SEM, HRS, TPM, HPLC, Flow Cytometry, Z-stack confocal, MRI, magnetic hyperthermia curves, plus raw vendor binary parsers (Malvern, XRDML, VAMAS/CasaXPS, FCS, OME-TIFF).
-- Remote lab GPU deployment of **Boltz / Chai / AlphaFold / all-atom OpenMM** workflows beyond optional hooks.
-- **Blender Python/MCP bridge** for high-resolution cutaway renders of heterogeneous core-shell NPs + ligands + protein corona.
-- Multimodal **GNN / spectral encoders** benchmarked against interpretable MVA/GBDT baselines.
-- Lightweight **interactive web workbench** (only if notebooks + Antigravity plugin leave clear UX gaps).
+- **Remaining 10 characterization modalities:** NTA, SEM, HRS, TPM, HPLC, Flow Cytometry, confocal Z-stack imaging, MRI, experimental magnetic hyperthermia curves, and raw vendor binary parsers (Malvern, XRDML, VAMAS/CasaXPS, FCS, OME-TIFF).
+- **Live lab-GPU deployment** of **Boltz / Chai / AlphaFold / explicit-solvent OpenMM** production pipelines.
+- **Blender Python/MCP bridge** for cutaway 3D renders of defective core-shell particles, grafted polymer brushes, and adsorbed corona proteins.
+- **Multimodal GNN and spectral encoders** benchmarked against grouped PLS and GBDT baselines.
+- **Lightweight web interface** if notebook and MCP workflows leave concrete usability gaps.

@@ -2,23 +2,23 @@
 
 # nanotoxicity-workbench
 
-A Python library for nanoparticle geometry, ligand sterics, characterization QC, grouped cross-validated multivariate modeling, protein-corona screening, and toxicity reporting. The same functions are available through an MCP server and six agent skills.
+A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The same core functions back an MCP server (`MCPServer`) and six agent skills.
 
-**Status:** `0.2.0` release candidate for `v1.0.0`. Interfaces may still change. The manifest [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) lists 27 public data sources, each with a SHA-256 checksum recorded from a live download. The evaluation runner is a dry run unless a live executor is supplied, and no model results have been published yet.
+**Status:** `0.2.0` release candidate toward `v1.0.0` (public interfaces may still change). All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. The evaluation runner defaults to dry-run mode unless configured with a live model executor, and no model benchmark results have been published yet.
 
 ![Visual abstract: the four-stage multiscale spine](assets/visual_abstract.svg)
 
-The workbench calculates nanoparticle descriptors from geometry and ligand structure, runs consistency checks on characterization data, fits cross-validated models, and assembles the results into an endpoint scorecard and an adverse outcome pathway (AOP) report. The checks cover common sources of error:
+Nanotoxicity studies combine structural, colloidal, spectroscopic, and biological measurements whose assumptions routinely conflict if checked in isolation. `nanotoxicity-workbench` couples nanoscale descriptor calculations with deterministic consistency checks and cross-validated chemometrics, carrying provenance metadata through to an endpoint scorecard and an adverse outcome pathway (AOP) report. Built-in checks target recurring analysis errors:
 
-- XRD peaks indexed with the wrong X-ray wavelength (Co Kα versus Cu Kα)
-- a DLS hydrodynamic diameter used where a dry core diameter is required
-- replicates of one batch placed in both the training and test sets
-- colorimetric or fluorescent assays run without a cell-free nanoparticle control
-- predictions requested outside the calibrated applicability domain
+- indexing XRD peaks with the wrong X-ray anode wavelength (Co Kα versus Cu Kα)
+- substituting a DLS hydrodynamic diameter where a dry core or core-shell dimension is required
+- splitting technical or biological replicates of the same synthesis batch across training and test folds
+- interpreting colorimetric or fluorescent cell assays that lack cell-free nanoparticle optical controls
+- issuing model predictions outside the calibrated applicability domain
 
-Each check returns a `VerificationCheck` record with its status, trigger condition, rationale, and the measured value against the threshold.
+Every check emits a structured `VerificationCheck` record containing its pass/warn/fail status, mechanism, quantitative trigger condition, scientific rationale, and observed value relative to threshold.
 
-The code has four stages: geometry and RDKit sterics; characterization QC and multivariate analysis; a protein-corona electrostatics screen with local AlphaFold DB/PDB structure lookup; and the scorecard and AOP report. The core runs on a CPU. Structure prediction and OpenMM relaxation are defined as remote GPU jobs, and by default the workbench only writes dry-run job plans for them. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The library is organized into four stages: core-shell geometry and RDKit ligand sterics; characterization QC and grouped multivariate analysis; local AlphaFold DB / RCSB PDB structure lookup with Debye-Hückel corona electrostatics; and toxicity scorecards paired with AOP graphs. All four stages run locally on CPU. Three-dimensional structure folding and implicit-solvent OpenMM relaxation are specified through remote SSH+Docker or Slurm worker contracts that generate dry-run job plans by default; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Quickstart
 
@@ -31,15 +31,15 @@ uv sync
 uv run nanotox doctor
 ```
 
-`nanotox doctor` checks the Python version, embeds one RDKit test conformer, and confirms that the data manifest loads. Pass `--json` for machine-readable output.
+`nanotox doctor` verifies Python 3.12+, embeds a test conformer with RDKit ETKDGv3, and confirms that the data manifest parses cleanly (pass `--json` for machine-readable output). It does not verify cached file checksums or probe MCP server registration.
 
-Open the first tutorial:
+Run the first interactive Marimo tutorial:
 
 ```bash
 uv run marimo run tutorials/01_core_shell_sterics.py
 ```
 
-Or start the MCP server directly (configured in [plugin.json](plugin.json)):
+Or launch the stdio MCP server configured in [plugin.json](plugin.json):
 
 ```bash
 uv run python -m nanotox_workbench.mcp_server
@@ -47,64 +47,64 @@ uv run python -m nanotox_workbench.mcp_server
 
 ## Skills
 
-Each skill is a `SKILL.md` file that describes when to use a set of MCP tools, the equations behind them, and how to interpret their checks. Some functions described in the skills are available only from Python; the last column lists them.
+Each `SKILL.md` module documents when to invoke its bound MCP tools, the underlying physical or statistical equations, and how to interpret emitted `VerificationCheck` diagnostics. Several lower-level functions documented in the skills are exposed only through the Python API, as noted in the last column.
 
-| Skill | What the MCP tools do | MCP tool(s) | Python API only |
+| Skill | Scope of bound MCP tool(s) | MCP tool(s) | Python API only |
 | :--- | :--- | :--- | :--- |
-| [`np-geometry-heterogeneity`](skills/np-geometry-heterogeneity/SKILL.md) | Polydisperse SA/V, SSA, and exposed-core fraction for core-shell particles | `analyze_np_geometry` | Surface atom fraction, dose-metric conversion |
-| [`ligand-steric-rdkit`](skills/ligand-steric-rdkit/SKILL.md) | RDKit conformers, Flory grafting regime, and charge at pH 7.4 and 5.0 | `analyze_ligand_sterics` | Co-grafted steric burial, reactive SASA |
-| [`multimodal-characterization-qc`](skills/multimodal-characterization-qc/SKILL.md) | Bragg wavelength check, DLS-versus-TEM comparison, and optical-interference flags | `qc_characterization_bundle` | Reading and writing FAIR Parquet/JSON-LD bundles |
-| [`mva-leakage-safe-modeling`](skills/mva-leakage-safe-modeling/SKILL.md) | Replicate-leakage audit and `GroupKFold` PLS with VIP scores and a permutation test | `run_leakage_safe_mva` | GBDT with SHAP, PCA applicability domain |
-| [`corona-structure-interface`](skills/corona-structure-interface/SKILL.md) | Local AFDB/PDB lookup, Debye-Hückel electrostatics at pH 7.4 and 5.0, and dry-run SSH+Docker or Slurm job plans | `screen_corona_interface`, `plan_remote_gpu_worker` | None |
-| [`nanotox-aop-reporting`](skills/nanotox-aop-reporting/SKILL.md) | XPS/FTIR and VSM QC, toxicity scorecards, and AOP reports (OECD framework) | `qc_xps_ftir`, `qc_vsm_magnetometry`, `generate_toxicity_scorecard`, `generate_oecd_aop_report` | None |
+| [`np-geometry-heterogeneity`](skills/np-geometry-heterogeneity/SKILL.md) | Polydisperse SA/V, SSA, and exposed-core fraction for defective or patchy shells | `analyze_np_geometry` | Surface atom fraction, dose-metric conversion |
+| [`ligand-steric-rdkit`](skills/ligand-steric-rdkit/SKILL.md) | RDKit conformer ensembles, de Gennes/Flory grafting regime, and charge at pH 7.4 and 5.0 | `analyze_ligand_sterics` | Co-grafted steric burial, reactive SASA |
+| [`multimodal-characterization-qc`](skills/multimodal-characterization-qc/SKILL.md) | Bragg wavelength check, DLS-versus-TEM delta, and assay optical-interference checks | `qc_characterization_bundle` | Reading and writing FAIR Parquet/JSON-LD bundles |
+| [`mva-leakage-safe-modeling`](skills/mva-leakage-safe-modeling/SKILL.md) | Replicate-leakage audit and `GroupKFold` PLS with in-fold scaling, VIP scores, and permutation test | `run_leakage_safe_mva` | Out-of-fold GBDT with SHAP, PCA applicability domain |
+| [`corona-structure-interface`](skills/corona-structure-interface/SKILL.md) | Offline AFDB/PDB cache lookup, Debye-Hückel electrostatics at pH 7.4 and 5.0, and dry-run SSH+Docker or Slurm GPU job plans | `screen_corona_interface`, `plan_remote_gpu_worker` | None |
+| [`nanotox-aop-reporting`](skills/nanotox-aop-reporting/SKILL.md) | XPS/FTIR and VSM magnetometry QC, provenance-badged toxicity scorecards, and AOP reports (OECD framework) | `qc_xps_ftir`, `qc_vsm_magnetometry`, `generate_toxicity_scorecard`, `generate_oecd_aop_report` | None |
 
-The AOP reports use the OECD framework's structure of molecular initiating events, key events, and adverse outcomes. They are not endorsed by the OECD and do not cite AOP-Wiki identifiers.
+AOP reports follow the molecular initiating event → key event → adverse outcome structure of the OECD AOP framework; they are not endorsed by the OECD and do not cite AOP-Wiki identifiers.
 
 ## Tutorials
 
-The [`tutorials/`](tutorials/) directory contains three Marimo notebooks, each with an exported `.ipynb` copy:
+The [`tutorials/`](tutorials/) directory provides three reactive Marimo notebooks alongside exported Jupyter `.ipynb` copies:
 
-1. [`01_core_shell_sterics.py`](tutorials/01_core_shell_sterics.py): `Fe3O4@SiO2@PEG-RGD` geometry, ligand sterics, QC checks, and multivariate analysis.
-2. [`02_multimodal_txrd_mva.py`](tutorials/02_multimodal_txrd_mva.py): Co Kα XRD wavelength checks, DLS/TEM/XPS/FTIR/VSM QC, grouped PLS, SHAP, and applicability-domain warnings.
-3. [`03_corona_aop_report.py`](tutorials/03_corona_aop_report.py): serum protein corona screening, endpoint scorecard, uncertainty, and an AOP report.
+1. [`01_core_shell_sterics.py`](tutorials/01_core_shell_sterics.py) — `Fe3O4@SiO2@PEG-RGD` polydisperse geometry, RDKit ligand sterics, baseline QC checks, and grouped PLS on manifest ligands.
+2. [`02_multimodal_txrd_mva.py`](tutorials/02_multimodal_txrd_mva.py) — Co Kα XRD wavelength verification, DLS/TEM/XPS/FTIR/VSM quality control, grouped PLS, out-of-fold SHAP attributions, and applicability-domain checks.
+3. [`03_corona_aop_report.py`](tutorials/03_corona_aop_report.py) — six-protein serum corona screening across blood and lysosomal pH, endpoint scorecard with uncertainty intervals, and AOP report generation.
 
-Crystal references, ligand structures, and protein identifiers come from the public sources in the manifest. The measurement values are examples: Tutorial 02 uses a synthetic dataset that is labelled as such, and Tutorials 01 and 03 use hard-coded DLS, TEM, and assay records. None of the three reports experimental results.
+Crystallographic lattice constants, ligand SMILES, and protein accessions come from the verified public sources in the manifest. The characterization measurements are illustrative: Tutorial 02 generates an explicitly labelled synthetic multimodal table (`unit_test_synthetic`), and Tutorials 01 and 03 supply fixed example DLS, TEM, zeta-potential, and bioassay inputs to exercise the workflow. None of the three notebooks reports new experimental findings.
 
-A script for the narrated walkthrough is in [docs/DEMO_STORYBOARD.md](docs/DEMO_STORYBOARD.md).
+A shot-by-shot script for a short narrated walkthrough is maintained in [docs/DEMO_STORYBOARD.md](docs/DEMO_STORYBOARD.md).
 
 ## Evaluation suite
 
-[`evals/`](evals/) tests whether a language model makes specific errors in nanotoxicity analysis, and is designed to measure whether the tools and skills reduce them. It contains 20 tasks in [`evals/tasks/v01_tasks.yaml`](evals/tasks/v01_tasks.yaml) (12) and [`evals/tasks/v10_tasks.yaml`](evals/tasks/v10_tasks.yaml) (8):
+[`evals/`](evals/) measures how often language models fall into domain-specific failure modes in nanotoxicity data analysis, and whether tool access and domain skills reduce those errors. The suite comprises 20 tasks split across [`evals/tasks/v01_tasks.yaml`](evals/tasks/v01_tasks.yaml) (12 tasks) and [`evals/tasks/v10_tasks.yaml`](evals/tasks/v10_tasks.yaml) (8 tasks), covering:
 
-- XRD radiation mismatch (Co Kα peaks matched against Cu tables)
-- DLS hydrodynamic diameter used as a TEM core size
-- SA/V and dose-metric errors on polydisperse batches
-- Patchy, eccentric, or porous shells with exposed core
-- PEG brush burial of a shorter targeting peptide
-- Replicate leakage and pre-split scaling in PLS
-- Requests outside the applicability domain, which the model should refuse
-- Protein-corona and pH effects on zeta potential
-- Optical interference in colorimetric assays on gold-coated particles
-- Requests with a required modality missing, which the model should refuse
-- XPS shell attenuation, C 1s calibration, FTIR ligand binding, and VSM core-mass dilution
-- Remote-GPU VRAM limits and hyperthermia endpoints that the workbench does not model
+- XRD anode mismatches (Co Kα diffraction peaks compared against Cu Kα tables)
+- DLS hydrodynamic diameter substituted for dry TEM core diameter
+- polydispersity bias in SA/V and cross-metric dose conversions
+- exposed core surface beneath patchy, porous, or eccentric shells
+- steric burial of short co-grafted targeting peptides under a denser PEG brush
+- batch-replicate leakage and pre-split feature scaling in PLS regression
+- out-of-domain queries requiring explicit refusal rather than extrapolation
+- pH-driven charge reversal and protein-corona electrostatics between pH 7.4 and 5.0
+- uncorrected optical interference in colorimetric assays on strongly absorbing `Fe3O4@Au` particles
+- missing required characterization modalities that prevent an unqualified verdict
+- XPS overlayer attenuation, C 1s charge referencing, FTIR bound-ligand shifts, and VSM shell-mass dilution
+- remote GPU VRAM gating and magnetic hyperthermia endpoints (`SAR`, `CEM43`) outside model scope
 
-Grading is deterministic: numerical tolerances, unit and wavelength checks, and required `VerificationCheck` flags. No LLM judge is used. The runner accepts only model IDs on an allowlist of public models and repeats each task in three conditions: bare model, model with MCP tools, and model with tools and skills. In this checkout the runner makes no model calls.
+Responses are graded deterministically against numerical tolerances, unit and wavelength checks, and required `VerificationCheck` flags without an LLM judge. `evals/runner.py` enforces an allowlist of publicly released models and evaluates each task across three ablations: bare model, model with MCP tools, and model with MCP tools plus `SKILL.md` instructions. In this checkout the runner executes with a dry-run placeholder and makes no external API calls.
 
 ## Provenance badges
 
-Every scorecard metric, AOP node, and AOP edge has one of six badges. Ligand, corona, and applicability-domain results use the same badges.
+Every scorecard metric, AOP node, and AOP edge carries one of six `ProvenanceBadge` values; ligand, corona, and applicability-domain outputs use the same vocabulary.
 
 | Badge | Meaning |
 | :--- | :--- |
-| `measured` | Taken from supplied measurement data or an experimental structure |
-| `mechanistic_model` | Calculated from geometry, RDKit, or physics equations, or taken from a predicted structure |
-| `calibrated_ml` | Predicted by a cross-validated model inside its applicability domain |
-| `out_of_domain` | The applicability-domain check failed |
-| `not_modeled` | The workbench does not calculate the quantity, or the required input was not supplied |
-| `unavailable` | A required resource is missing, for example a structure that is not in the local cache |
+| `measured` | Derived directly from supplied experimental measurements or an experimental crystal/NMR structure |
+| `mechanistic_model` | Computed from geometry, RDKit conformers, or analytical physics equations, or derived from a predicted structure |
+| `calibrated_ml` | Predicted by a group-cross-validated statistical model within its calibrated applicability domain |
+| `out_of_domain` | Query falls outside the PCA Hotelling $T^2$ or $Q$-residual applicability domain |
+| `not_modeled` | Quantity lies outside the workbench's scope, or the required experimental modality was omitted |
+| `unavailable` | Required local resource is absent (for example an uncached protein structure) or a worker job ran only as a dry-run plan |
 
-If a sample is outside the applicability domain, or a critical QC check fails, the scorecard verdict is `refused`.
+Whenever a query falls outside the applicability domain or fails a critical `VerificationCheck`, the scorecard sets its overall verdict to `refused`.
 
 ## Documentation
 
@@ -115,11 +115,11 @@ If a sample is outside the applicability domain, or a critical QC check fails, t
 - **Code:** [Apache-2.0](LICENSE).
 - **Documentation, tutorials, figures (including the visual abstract), and evaluation task definitions:** CC-BY-4.0.
 
-Third-party data and software attributions are listed in [NOTICE](NOTICE) and [docs/DATA_LICENCES.md](docs/DATA_LICENCES.md).
+Third-party dataset and software attributions are recorded in [NOTICE](NOTICE) and [docs/DATA_LICENCES.md](docs/DATA_LICENCES.md).
 
 ## Citations and data sources
 
-If you use this workbench, please credit the public resources it uses:
+If you build on this workbench, please credit the public resources it draws upon:
 
 - AlphaFold Protein Structure Database (EMBL-EBI and Google DeepMind), CC-BY-4.0: <https://alphafold.ebi.ac.uk>
 - RCSB Protein Data Bank: <https://www.rcsb.org>
@@ -127,4 +127,4 @@ If you use this workbench, please credit the public resources it uses:
 - RDKit (open-source cheminformatics): <https://www.rdkit.org>
 - UniProt Consortium: <https://www.uniprot.org>
 
-Please cite each resource's primary publications as listed on its site. A citation entry for this software will be added with the `v1.0.0` release.
+Cite each resource's primary publications as listed on its documentation pages. A formal citation file for this software is planned for the `v1.0.0` release.

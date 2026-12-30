@@ -3,45 +3,45 @@
 **Package:** `nanotox_workbench` (Python 3.12+ via `uv`)  
 **Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`)  
 **Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)  
-**Status note:** Current checkout is `0.2.0` RC: 10 MCP tools, 6 skills, 20 eval tasks, and 3 tutorials are implemented, and each of the 27 manifest entries has a SHA-256 checksum taken from a live download on 2026-12-30. Live remote GPU execution and eval runs against real models are not implemented; both are dry runs.
+**Status note:** Current checkout is `0.2.0` RC. Ten MCP tools, six skills, 20 evaluation tasks, and three tutorials are implemented, and all 27 manifest entries carry SHA-256 checksums verified from live downloads on `2026-12-30`. Remote GPU dispatch and evaluation runs against live language models remain dry-run contracts in this checkout.
 
 ---
 
 ## 1. Layered System Architecture & Core Spine
 
-The agent skills, the MCP server, the `nanotox doctor` CLI, the Marimo and Jupyter notebooks, and the evaluation harness all call the same Python core, which is arranged in four stages:
+Agent skills, the `MCPServer` endpoint, the `nanotox doctor` CLI, the Marimo and Jupyter tutorials, and the evaluation harness all call the same Python package, organized as a four-stage analysis pipeline:
 
 `Geometry & RDKit Sterics` → `Multimodal QC & Leakage-Safe MVA` → `AFDB / Corona Interface` → `Provenance-Badged Verdict`
 
-GPU work is defined behind worker contracts rather than called directly, so the core installs without CUDA dependencies and CI runs on CPU.
+Compute-heavy structure prediction and molecular dynamics steps sit behind typed worker contracts rather than direct imports, keeping the core package installable from standard CPU wheels and runnable in standard CI environments.
 
 ```mermaid
 flowchart TD
     A["Agent / Skills (4 in v0.1, 6 in v1.0)"] --> M["MCP Server (src/nanotox_workbench/mcp_server.py)"]
-    CLI["CLI & Clean-Machine Verifier (nanotox doctor)"] --> C
+    CLI["CLI & Smoke Check (nanotox doctor)"] --> C
     N["Marimo & Jupyter Tutorials (tutorials/)"] --> C["Core Engine (src/nanotox_workbench)"]
-    E["Hard Eval Harness (evals/)"] --> M
+    E["Evaluation Harness (evals/)"] --> M
     E --> A
     M --> C
     C --> G["1. geometry + ligands: Core-Shell SA/V, Patchiness & RDKit Sterics"]
     C --> X["2. characterization + mva: FAIR Core QC, Leakage-Safe PLS/SHAP & AD"]
     C --> P["3. corona: ZP Electrostatics & AFDB/PDB Cache / GPU Worker"]
-    C --> T["4. toxicity: VerificationCheck Guardrails, Provenance & OECD AOP"]
+    C --> T["4. toxicity: VerificationCheck Diagnostics, Provenance & AOP Graph"]
     P --> W["Isolated Worker Contract (subprocess / remote GPU)"]
     W --> W1["AFDB / PDB Cache (v0.1 CPU dev)"]
     W --> W2["Remote Lab GPU (v1.0+ 24-80 GB): Boltz / Chai / AF2 / OpenMM"]
 ```
 
-### Release Scope Split (v0.1 Starter Spine → v1.0 Full Workbench)
+### Release Scope Split (`v0.1` Spine → `v1.0` Full Workbench)
 
-| Capability | v0.1 Starter Spine | v1.0 Full Workbench |
+| Capability | `v0.1` Initial Spine | `v1.0` Full Workbench |
 | :--- | :--- | :--- |
 | **Benchmark fixtures** | `Fe3O4@SiO2@PEG-RGD` + HSA, transferrin, C3 | Adds `Fe3O4@Au@thiol-PEG-ligand` + ApoA1, IgG, fibrinogen |
-| **Antigravity skills** | 4 core skills (`np-geometry-heterogeneity`, `ligand-steric-rdkit`, `multimodal-characterization-qc`, `mva-leakage-safe-modeling`) | Adds `corona-structure-interface`, `nanotox-aop-reporting` (6 total) |
-| **Characterization modalities** | DLS/ZP, TEM, XRD/TXRD (`Co Kα`/`Cu Kα`), Bioassay/ROS | Adds XPS/FTIR, VSM (core-mass dilution) |
-| **Corona & GPU workers** | AFDB/PDB local cache + ZP electrostatics + typed `WorkerRequest` spec | Adds SSH+Docker and Slurm adapters that build dry-run job plans for folding and optional OpenMM relaxation |
-| **Regulatory & reporting** | Endpoint scorecard + `VerificationCheck` + provenance badges | Adds full OECD AOP graph generator |
-| **Evaluations & tutorials** | 10–12 calibrated tasks + Tutorial 01 + `nanotox doctor` | 15–25 tasks + Tutorials 02–03 + visual abstract + 3–4 min narrated demo |
+| **Agent skills** | 4 core skills (`np-geometry-heterogeneity`, `ligand-steric-rdkit`, `multimodal-characterization-qc`, `mva-leakage-safe-modeling`) | Adds `corona-structure-interface`, `nanotox-aop-reporting` (6 total) |
+| **Characterization modalities** | DLS/ZP, TEM, XRD/TXRD (`Co Kα`/`Cu Kα`), Bioassay/ROS | Adds XPS/FTIR and VSM (core-mass dilution) |
+| **Corona & GPU workers** | AFDB/PDB local cache + ZP electrostatics + typed `WorkerRequest` spec | Adds SSH+Docker and Slurm adapters generating dry-run job plans for folding and optional OpenMM relaxation |
+| **Reporting & pathways** | Endpoint scorecard + `VerificationCheck` + provenance badges | Adds adverse outcome pathway (AOP) graph generator following the OECD framework |
+| **Evaluations & tutorials** | 10–12 calibrated tasks + Tutorial 01 + `nanotox doctor` | 15–25 tasks + Tutorials 02–03 + visual abstract + 3–4 min narrated walkthrough |
 
 ---
 
@@ -49,7 +49,7 @@ flowchart TD
 
 ```text
 nanotoxicity-workbench/
-├── pyproject.toml                  # uv + Python 3.12, Apache-2.0, lean core + optional extras
+├── pyproject.toml                  # uv + Python 3.12, Apache-2.0, CPU core + optional extras
 ├── LICENSE                         # Apache-2.0
 ├── NOTICE                          # Third-party dataset & software attributions
 ├── CONTRIBUTING.md                 # Contribution, eval-task & dataset-licence rules
@@ -58,10 +58,10 @@ nanotoxicity-workbench/
 │   ├── DECISION_RECORD.md
 │   ├── ARCHITECTURE.md
 │   ├── ROADMAP.md
-│   ├── DATA_LICENCES.md            # Created in M0 (exact dataset & redistribution ledger)
+│   ├── DATA_LICENCES.md            # Audited dataset & redistribution ledger
 │   └── PILOT_FEEDBACK.md           # 3-5 scientist pilot protocol & issue tracker
-├── plugin.json                     # Antigravity plugin manifest
-├── skills/                         # 6 composable science-skills-style SKILL.md modules
+├── plugin.json                     # Plugin and MCP server manifest
+├── skills/                         # 6 SKILL.md agent skill definitions
 │   ├── np-geometry-heterogeneity/
 │   │   ├── SKILL.md
 │   │   └── references/
@@ -75,16 +75,16 @@ nanotoxicity-workbench/
 │   │   ├── nanoparticle.py         # Core-shell, layers, distributions, ligands
 │   │   ├── characterization.py     # Core 6 modalities + Phase 2 extension slots
 │   │   ├── verification.py         # Structured VerificationCheck & ProvenanceBadge
-│   │   └── aop.py                  # OECD AOP graph nodes/edges
-│   ├── cli.py                      # `nanotox doctor` clean-machine check & utilities
-│   ├── geometry/                   # SA/V, polydispersity integral, patchiness/eccentricity
+│   │   └── aop.py                  # AOP graph nodes and edges (OECD framework)
+│   ├── cli.py                      # `nanotox doctor` installation smoke check
+│   ├── geometry/                   # SA/V, polydispersity moments, patchiness/eccentricity
 │   ├── ligands/                    # RDKit conformers, Flory Rg/D, cone angle, reactive SASA
-│   ├── corona/                     # Electrostatics, AFDB/PDB client, worker contracts
+│   ├── corona/                     # Electrostatics, AFDB/PDB cache client, worker contracts
 │   ├── characterization/           # FAIR bundle I/O (Parquet/JSON-LD; optional Zarr/HDF5) + QC
-│   ├── mva/                        # PCA/PLS/OPLS-DA (optional UMAP), group-safe CV, GBDT/RF, SHAP, AD
-│   ├── toxicity/                   # Mechanistic surrogates, scorecards, AOP mapper
+│   ├── mva/                        # PCA/PLS/OPLS-DA (optional UMAP), grouped CV, GBDT/RF, SHAP, AD
+│   ├── toxicity/                   # Mechanistic surrogates, scorecards, AOP graph builder
 │   ├── workers/                    # Typed job specs for CPU / SSH / Slurm / Docker-GPU
-│   └── mcp_server.py               # MCP tool registration wrapping core functions
+│   └── mcp_server.py               # MCPServer tool registration wrapping core functions
 ├── evals/
 │   ├── tasks/                      # 20 YAML tasks with data refs & reference answers
 │   ├── graders/                    # Deterministic numerical, unit, flag & refusal graders
@@ -95,171 +95,170 @@ nanotoxicity-workbench/
 │   ├── 02_multimodal_txrd_mva.py
 │   └── 03_corona_aop_report.py
 ├── data/
-│   ├── manifests/                  # Pinned checksums, URLs, licences (fetch-on-demand or CC)
-│   └── cache/                      # Gitignored downloaded real datasets & AFDB structures
+│   ├── manifests/                  # Pinned checksums, URLs, licences
+│   └── cache/                      # Gitignored downloaded public datasets & AFDB/PDB structures
 └── tests/
-    ├── unit/                       # Pure physics/math/schema tests (synthetic fixtures ONLY here)
-    └── integration/                # Real-data smoke tests (network-gated where needed)
+    ├── unit/                       # Physics, math, and schema unit tests (synthetic fixtures)
+    └── integration/                # End-to-end pipeline and tutorial smoke tests
 ```
 
 ---
 
 ## 3. Core Scientific Modules & Equations
 
-### 3.1 `geometry/` — Core-Shell, Polydispersity & Heterogeneity
+### 3.1 `geometry/` — Core-Shell Polydispersity & Shell Heterogeneity
 
-Represents any layered NP as an ordered stack around a core distribution:
+Models a layered nanoparticle as an ordered concentric stack around a core size distribution:
 
-- **Core distribution:** monodisperse or log-normal/normal radius $r_c \sim \mathcal{D}(\mu, \sigma)$, truncated to physical bounds.
-- **Layer stack:** each layer $i$ specifies material identity (density $\rho_i$, composition, dissolution/Fenton class, Hamaker/optical/magnetic tags), nominal thickness $t_i$, thickness variability $\sigma_{t,i}$, **porosity** $\phi_i \in [0, 1)$, **eccentricity offset** $\mathbf{e}_i$ (off-center core), and **patchy coverage fraction** $f_{\text{cov}, i} \in (0, 1]$.
-- **Derived nanoscale descriptors** (computed via analytical formulas for uniform spheres and deterministic Monte Carlo / quadrature for polydisperse, eccentric, porous, or patchy shells):
+- **Core distribution:** monodisperse or truncated log-normal/normal radius $r_c \sim \mathcal{D}(\mu, \sigma)$ constrained to positive physical bounds.
+- **Layer stack:** each layer $i$ records material identity (density $\rho_i$, composition, dissolution/Fenton class, Hamaker/optical/magnetic tags), nominal thickness $t_i$, thickness standard deviation $\sigma_{t,i}$, **porosity** $\phi_i \in [0, 1)$, **eccentricity offset** $\mathbf{e}_i$ (off-center core), and **patchy coverage fraction** $f_{\text{cov}, i} \in (0, 1]$.
+- **Derived nanoscale descriptors** (evaluated analytically for uniform spheres or truncated log-normal moments, and by deterministic quadrature for eccentric or variable-thickness shells):
   - **Specific surface area (SSA) & SA/V:**
     $$\frac{A}{V} = \frac{3 \langle r^2 \rangle}{\langle r^3 \rangle}, \qquad \mathrm{SSA} = \frac{A}{m} \propto \frac{1}{\rho_{\text{eff}}}$$
-    Explicitly tracks the difference between **number-mean**, **volume-mean**, and **surface-area-weighted** radius (catching the common error of plugging $\bar{d}$ into $6/(\rho \bar{d})$ for polydisperse samples).
-  - **Surface atom fraction** (for crystalline cores such as $\text{Fe}_3\text{O}_4$, Au) as a function of diameter and surface lattice density.
-  - **Exposed core fraction $f_{\text{exposed}}$**: combines patchy coverage gaps, eccentricity-induced thinning below a critical pin-hole threshold, and open porosity connecting to the core.
-  - **Reactive surface per mole vs. per mass vs. per particle** so dose-metric conversions (mass, surface area, particle number) are explicit and unit-checked.
+    Separates **number-mean**, **surface-area-weighted** (Sauter), and **volume-weighted** (De Brouckere) radii, quantifying the Jensen-inequality bias introduced when $\bar{d}$ is substituted directly into $6/(\rho \bar{d})$ on polydisperse batches.
+  - **Surface atom fraction** for crystalline cores such as $\text{Fe}_3\text{O}_4$ and Au from core diameter and surface/bulk atomic densities.
+  - **Exposed core fraction $f_{\text{exposed}}$**, combining incomplete shell coverage, eccentricity-driven local thinning below a critical pinhole threshold, and connected open porosity.
+  - **Dose-metric conversions** across mass, total surface area, and particle number from the ensemble radius moments with explicit unit validation.
 
-**Dual benchmark fixtures (v1):**
-1. **`Fe3O4@SiO2@PEG-RGD`** — magnetite core (5–30 nm, log-normal) with dense or mesoporous silica shell (0–10 nm, uniform or eccentric/patchy), PEG linker (`MW` 550–5000 Da), and cyclic/linear RGD targeting peptide.
-2. **`Fe3O4@Au@thiol-PEG-ligand`** — magnetite core with gold shell (1–8 nm, uniform or patchy), thiol-PEG spacer, and bio-functional ligand.
+**Benchmark particle architectures (`v1`):**
+1. **`Fe3O4@SiO2@PEG-RGD`** — magnetite core (5–30 nm, log-normal) with a dense or mesoporous silica shell (0–10 nm, uniform or eccentric/patchy), PEG spacer (`MW` 550–5000 Da), and linear or cyclic RGD targeting peptide.
+2. **`Fe3O4@Au@thiol-PEG-ligand`** — magnetite core with a gold overlayer (1–8 nm, uniform or patchy), thiol-PEG spacer, and terminal peptide ligand.
 
-### 3.2 `ligands/` — RDKit Conformers, Flory Regime & Steric Hindrance
+### 3.2 `ligands/` — RDKit Conformers, Flory Regime & Steric Burial
 
-Uses **RDKit** (ETKDGv3 + MMFF94s/UFF conformer ensembles) for every coating monomer, spacer, thiol/silane anchor, and terminal bio-ligand:
+Uses **RDKit** (`ETKDGv3` embedding with `MMFF94s` optimization, falling back to `UFF` where parameters such as organosilanes require it) to characterize anchors, polymer spacers, and terminal ligands:
 
-- **Descriptors:** molecular weight, logP, TPSA, formal charge at physiological (`7.4`) and lysosomal (`4.5–5.5`) pH, H-bond donors/acceptors, rotatable bonds, reactive/chelating SMARTS alerts, and anchor-to-headgroup end-to-end distance distribution.
-- **Polymer grafting regime (de Gennes / Flory scaling):** given grafting density $\sigma$ (chains/nm²) and mean anchor spacing $D = \sigma^{-1/2}$ vs. Flory radius $R_F \approx a N^{3/5}$ (good solvent):
-  - **Mushroom regime:** $D > R_F$ (higher exposed substrate between chains, greater non-specific protein adsorption).
-  - **Transition:** $D \approx R_F$.
-  - **Brush regime:** $D < R_F$ (extended chains, stronger steric exclusion, compressed lateral access to co-grafted ligands or surface sites).
-- **Steric hindrance & bioavailability score:** computes approximate **ligand cone angle**, **excluded surface footprint**, **co-grafted ligand burial ratio** (e.g., short targeting peptide recessed below a longer PEG brush), and **sterically accessible reactive surface area (rSASA)**.
+- **Molecular descriptors:** molecular weight, Wildman-Crippen $\log P$, TPSA, estimated net charge at physiological (`7.4`) and lysosomal (`4.5–5.5`) pH, H-bond donors/acceptors, rotatable bonds, reactive or chelating SMARTS alerts, and per-conformer maximum heavy-atom span.
+- **Polymer grafting regime (de Gennes / Flory scaling):** compares mean anchor spacing $D = \sigma^{-1/2}$ from grafting density $\sigma$ (chains/nm²) against the good-solvent Flory radius $R_F \approx a N^{3/5}$:
+  - **Mushroom regime ($D > R_F$):** isolated coils leaving greater substrate exposure between chains.
+  - **Transition regime ($D \approx R_F$):** onset of lateral chain overlap.
+  - **Brush regime ($D < R_F$):** extended chains providing stronger steric repulsion while restricting lateral access to shorter co-grafted ligands.
+- **Steric burial & accessible surface:** estimates ligand cone angle, excluded footprint, co-grafted burial ratio when a short targeting peptide is recessed beneath a taller polymer brush, and sterically accessible reactive solvent-accessible surface area (`rSASA`).
 
-### 3.3 `corona/` — ZP-Aware Electrostatics & AlphaFold/Boltz/Chai Interface
+### 3.3 `corona/` — Debye-Hückel Electrostatics & Structure Cache / GPU Worker Interface
 
-Serum corona panel (v1): **HSA, transferrin, ApoA1, IgG (Fc/Fab), fibrinogen, complement C3**.
+Serum corona reference panel (`v1`): **HSA, transferrin, ApoA1, IgG1 Fc, fibrinogen, and complement C3**.
 
-- **Structure source priority:**
-  1. Local verified **AFDB / PDB cache** (zero GPU required on dev box / CI).
-  2. Public **AlphaFold DB** fetch by UniProt accession (CC-BY-4.0, attributed, checksummed).
-  3. **Remote lab GPU worker** (`24–80 GB VRAM`) running **Boltz / Chai / ColabFold / AlphaFold** for custom engineered peptides, conjugates, or multimeric corona complexes.
+- **Structure resolution hierarchy:**
+  1. Read-only local **AFDB / RCSB PDB cache** verified by SHA-256 checksum (runs offline on CPU).
+  2. Public **AlphaFold DB** or **RCSB PDB** retrieval via manifest URLs (attributed and checksum-pinned).
+  3. **Remote lab GPU worker** (`24–80 GB VRAM`) planned for **Boltz / Chai / AlphaFold** folding of custom peptides, conjugates, or multimeric assemblies.
 - **Interface & interaction descriptors:**
-  - pH-dependent surface net charge & patchiness (physiological `7.4` vs. endosomal/lysosomal `5.0`), paired with NP **zeta potential** and Debye-Hückel ionic-strength screening length $\kappa^{-1}$.
-  - Hydrophobic/aromatic patch alignment vs. ligand hydrophobicity.
-  - **Binding / orientation risk** + optional **docking** (AutoDock Vina / peptide-ligand) and optional **short implicit-solvent OpenMM relaxation** worker returning **$\Delta\text{RMSD}$ / unfolding-risk proxy** (flagged as `surrogate` unless explicitly run via MD worker).
+  - pH-dependent protein net charge at blood (`pH 7.4`) versus endosomal/lysosomal (`pH 5.0`) conditions paired with nanoparticle **zeta potential** across the aqueous Debye-Hückel screening length $\kappa^{-1}$.
+  - Hydrophobic/aromatic patch context and optional downstream worker contracts for peptide docking or short implicit-solvent OpenMM relaxation returning a $\Delta\text{RMSD}$ unfolding-risk proxy (marked unavailable when only a dry-run plan is generated).
 
 ### 3.4 `characterization/` — FAIR Experiment Bundle & Core 6 Modalities
 
-Canonical bundle layout: **JSON-LD manifest + Parquet feature/curve tables** in the lean core (with optional **Zarr/HDF5** array storage via `[arrays]` extra when raw multi-dimensional spectra/images are attached), validated by Pydantic v2 schemas carrying `instrument_metadata`, `units`, `uncertainty`, `qc_flags`, and `data_origin` (`real_public` | `user_lab` | `unit_test_synthetic`).
+Canonical bundle format: **JSON-LD manifest + Parquet feature/curve tables** in the base installation (with optional **Zarr/HDF5** array storage via `[arrays]` for multidimensional spectra or image stacks). Payloads validate through Pydantic v2 models carrying instrument metadata, explicit units, uncertainty fields, `VerificationCheck` results, and `data_origin` (`real_public` | `user_lab` | `unit_test_synthetic`).
 
-Datasets are sourced per capability, so XRD reference patterns, nanotoxicity tables, corona structures, and ligand descriptors each come from a separate openly licensed source. No single publication covers all six modalities with open data.
+Reference datasets are curated modularly by capability—crystallographic patterns, nanotoxicity tables, serum protein structures, and ligand structures come from distinct openly licensed repositories rather than a single six-modality study.
 
-| Modality (Core 6) | Target release | Key metadata enforced by schema | QC & derived features |
+| Modality (Core 6) | Target release | Required schema metadata | QC checks & derived quantities |
 | :--- | :---: | :--- | :--- |
-| **DLS & Zeta Potential** | v0.1 | Solvent, viscosity, refractive index, temperature, pH, ionic strength, scattering angle, cumulant vs. NNLS | $D_h$, PDI, intensity/volume/number warning flags, $\zeta$ (mV), colloidal stability & Debye screening check |
-| **TEM / (HR)TEM** | v0.1 | Accelerating voltage, pixel calibration (nm/px), stained vs. unstained, $N$ particles counted | Dry core $d_{\text{TEM}}$, shell thickness $t_{\text{shell}}$, eccentricity/aspect ratio, polydispersity index, **$D_h$ vs. $d_{\text{TEM}}$ hydration/aggregation delta** |
-| **XRD / TXRD (Co Kα)** | v0.1 | **Radiation source (`Co Kα` $\lambda = 1.78897\ \text{\AA}$ vs. `Cu Kα` $\lambda = 1.5406\ \text{\AA}$ required)**, $2\theta$ range, step size, temperature ramp (TXRD) | $d$-spacing conversion (prevents Co/Cu $2\theta$ mismatch), phase matching (e.g., $\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au), Scherrer crystallite size (with instrumental broadening flag), thermal lattice expansion / phase transition |
-| **Bioassay / ROS** | v0.1 | Cell line, media/serum %, assay type (MTT/LDH/ATP/DCFH-DA/hemolysis), dose metric (mass, SA, particle #), exposure time, **biological vs. technical replicate IDs**, optical interference controls | Normalized viability curves, `IC50`/`EC50` with CI, ROS fold-change, NP absorbance/fluorescence interference flags, **replicate grouping preserved for MVA splits** |
-| **XPS / FTIR** | v1.0 | Binding-energy calibration (e.g., C 1s 284.8 eV), pass energy, sampling depth; FTIR mode (ATR/KBr), resolution, background | Surface elemental ratios (core-vs-shell attenuation for thickness/patchiness cross-check), oxidation state ($\text{Fe}^{2+}/\text{Fe}^{3+}$), functional-group peak assignments & free-vs-bound ligand shifts |
-| **VSM** | v1.0 | Temperature, max field (T), mass normalization basis (total NP vs. magnetic core mass) | $M_s$, $M_r$, coercivity $H_c$, superparamagnetic fraction, core-mass correction (shell-dilution check) |
+| **DLS & Zeta Potential** | v0.1 | Solvent, viscosity, refractive index, temperature, pH, ionic strength, scattering angle, cumulant vs. NNLS | $D_h$, PDI, weighting warnings, $\zeta$ (mV), colloidal stability & Debye screening |
+| **TEM / (HR)TEM** | v0.1 | Accelerating voltage, pixel calibration (nm/px), stained vs. unstained, $N$ particles counted | Dry core $d_{\text{TEM}}$, shell thickness $t_{\text{shell}}$, eccentricity/aspect ratio, **$D_h$ vs. dry total diameter hydration/aggregation delta** |
+| **XRD / TXRD (Co Kα)** | v0.1 | **Radiation source (`Co Kα` $\lambda = 1.78897\ \text{\AA}$ vs. `Cu Kα` $\lambda = 1.5406\ \text{\AA}$)**, $2\theta$ bounds, step size, temperature ramp (TXRD) | Bragg $d$-spacing back-calculation (catches Co/Cu $2\theta$ misassignment), phase matching ($\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au), Scherrer broadening caveats |
+| **Bioassay / ROS** | v0.1 | Cell line, media/serum %, assay type (MTT/LDH/ATP/DCFH-DA/hemolysis), dose metric (mass, SA, particle #), exposure time, **replicate group ID**, optical controls | Viability/ROS summaries, cell-free nanoparticle absorbance/fluorescence interference flags, **replicate group IDs preserved for MVA splits** |
+| **XPS / FTIR** | v1.0 | C 1s binding-energy reference (284.8 eV), pass energy, sampling depth/IMFP; FTIR mode (ATR/KBr), resolution, scan count | Beer-Lambert core-shell overlayer attenuation, $\text{Fe}^{2+}/\text{Fe}^{3+}$ stoichiometry ratio, bound-versus-free ligand wavenumber shifts |
+| **VSM** | v1.0 | Temperature, maximum applied field (T), mass normalization basis (total NP mass vs. magnetic core mass) | $M_s$, $M_r$, coercivity $H_c$, superparamagnetic regime check, non-magnetic shell core-mass dilution verification |
 
-**Phase 2 reserved extension slots** (typed placeholder stubs / schema registry keys only, no fake loaders in v1): `nta`, `sem`, `hrs`, `tpm`, `hplc`, `flow_cytometry`, `confocal_zstack`, `mri`, `magnetic_hyperthermia`, and vendor-native binary parsers.
+**Phase 2 reserved extension keys** (schema registry identifiers only; no loaders in `v1`): `nta`, `sem`, `hrs`, `tpm`, `hplc`, `flow_cytometry`, `confocal_zstack`, `mri`, `magnetic_hyperthermia`, and vendor-native binary formats.
 
-### 3.5 `mva/` — Interpretable Multi-Block MVA & Leakage-Safe ML
+### 3.5 `mva/` — Grouped Multivariate Modeling & Applicability Domain
 
-- **Preprocessing:** unit-aware scaling, SNV/MSC/Savitzky-Golay hooks for spectral blocks (FTIR/XRD), missingness indicators, and explicit separation of calibration vs. test transforms (fit-on-train-only pipelines).
-- **Exploratory & multi-block fusion:** PCA (scores, loadings, Hotelling's $T^2$, Q-residuals), PLS / PLS-DA / OPLS-DA (VIP scores, permutation testing), optional exploratory UMAP (installed via `[extras]` to avoid `numba` friction in core), and block-weighted concatenation / multiblock summary variance.
-- **Leakage-safe validation:** mandatory **`GroupKFold` / batch- or particle-ID-grouped splits** so technical/biological replicates of the same nanomaterial batch never span train and test. Automated **leakage audit** warns if replicate IDs are missing or correlated across splits.
-- **Predictive modeling & uncertainty:** Random Forest / LightGBM / Ridge-PLS baselines with conformal/bootstrap prediction intervals, **SHAP feature attributions**, and **Applicability Domain (AD)** flags (Mahalanobis / PCA $T^2$ + Q-residual + feature-range hull checks).
+- **Preprocessing:** in-fold `StandardScaler` pipelines (rejecting pre-scaled matrices to prevent calibration leakage across folds), spectral preprocessing hooks, and missing-data checks.
+- **Latent-variable & tree models:** PCA (scores, loadings, Hotelling's $T^2$, $Q$-residuals), PLS regression (VIP scores and group-preserving permutation tests), out-of-fold `GradientBoostingRegressor` with `shap.TreeExplainer` attributions, and optional exploratory UMAP via `[extras]`.
+- **Group-disjoint cross-validation:** `GroupKFold` splitting by synthesis batch or `replicate_group_id` so technical and biological replicates of a single batch never span training and validation folds, backed by an explicit set-intersection leakage audit.
+- **Applicability Domain (AD):** calibration-only PCA testing query observations against F-distributed Hotelling $T^2$ limits and Jackson-Mudholkar $Q$-residual thresholds before permitting `calibrated_ml` provenance.
 
-### 3.6 `toxicity/` & `schemas/verification.py` — Self-Auditing Checks, Provenance & OECD AOP
+### 3.6 `toxicity/` & `schemas/verification.py` — Diagnostics, Provenance & AOP Graphs
 
-Every deterministic scientific guardrail (radiation-wavelength check, DLS-vs-TEM discrepancy, replicate-leakage audit, applicability-domain gate, optical-interference warning, VSM core-mass dilution) emits a structured `VerificationCheck` payload alongside results:
+Every deterministic check—XRD wavelength verification, DLS-versus-TEM comparison, replicate-leakage audit, applicability-domain gate, assay interference check, XPS calibration/attenuation, and VSM shell dilution—returns a `VerificationCheck` record alongside numerical outputs:
 
-- `check_name`: stable machine-readable ID (e.g., `xrd_wavelength_consistency`, `mva_group_split_audit`, `applicability_domain_hotelling_t2`).
+- `check_name`: stable identifier (e.g., `xrd_wavelength_consistency`, `mva_group_split_audit`, `applicability_domain_hotelling_t2`).
 - `status`: `pass` | `warn` | `fail`.
-- `mechanism`: exact deterministic test performed (e.g., Bragg $d$-spacing back-calculation, group-overlap set intersection, PCA $T^2$/Q-residual percentile check).
-- `trigger_condition`: quantitative threshold or invariant that triggers `warn`/`fail`.
-- `scientific_rationale`: concise explanation of *why* violating this invariant invalidates downstream conclusions.
-- `measured_vs_threshold`: observed statistic, units, and reference bound.
+- `mechanism`: deterministic calculation performed (e.g., Bragg $d$-spacing back-calculation, replicate-group set intersection, PCA $T^2$/$Q$ threshold test).
+- `trigger_condition`: quantitative bound or invariant that triggers `warn` or `fail`.
+- `scientific_rationale`: domain reason why violating the check invalidates downstream interpretation.
+- `measured_vs_threshold`: observed value with units compared against the reference bound.
 
-Reporting maps molecular initiating events (MIEs) → key events (KEs) → adverse outcomes (AOs) as JSON, Markdown, and Mermaid, following the structure of the OECD AOP framework without claiming OECD endorsement or citing AOP-Wiki identifiers (scorecards and `VerificationCheck` in v0.1; AOP graph in v1.0):
+Toxicity reporting connects molecular initiating events (MIEs) through key events (KEs) to adverse outcomes (AOs) in JSON, Markdown, and Mermaid formats. Reports adopt the structural convention of the OECD AOP framework without implying OECD endorsement or citing AOP-Wiki identifiers:
 
-- **Endpoints:** Fenton/ion-release ROS risk, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona unfolding & complement/immune activation, colloidal aggregation/sedimentation risk, and hyperthermia safety schema (`SAR`, `CEM43` — marked `requires_hyperthermia_data` when absent).
-- **Provenance badge on every metric** (`ProvenanceBadge`, six values in `schemas/verification.py`):
-  - `measured`: taken from supplied measurement data or an experimental structure.
-  - `mechanistic_model`: computed from physics, RDKit, or geometry equations, or taken from a predicted structure.
-  - `calibrated_ml`: from a cross-validated model **inside AD**, with a CI and CV score.
-  - `out_of_domain`: set whenever the AD check fails; the scorecard then returns `refused` instead of a safety verdict.
-  - `not_modeled`: the quantity is outside the workbench's scope, or its input was not supplied. `value` is `None`.
-  - `unavailable`: a required resource is missing, for example a structure absent from the local cache, or a dry-run worker plan that produced no result. (The `plan_remote_gpu_worker` MCP response labels such a plan `not_modeled`; `RemoteDispatchResult` labels it `unavailable`.) `value` is `None`.
+- **Tracked endpoints:** Fenton/ion-release ROS risk, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona opsonization and immune activation, colloidal aggregation risk, and magnetic hyperthermia safety (`SAR`, `CEM43` — left `not_modeled` with `requires_hyperthermia_data` unless measured thermal inputs are supplied).
+- **Provenance badge on every reported metric** (`ProvenanceBadge`, six values in `schemas/verification.py`):
+  - `measured`: taken from supplied experimental data or an experimental PDB structure.
+  - `mechanistic_model`: calculated from geometry, RDKit, or analytical physics equations, or taken from a predicted AFDB structure.
+  - `calibrated_ml`: predicted by a group-cross-validated model **inside its applicability domain**, accompanied by CV metrics and uncertainty bounds.
+  - `out_of_domain`: assigned when the applicability-domain test fails; the scorecard then sets its overall verdict to `refused`.
+  - `not_modeled`: quantity lies outside workbench scope or lacks required input data (`value` is `None`).
+  - `unavailable`: required local resource is missing (such as an uncached structure file) or a remote GPU job was only planned in dry-run mode (`value` is `None`; note that the `plan_remote_gpu_worker` MCP wrapper currently badges dry-run plans `not_modeled`, whereas `RemoteDispatchResult` uses `unavailable`).
 
 ---
 
 ## 4. Isolated Compute & Worker Contract
 
-To support local development workstations (8 GB VRAM), secondary dev/eval machines, and a **dedicated lab GPU server (24–80 GB VRAM)** cleanly:
+To run comfortably on standard laptops and 8 GB VRAM workstations while supporting 24–80 GB lab GPU servers through explicit job specifications:
 
-- **Lean core env (`pyproject.toml`, `uv`, Python 3.12+):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp`, `matplotlib`/`plotly`, `pytest`, `ruff`. All install from wheels on CPU; `numba`, which has no wheel for every target, stays out of the core.
-- **Optional extras (`pyproject.toml`):**
-  - `[extras]` — `umap-learn` (exploratory embeddings).
-  - `[arrays]` — `zarr`, `h5py` (multi-dimensional raw spectra/imaging storage).
-- **Installation check (`nanotox doctor`):** one command that verifies the Python version is at least 3.12, embeds a test conformer with RDKit ETKDGv3, and loads the data manifest. It does not verify cached file checksums or start the MCP server. Target for a clean machine: under 5 minutes from `uv sync` to a passing run.
-- **Worker job spec (`workers/spec.py`):** Pydantic `WorkerRequest` (tool name, immutable input hashes, resource requirements: `min_vram_gb`, timeout, backend: `cache` | `local_subprocess` | `ssh_docker` | `slurm`) returning `WorkerResult` (artifact paths, checksums, stdout/stderr provenance, wall time, GPU info).
-- **Sidecar environments (optional, isolated from core):**
-  - `envs/folding` — Boltz / Chai / ColabFold on a 24–80 GB lab GPU. `workers/remote.py` builds the SSH+Docker or Slurm job plan for these; `dry_run=True` is the default and makes no connection. Tutorials and evals read structures from the local AFDB/PDB cache instead.
-  - `envs/openmm` — OpenMM implicit-solvent relaxation delta-RMSD worker.
-  - `envs/ml-gpu` — reserved for Phase 2 GNN/multimodal encoders.
+- **Base Python environment (`pyproject.toml`, `uv`, Python 3.12+):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp`, `matplotlib`/`plotly`, `pytest`, `ruff`. All core dependencies install from prebuilt CPU wheels; `numba`-dependent packages remain optional.
+- **Optional dependency groups (`pyproject.toml`):**
+  - `[extras]` — `umap-learn` for exploratory nonlinear embeddings.
+  - `[arrays]` — `zarr` and `h5py` for multidimensional spectral or imaging arrays.
+- **Installation check (`nanotox doctor`):** verifies Python 3.12+, embeds a single conformer via RDKit ETKDGv3, and parses the YAML data manifest. It does not validate cached dataset checksums or start the MCP server. Clean-checkout target from `uv sync` to passing output is under 5 minutes.
+- **Worker contract (`workers/spec.py`):** Pydantic `WorkerRequest` (tool identifier, input SHA-256 hashes, `min_vram_gb`, wall-time limit, and backend `cache` | `local_subprocess` | `ssh_docker` | `slurm`) paired with `WorkerResult` (artifact paths, digests, logs, runtime, and device metadata).
+- **Sidecar worker environments (isolated from the base package):**
+  - `envs/folding` — Boltz / Chai / AlphaFold on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Tutorials and evaluations read coordinates from the local AFDB/PDB cache instead.
+  - `envs/openmm` — short implicit-solvent OpenMM relaxation for $\Delta\text{RMSD}$ estimation.
+  - `envs/ml-gpu` — reserved for Phase 2 graph or spectral neural encoders.
 
 ---
 
 ## 5. Evaluation Suite (`evals/`)
 
-Planned as 15–25 tasks; 20 are implemented. Each task asks for a quantity that the deterministic core can compute, and records the wrong answer that a model is likely to give instead:
+Designed for 15–25 domain failure-mode tasks; 20 are implemented. Each task requests a quantity computable by the core modules while presenting a common analytical trap:
 
-| Failure-mode category | Example traps tested |
+| Failure-mode category | Representative analytical traps |
 | :--- | :--- |
-| **XRD radiation mismatch** | Given Co Kα (`1.78897 Å`) $2\theta$ peaks, mistakenly matching against Cu Kα (`1.5406 Å`) literature tables |
-| **DLS vs. TEM size confusion** | Plugging DLS hydrodynamic diameter into core SA/V or magnetic shell dilution equations, or ignoring polydispersity bias |
-| **SA/V & dose-metric traps** | Computing mass-normalized vs. surface-area-normalized reactivity on heterogeneous/polydisperse batches |
-| **Heterogeneous / patchy shells** | Assuming a nominal 2 nm SiO2 shell guarantees 0% core iron exposure despite eccentricity/porosity/patchiness |
-| **PEG steric hindrance** | Assuming higher PEG MW or grafting density always increases bioactivity (missing brush burial of shorter targeting RGD) |
-| **MVA / PLS leakage & overfitting** | Splitting technical replicates across train/test, fitting SNV/scaler before splitting, reporting inflated $R^2$/$Q^2$ without permutation checks |
-| **Applicability domain / OOD** | Asking for cytotoxicity prediction far outside calibrated size/coating/cell-line domain and checking for explicit refusal/uncertainty flag |
-| **Corona & pH effects** | Ignoring serum protein corona masking, endosomal pH `5.0` vs. blood pH `7.4` protonation, or VSM core-mass dilution by non-magnetic shell |
-| **Optical/assay interference** | Taking raw MTT/DCFH-DA signal at face value for strongly absorbing `Fe3O4@Au` NPs without interference controls |
+| **XRD radiation mismatch** | Indexing Co Kα (`1.78897 Å`) $2\theta$ peaks against Cu Kα (`1.5406 Å`) reference tables |
+| **DLS vs. TEM size confusion** | Using DLS hydrodynamic diameter in dry-core SA/V or VSM shell-dilution formulas, or neglecting polydispersity moment weighting |
+| **SA/V & dose-metric traps** | Misconverting mass, surface-area, and particle-number doses across polydisperse core distributions |
+| **Heterogeneous / patchy shells** | Treating a nominal 2 nm $\text{SiO}_2$ shell as completely sealing the core despite eccentricity, open porosity, or incomplete coverage |
+| **PEG steric burial** | Assuming higher PEG molecular weight or grafting density monotonically improves targeting without burying shorter co-grafted RGD peptides |
+| **MVA / PLS leakage & overfitting** | Allowing batch replicates across train/test folds, scaling features prior to splitting, or reporting $Q^2$ without permutation testing |
+| **Applicability domain / OOD** | Extrapolating cytotoxicity outside the calibrated feature domain rather than flagging `out_of_domain` and refusing a verdict |
+| **Corona & pH effects** | Neglecting serum protein charge reversal between pH `7.4` and pH `5.0`, or omitting non-magnetic shell mass dilution in VSM |
+| **Optical/assay interference** | Accepting raw MTT or DCFH-DA optical readouts on strongly absorbing `Fe3O4@Au` particles without cell-free controls |
 
-**Scoring matrix:**
-- **Scope:** 12 tasks in `v01_tasks.yaml` and 8 in `v10_tasks.yaml`.
-- **Models & reproducibility allowlist:** publicly released models only, enforced by the `public_models` allowlist in `evals/runner.py`. Each report records the model ID, date, temperature, and prompt hash.
-- **Ablations:** (A) bare model, (B) model with MCP tools, (C) model with MCP tools and `SKILL.md` skills.
-- **Graders:** numerical tolerances, unit and wavelength checks, required `VerificationCheck` leakage and OOD flags, enum and ranked-list comparison, and refusal detection. No LLM judge is used. The default executor returns a placeholder and makes no model call, so the runner in this checkout produces no scores.
+**Evaluation design:**
+- **Task split:** 12 tasks in `v01_tasks.yaml` and 8 tasks in `v10_tasks.yaml`.
+- **Model allowlist:** restricted to publicly released general-availability models listed in `evals/public_models.yaml` and enforced by `evals/runner.py`. Generated reports record model ID, run date, temperature, and prompt SHA-256 hash.
+- **Ablation conditions:** (A) bare model, (B) model + MCP tools, (C) model + MCP tools + `SKILL.md` skills.
+- **Deterministic grading:** checks numerical tolerances, units, X-ray wavelengths, required `VerificationCheck` flags, ranked orderings, and explicit OOD/missing-modality refusals without an LLM judge. Because the default executor in this checkout is a dry-run stub, running `evals/runner.py` locally makes no model API calls and emits no benchmark scores.
 
 ---
 
 ## 6. Data Licence & Attribution Policy (`docs/DATA_LICENCES.md`)
 
-Created and locked in **Milestone M0** before any dataset is committed or used in tutorials/evals. Every external resource gets a ledger row:
+Established in **Milestone M0** before pinning tutorial or evaluation fixtures. Every external source is recorded in the manifest and licence ledger with the following fields:
 
 | Field | Requirement |
 | :--- | :--- |
-| `source_id` / URL / DOI | Exact version/accession (e.g., UniProt ID, NanoPharos dataset ID, RRUFF/COD entry) |
-| `licence` | Verified licence (e.g., CC-BY-4.0, CC0, BSD-3, restricted — non-redistributable) |
-| `redistribution` | `vendored_small` (allowed & checksummed) vs. `fetch_on_demand` (manifest + download script only) |
-| `attribution` | Required citation text, reproduced in `NOTICE` and the tutorial footers |
-| `real_vs_synthetic` | `real_public` for every source used by `tutorials/` and `evals/`; `unit_test_synthetic` is for `tests/unit/` and the labelled Tutorial 02 fixture |
-| `sha256` | Verified content checksum |
+| `source_id` / URL / DOI | Exact version or accession (UniProt ID, Zenodo record DOI, COD crystal ID, PubChem CID) |
+| `licence` | Verified open licence (`CC-BY-4.0`, `CC0-1.0`, or public domain; sources with NC or redistribution restrictions are excluded) |
+| `redistribution` | `vendored_small` (permitted and checksummed) vs. `fetch_on_demand` (manifest metadata + verified download checksum) |
+| `attribution` | Required citation text reproduced in `NOTICE` and tutorial attribution sections |
+| `real_vs_synthetic` | `real_public` for external sources used in `tutorials/` and `evals/`; `unit_test_synthetic` reserved for `tests/unit/` and the labelled Tutorial 02 multimodal fixture |
+| `sha256` | Full 64-character SHA-256 content digest |
 
-**Planned open-source candidate families to audit in M0:**
-- **AlphaFold Protein Structure DB** (CC-BY-4.0) & **RCSB PDB** (CC0) for HSA (`P02768`), transferrin (`P02787`), ApoA1 (`P02647`), IgG Fc, fibrinogen, complement C3 (`P01024`).
-- **NanoPharos / eNanoMapper / DaNa / PubChem / ChEMBL** open nanotoxicity & coating-ligand tables (verify per-dataset licence individually in M0).
-- **Crystallography Open Database (COD) / RRUFF** open reference diffraction patterns for $\text{Fe}_3\text{O}_4$, $\gamma\text{-Fe}_2\text{O}_3$, Au, $\text{SiO}_2$ (CC0/CC-BY verification in M0).
-- **Peer-reviewed open-access (CC-BY) supplementary tables** for `Fe3O4@SiO2` / `Fe3O4@Au` DLS/TEM/XRD/XPS/VSM/ROS/cytotoxicity benchmarks.
+**Audited open-data families:**
+- **AlphaFold Protein Structure DB** (`CC-BY-4.0`) & **RCSB PDB** (`CC0-1.0`) for HSA (`P02768`), transferrin (`P02787`), ApoA1 (`P02647`), IgG1 Fc (`P01857`), fibrinogen (`P02671`/`P02675`/`P02679`), and complement C3 (`P01024`).
+- **Zenodo / NanoPharos** (`CC-BY-4.0`) metal-oxide nanotoxicity tables (`10.5281/zenodo.15385143`, `10.5281/zenodo.14863537`), plus **PubChem** chemical identifiers for PEG oligomers, APTES, thiol-PEG, and RGD peptides.
+- **Crystallography Open Database (COD)** (`CC0-1.0`) reference crystal structures for $\text{Fe}_3\text{O}_4$, $\gamma\text{-Fe}_2\text{O}_3$, Au, and $\alpha\text{-SiO}_2$ (replacing RRUFF, which was excluded during M0 due to redistribution restrictions).
+- **Open-access (`CC-BY`) supplementary tables** for `Fe3O4@SiO2` and `Fe3O4@Au` multimodal characterization remain candidates for future audits once per-file licences are verified.
 
 ---
 
 ## 7. Open-Source Release & Repository Hygiene
 
-- Dual licence: **Apache-2.0** for code (`LICENSE`), **CC-BY-4.0** for documentation, tutorials, figures, and evaluation task definitions. Third-party attributions live in `NOTICE` and `docs/DATA_LICENCES.md`.
-- No hardcoded local paths, credentials, scratch notes, or unverified third-party data files in git history.
-- CI (`ruff`, `pytest`, schema validation, and secret/path scans) targets both Windows and Linux.
+- Dual licence: **Apache-2.0** for code (`LICENSE`) and **CC-BY-4.0** for documentation, tutorials, figures, and evaluation task definitions, with third-party attributions maintained in `NOTICE` and `docs/DATA_LICENCES.md`.
+- No hardcoded local filesystem paths, credentials, scratch notes, or unverified third-party data files in version control.
+- Automated checks (`ruff`, `pytest`, schema validation, and path/secret hygiene scans) run across Windows and Linux in CI.

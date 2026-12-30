@@ -8,17 +8,17 @@ license: Apache-2.0
 
 ## When to Use
 
-Use this skill when evaluating nanoparticle-protein corona interfaces at blood (`pH 7.4`) and endosomal/lysosomal (`pH 5.0`) conditions, or when planning a remote GPU folding or relaxation job:
+Apply this skill when characterizing nanoparticle-protein corona interactions across physiological blood (`pH 7.4`) and endosomal/lysosomal (`pH 5.0`) conditions, or when preparing a remote GPU structure-prediction or relaxation job specification:
 
-- Looking up verified local AFDB or RCSB PDB structures strictly read-only (no network I/O) with SHA-256 checksum reporting for the six-protein serum corona panel: HSA (`P02768`, `1AO6`), transferrin (`P02787`, `3V83`), complement C3 (`P01024`, `2A73`), ApoA1 (`P02647`, `3R2P`), IgG1 Fc (`P01857`, `3AVE`), and fibrinogen alpha/beta/gamma (`P02671`/`P02675`/`P02679`, `3GHG`).
-- Computing aqueous Debye-Huckel screening lengths (`kappa^-1`) and comparing screened electrostatic attraction/repulsion between nanoparticle zeta potential and protein net charge at `pH 7.4` vs `pH 5.0`.
-- Generating deterministic dry-run `WorkerRequest` execution plans for remote lab GPU folding (`boltz`, `chai`, `af2`) and optional short implicit-solvent OpenMM delta-RMSD relaxation (`+openmm_relax`) via `SSHDockerWorkerAdapter` or `SlurmWorkerAdapter` with a static `gpu_vram_gate` check.
+- Resolving local AlphaFold DB or RCSB PDB coordinate files from an offline cache directory (read-only, with SHA-256 verification and no network calls) across the six-protein serum panel: HSA (`P02768`, `1AO6`), transferrin (`P02787`, `3V83`), complement C3 (`P01024`, `2A73`), ApoA1 (`P02647`, `3R2P`), IgG1 Fc (`P01857`, `3AVE`), and fibrinogen alpha/beta/gamma (`P02671`/`P02675`/`P02679`, `3GHG`).
+- Calculating the aqueous Debye-Huckel screening length (`kappa^-1`) and evaluating screened electrostatic attraction or repulsion between nanoparticle zeta potential and protein net charge at `pH 7.4` versus `pH 5.0`.
+- Building deterministic dry-run `WorkerRequest` job plans for remote GPU folding (`boltz`, `chai`, `af2`) and optional short implicit-solvent OpenMM relaxation (`+openmm_relax`) through `SSHDockerWorkerAdapter` or `SlurmWorkerAdapter`, gated by `gpu_vram_gate`.
 
 ## Bound MCP Tools
 
 - **Tool:** `screen_corona_interface`
   - **Backing module:** `nanotox_workbench.corona.interface`
-  - **Core functions and constants:**
+  - **Core functions and types:**
     - `lookup_structure_cache(identifier, cache_dir, *, prefer_source="auto") -> StructureCacheResult`
     - `compute_debye_length_nm(ionic_strength_mol_l, *, temperature_c=25.0, relative_permittivity=78.36) -> float`
     - `estimate_protein_net_charge(isoelectric_point, ph, *, titration_slope=5.0) -> float`
@@ -28,44 +28,44 @@ Use this skill when evaluating nanoparticle-protein corona interfaces at blood (
 - **Tool:** `plan_remote_gpu_worker`
   - **Backing modules:** `nanotox_workbench.workers.remote` and `nanotox_workbench.workers.spec`
   - **Core adapters, configs, and types:**
-    - `SSHDockerWorkerAdapter(config: SSHDockerConfig)` and `SlurmWorkerAdapter(config: SlurmConfig)` exposing `build_request(...) -> WorkerRequest`, `check_vram(request, *, available_vram_gb=None) -> VerificationCheck`, `build_spec(..., dry_run=True) -> SSHDockerExecutionSpec | SlurmBatchSpec`, and `run(request, *, dry_run=True, ...) -> RemoteDispatchResult`.
+    - `SSHDockerWorkerAdapter(config: SSHDockerConfig)` and `SlurmWorkerAdapter(config: SlurmConfig)` providing `build_request(...) -> WorkerRequest`, `check_vram(request, *, available_vram_gb=None) -> VerificationCheck`, `build_spec(..., dry_run=True) -> SSHDockerExecutionSpec | SlurmBatchSpec`, and `run(request, *, dry_run=True, ...) -> RemoteDispatchResult`.
     - `FoldingTool` (`boltz`, `chai`, `af2`, default `min_vram_gb = 24.0` GB), `FoldingRuntimeOptions` (`seed=42`, `num_recycles=3`, `num_samples=1`), `OpenMMRelaxationConfig` (`OBC2`/`GBn2`/`HCT`, default `duration_ps=100.0`, `min_vram_gb=8.0` GB, `compute_delta_rmsd=True`), and `evaluate_vram_gate(required_vram_gb, available_vram_gb, *, tool_name="remote_gpu_worker") -> VerificationCheck`.
-    - Dry-run mode (`dry_run=True`) guarantees zero live SSH, Slurm, or network calls and returns `RemoteDispatchResult` with deterministic `spec_sha256`, sorted `input_sha256`, `expected_artifacts`, `executed=False`, and `provenance_badge=ProvenanceBadge.UNAVAILABLE`.
+    - In dry-run mode (`dry_run=True`, the default), no SSH, Slurm, or network calls are made; `RemoteDispatchResult` records deterministic `spec_sha256`, sorted `input_sha256`, `expected_artifacts`, `executed=False`, and `provenance_badge=ProvenanceBadge.UNAVAILABLE`.
 
 ### Implemented Methods and Equations
 
-- **Debye-Huckel screening length:** `kappa^-1 = sqrt(eps_r * eps_0 * k_B * T / (2 * N_A * e^2 * I_SI))` with `I_SI = 1000 * ionic_strength_mol_l` (`mol/m^3`), yielding ~`0.785 nm` at `0.15 mol/L` and `25 C`.
-- **Screened electrostatic interaction proxy (`k_B T`):** `S = -(q_protein * zeta / V_T) * exp(-d / kappa^-1)` where `V_T = k_B T / e` (~`25.69 mV` at `25 C`); `S > 0` classifies as `attraction`, `S < 0` as `repulsion`, and `S == 0` as `neutral`. When panel or explicit charges are absent, `estimate_protein_net_charge` applies `q(pH) = titration_slope * (pI - pH)`.
-- **ProvenanceBadge on every output:** `measured` for a cached experimental PDB structure; `mechanistic_model` for a predicted AFDB structure, an electrostatic score, or a completed folding or OpenMM run; `unavailable` for a cache miss or a dry-run plan. An electrostatic score is a screened-charge estimate, not a binding affinity, and a dry-run plan contains no `delta_rmsd`; report both as such. The `plan_remote_gpu_worker` MCP response labels the plan `not_modeled` rather than `unavailable`; either way it is a plan, not a result.
+- **Debye-Huckel screening length:** `kappa^-1 = sqrt(eps_r * eps_0 * k_B * T / (2 * N_A * e^2 * I_SI))` with `I_SI = 1000 * ionic_strength_mol_l` (`mol/m^3`), giving ~`0.785 nm` at `0.15 mol/L` and `25 C`.
+- **Screened electrostatic interaction proxy (`k_B T`):** `S = -(q_protein * zeta / V_T) * exp(-d / kappa^-1)` where `V_T = k_B T / e` (~`25.69 mV` at `25 C`). Positive `S` indicates `attraction`, negative `S` indicates `repulsion`, and `S == 0` is `neutral`. When panel or explicit charges are omitted, `estimate_protein_net_charge` evaluates `q(pH) = titration_slope * (pI - pH)`.
+- **Provenance badges:** `measured` for a cached experimental PDB structure; `mechanistic_model` for a predicted AFDB structure, a Debye-Huckel electrostatic score, or an executed folding/OpenMM result; `unavailable` on `StructureCacheResult` or `RemoteDispatchResult` when a structure is missing locally or a job ran only as a dry-run plan (note that the `plan_remote_gpu_worker` MCP wrapper currently labels dry-run responses `not_modeled`). Treat `S` strictly as a screened-charge proxy rather than a thermodynamic binding free energy, and never report a `delta_rmsd` value from an unexecuted dry-run plan.
 
 ## VerificationCheck Failure Modes and Guardrails
 
-Review every emitted `VerificationCheck` before making any binding, orientation, unfolding, or immune-activation claim:
+Inspect every returned `VerificationCheck` before drawing conclusions about adsorption, orientation, unfolding, or complement/immune activation:
 
 1. **`corona_structure_cache_lookup`** (`status`: `pass` | `warn`)
-   - **Mechanism:** Read-only local cache lookup of pinned AFDB/PDB files with SHA-256 verification.
-   - **Trigger condition:** `WARN` (`status=not_available`, `provenance_badge=unavailable`) when the coordinate file is absent from `cache_dir`; do not impute 3D surface patches or docking descriptors.
+   - **Mechanism:** Read-only local cache lookup of manifest-pinned AFDB/PDB coordinate files with SHA-256 verification.
+   - **Trigger condition:** `WARN` (`status=not_available`, `provenance_badge=unavailable`) when the requested coordinate file is absent from `cache_dir`; do not infer 3D patch geometry or docking poses when uncached.
 2. **`corona_electrostatic_screening`** (`status`: `pass` | `warn`)
-   - **Mechanism:** Evaluates `S = -(q_protein * zeta / V_T) * exp(-d / kappa^-1)` at a specified pH and ionic strength.
-   - **Trigger condition:** `WARN` when `interaction_score >= attraction_warn_threshold_kt` (default `1.0 k_B T`), indicating electrostatic driving force for corona adsorption or opsonization.
+   - **Mechanism:** Evaluates `S = -(q_protein * zeta / V_T) * exp(-d / kappa^-1)` at the specified pH and ionic strength.
+   - **Trigger condition:** `WARN` when `interaction_score >= attraction_warn_threshold_kt` (default `1.0 k_B T`), indicating a favorable electrostatic driving force for protein adsorption or opsonin recruitment.
 3. **`corona_ph_charge_reversal`** (`status`: `pass` | `warn`)
-   - **Mechanism:** Compares screened electrostatic score sign and magnitude at blood `pH 7.4` vs endosomal/lysosomal `pH 5.0`.
-   - **Trigger condition:** `WARN` when interaction sign flips (`sign_flipped=True`) between `pH 7.4` and `pH 5.0` or attraction meets/exceeds threshold at either pH, flagging pH-driven corona remodeling or destabilization.
+   - **Mechanism:** Compares screened electrostatic score sign and magnitude between blood `pH 7.4` and endosomal/lysosomal `pH 5.0`.
+   - **Trigger condition:** `WARN` when the interaction sign reverses (`sign_flipped=True`) between `pH 7.4` and `pH 5.0` or when attraction reaches threshold at either pH, indicating potential pH-driven corona remodeling upon cellular uptake.
 4. **`gpu_vram_gate`** (`status`: `pass` | `warn` | `fail`)
    - **Mechanism:** Compares `available_vram_gb` (or configured `target_vram_gb`) against `WorkerRequest.min_vram_gb`.
-   - **Trigger condition:** `WARN` when target VRAM is unverified (`None`); `FAIL` when `available_vram_gb < min_vram_gb`, populating `blocked_reason` in dry-run and blocking live dispatch (`VRAMGateError`).
+   - **Trigger condition:** `WARN` when target VRAM is unspecified (`None`); `FAIL` when `available_vram_gb < min_vram_gb`, recording `blocked_reason` in dry-run output and raising `VRAMGateError` if live execution is attempted.
 
 ### Scope Boundaries and Refusal Rules
 
-- **OOD refusal:** Never issue an unqualified binding, immunogenicity, or safety claim when an upstream applicability-domain check fails (`ProvenanceBadge.OUT_OF_DOMAIN`) or when required structural/MD outputs are `unavailable` or `not_modeled`.
-- **Hyperthermia not modelled:** Magnetic hyperthermia `SAR` and `CEM43` are not modelled by corona screening or remote folding/relaxation workers and must remain explicitly `not_modeled` (`requires_hyperthermia_data`).
-- **Input validation guards (`ValueError`):** Unsafe path or identifier traversal tokens, non-finite or non-positive ionic strength/separation, `pH` or `pI` outside `[0, 14]`, ambiguous charge specification in `evaluate_ph_shift_electrostatics`, unsupported `FoldingTool` names, or mismatched `WorkerRequest.backend`.
+- **Out-of-domain refusal:** Do not issue an unqualified binding, immunogenicity, or safety conclusion when an upstream applicability-domain check fails (`ProvenanceBadge.OUT_OF_DOMAIN`) or when required structural or relaxation outputs are `unavailable` or `not_modeled`.
+- **Hyperthermia out of scope:** Magnetic hyperthermia `SAR` and `CEM43` are not calculated by corona screening or remote GPU workers and remain `not_modeled` (`requires_hyperthermia_data`).
+- **Input validation (`ValueError`):** Rejects path-traversal tokens in identifiers, non-finite or non-positive ionic strength or separation distance, `pH` or `pI` outside `[0, 14]`, ambiguous charge inputs in `evaluate_ph_shift_electrostatics`, unrecognized `FoldingTool` names, and mismatched `WorkerRequest.backend` values.
 
 ## Worked-Procedure Checklist
 
-1. Confirm nanoparticle zeta potential (`mV`) at `pH 7.4` (and `pH 5.0` if measured), aqueous ionic strength (`mol/L`), temperature (`C`), and a read-only local `cache_dir` containing verified AFDB/PDB files.
-2. Call `screen_corona_interface` for each target serum protein (`hsa`, `transferrin`, `c3`, `apoa1`, `igg_fc`, `fibrinogen`, or UniProt/PDB ID) and display every returned `ProvenanceBadge`.
-3. Review all four `VerificationCheck` entries (`corona_structure_cache_lookup`, `corona_electrostatic_screening` at `pH 7.4` and `pH 5.0`, and `corona_ph_charge_reversal`) before stating any adsorption, opsonization, or pH-remodeling claim.
-4. If custom engineered peptides, conjugates, or short implicit-solvent OpenMM delta-RMSD relaxation are required, call `plan_remote_gpu_worker` in dry-run mode (`dry_run=True`) using `SSHDockerWorkerAdapter` or `SlurmWorkerAdapter` with SHA-256-hashed inputs.
-5. Inspect `gpu_vram_gate` and `blocked_reason` on the dry-run `RemoteDispatchResult`: halt live submission on `fail` (insufficient VRAM) or unverified `warn`, and keep dry-run plans badged `unavailable`.
-6. Enforce OOD refusal for any downstream out-of-domain sample, explicitly state that hyperthermia `SAR`/`CEM43` is not modelled, and pass structured corona metrics and checks forward into toxicity scorecard and AOP reporting.
+1. Gather nanoparticle zeta potential (`mV`) at `pH 7.4` (and `pH 5.0` if measured), aqueous ionic strength (`mol/L`), temperature (`C`), and the local `cache_dir` path for AFDB/PDB coordinate files.
+2. Invoke `screen_corona_interface` for each serum protein of interest (`hsa`, `transferrin`, `c3`, `apoa1`, `igg_fc`, `fibrinogen`, or an explicit UniProt/PDB accession) and report all returned `ProvenanceBadge` tags.
+3. Check `corona_structure_cache_lookup`, `corona_electrostatic_screening` at `pH 7.4` and `pH 5.0`, and `corona_ph_charge_reversal` before interpreting adsorption tendencies or pH-dependent charge reversal.
+4. When custom peptides, conjugates, or short implicit-solvent OpenMM relaxation plans are needed, call `plan_remote_gpu_worker` (`dry_run=True`) with SHA-256 input digests for the target `ssh_docker` or `slurm` backend.
+5. Check `gpu_vram_gate` and `blocked_reason` on the dry-run plan: block job submission on `fail` (insufficient VRAM) or unverified `warn`, and present the output as an unexecuted job specification rather than a structural result.
+6. Propagate corona metrics, checks, and provenance badges into downstream scorecard and AOP reporting while preserving OOD refusals and keeping hyperthermia `SAR`/`CEM43` marked `not_modeled`.

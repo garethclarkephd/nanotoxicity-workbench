@@ -1,13 +1,13 @@
-"""Tutorial 03: 6-protein serum corona, zeta-potential/pH, scorecard, and OECD AOP report.
+"""Tutorial 03: Six-protein serum corona, pH/zeta electrostatics, scorecard, and AOP report.
 
-Interactive Marimo notebook exercising the offline 6-protein corona screening panel
-(HSA, Transferrin, Complement C3, ApoA1, IgG1 Fc, Fibrinogen), Debye-Huckel ZP/pH
-charge-reversal electrostatics, provenance-badged endpoint scorecard with uncertainty
-propagation, and OECD AOP graph rendering with explicit `not_modeled` hyperthermia
-SAR/CEM43 slots and out-of-domain refusal guardrails.
+Interactive Marimo notebook screening the six-protein serum corona panel (HSA,
+transferrin, complement C3, ApoA1, IgG1 Fc, fibrinogen) across blood and lysosomal
+pH, assembling a provenance-badged endpoint scorecard with cross-validation
+uncertainty bounds, and rendering an AOP graph (OECD framework structure) with
+unmodeled hyperthermia SAR/CEM43 slots and out-of-domain refusal checks.
 
-No network requests are made at run time; AFDB/PDB coordinate lookup is strictly
-read-only against a local cache directory and degrades cleanly when absent.
+Runs completely offline: AFDB/PDB coordinate lookup reads only from a local cache
+directory and reports `unavailable` cleanly when uncached.
 
 Code licence: Apache-2.0.
 Tutorial narrative, figures, and attribution tables: CC-BY-4.0 (see docs/DATA_LICENCES.md).
@@ -156,27 +156,31 @@ def export_notebook(
 def _():
     mo.md(
         """
-        # Tutorial 03: 6-Protein Serum Corona, Endpoint Scorecard & OECD AOP Report
+        # Tutorial 03: Six-Protein Serum Corona, Endpoint Scorecard & AOP Report
 
-        This notebook screens the six-protein serum corona panel against one
-        nanoparticle and carries the result through to a scorecard and an AOP report.
-        It makes no network calls. Zeta potentials, the cytotoxicity value, and the DLS,
-        TEM, and bioassay records are illustrative inputs, not measurements:
+        This notebook screens the six-protein serum corona panel against a selected
+        core-shell nanoparticle and carries the outputs through to an endpoint scorecard
+        and an adverse outcome pathway (AOP) report. Execution is completely offline.
+        Protein accessions, crystal constants, and ligand SMILES come from
+        `data/manifests/v01_sources.yaml`, whereas the dispersion zeta potentials,
+        illustrative cytotoxicity point estimate, and DLS, TEM, and bioassay records are
+        example inputs rather than experimental measurements:
 
-        1. **Offline 6-Protein Serum Corona Panel:** Read-only local AFDB/PDB structure
-           cache lookup (zero runtime network I/O) for **HSA** (`P02768`/`1AO6`),
-           **Transferrin** (`P02787`/`3V83`), **Complement C3** (`P01024`/`2A73`),
-           **ApoA1** (`P02647`/`3R2P`), **IgG1 Fc** (`P01857`/`3AVE`), and
-           **Fibrinogen** (`P02671`/`P02675`/`P02679`/`3GHG`), paired with Debye-Huckel
-           electrostatic screening at blood pH 7.4 vs. endosomal/lysosomal pH 5.0.
-        2. **Provenance-Badged Endpoint Scorecard & Uncertainty:** Integrates core-shell
-           geometry, ligand sterics, characterization QC, cross-validated MVA uncertainty
-           intervals ($Q^2$, CV-RMSE, 95% residual band), and 6-protein corona screening.
-        3. **AOP graph and guardrails:** MIE $\\rightarrow$ KE $\\rightarrow$ AO pathways
-           rendered in Markdown and Mermaid, following the structure of the OECD AOP
-           framework, with a `ProvenanceBadge` on every node and edge. Hyperthermia
-           `SAR` and `CEM43` stay `not_modeled` (`requires_hyperthermia_data`), and the
-           graph is marked refused when an input falls outside the applicability domain.
+        1. **Six-protein serum corona panel:** read-only local AFDB/PDB cache lookup for
+           **HSA** (`P02768`/`1AO6`), **Transferrin** (`P02787`/`3V83`),
+           **Complement C3** (`P01024`/`2A73`), **ApoA1** (`P02647`/`3R2P`),
+           **IgG1 Fc** (`P01857`/`3AVE`), and **Fibrinogen**
+           (`P02671`/`P02675`/`P02679`/`3GHG`), paired with Debye-Huckel screened
+           electrostatics at blood pH 7.4 and lysosomal pH 5.0.
+        2. **Provenance-badged endpoint scorecard & uncertainty:** combines core-shell
+           geometry, ligand sterics, characterization QC, cross-validated PLS residual
+           intervals ($Q^2$, CV-RMSE, 95% band), and six-protein corona screening.
+        3. **AOP graph and refusal checks:** MIE $\\rightarrow$ KE $\\rightarrow$ AO
+           pathways rendered in Markdown and Mermaid following the structure of the OECD
+           AOP framework (without implying OECD endorsement or citing AOP-Wiki IDs). Every
+           node and edge carries a `ProvenanceBadge`, magnetic hyperthermia `SAR` and
+           `CEM43` remain `not_modeled` (`requires_hyperthermia_data`), and out-of-domain
+           queries mark the graph refused.
         """
     )
     return ()
@@ -322,10 +326,10 @@ def _(
 
     mo.md(
         f"""
-        ## 2. Offline 6-Protein Serum Corona & ZP/pH Screening
+        ## 2. Six-Protein Serum Corona & Zeta/pH Electrostatics
 
-        - **Local structure cache directory:** `{cache_dir.as_posix()}` (strictly read-only;
-          zero network calls at runtime)
+        - **Local structure cache directory:** `{cache_dir.as_posix()}` (read-only local
+          lookup; no network requests)
         - **Active dispersion:** $\\zeta_{{\\text{{pH 7.4}}}} = {_zp_74:+.1f}$ mV,
           $\\zeta_{{\\text{{pH 5.0}}}} = {_zp_50:+.1f}$ mV,
           $I = {_ionic:.2f}$ mol/L $\\Rightarrow$ Debye screening length
@@ -573,7 +577,7 @@ def _(
         - **Overall safety verdict:** `{scorecard.verdict.value}`
           (`unqualified_verdict_allowed={scorecard.unqualified_verdict_allowed}`)
         - **Reason:** {scorecard.verdict_reason}
-        - **Missing modalities (explicitly `not_modeled`, never zero-imputed):**
+        - **Omitted modalities (marked `not_modeled`):**
           `{list(scorecard.missing_modalities)}`
         - **Hyperthermia provenance:**
           `{scorecard.modality_provenance["hyperthermia"].value}`
@@ -584,7 +588,7 @@ def _(
         | :--- | :---: | :--- | :--- | :--- |
         {_ep_rows}
 
-        ### Uncertainty Propagation & Explicitly `not_modeled` Hyperthermia Slots
+        ### Cross-Validation Uncertainty & Unmodeled Hyperthermia Metrics
 
         | Metric | Value | ProvenanceBadge | 95% CI | CV Score | Note |
         | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -636,13 +640,13 @@ def _(ad_in_domain, ad_ood, scorecard):
         [
             mo.md(
                 f"""
-                ## 4. OECD AOP Report with `ProvenanceBadge`s & OOD Refusal Guardrail
+                ## 4. AOP Report (OECD Framework) & Out-of-Domain Refusal
 
                 - **In-domain AOP graph:** `{len(aop_graph.nodes)}` nodes,
                   `{len(aop_graph.edges)}` key-event relationships,
                   `refused={aop_graph.refused}`
-                - **Hyperthermia SAR/CEM43 slots (never imputed):** {_hyper_summary}
-                - **Out-of-domain refusal demonstration:** `refused={aop_graph_ood.refused}`,
+                - **Hyperthermia SAR/CEM43 nodes:** {_hyper_summary}
+                - **Out-of-domain refusal check:** `refused={aop_graph_ood.refused}`,
                   guardrail `{_ood_guardrail.check_name}={_ood_guardrail.status.value}`
                   (`{aop_graph_ood.refusal_reason}`)
                 """
@@ -650,7 +654,7 @@ def _(ad_in_domain, ad_ood, scorecard):
             mo.md(aop_markdown),
             mo.md(
                 f"""
-                ### Mermaid OECD AOP Flowchart
+                ### Mermaid AOP Flowchart
 
                 ```mermaid
                 {aop_mermaid}
@@ -670,9 +674,9 @@ def _():
 
         ## Data Sources, Attributions & Licences (`docs/DATA_LICENCES.md`)
 
-        This tutorial's narrative, tables, and documentation are licensed under
-        **Creative Commons Attribution 4.0 International (CC-BY-4.0)**; workbench source
-        code is licensed under **Apache-2.0**.
+        Tutorial narrative, tables, and figures are licensed under **Creative Commons
+        Attribution 4.0 International (CC-BY-4.0)**; workbench source code is licensed under
+        **Apache-2.0**.
 
         - **AlphaFold Protein Structure DB (`CC-BY-4.0`):**
           Varadi, M., et al. (2024). *Nucleic Acids Research*, 52(D1), D368-D375
