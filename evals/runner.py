@@ -18,7 +18,7 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 PUBLIC_MODELS_PATH = HERE / "public_models.yaml"
-DEFAULT_TASKS_PATH = HERE / "tasks" / "v01_tasks.yaml"
+DEFAULT_TASKS_PATH = HERE / "tasks"
 ABLATIONS: tuple[str, ...] = ("bare", "mcp", "mcp_skills")
 DEFAULT_TEMPERATURE = 0.0
 TASK_FIELDS = ("id", "family", "prompt", "reference_answer", "grader", "real_data_refs", "trap")
@@ -47,10 +47,35 @@ def validate_models(model_ids: Sequence[str], allowlist: Sequence[dict]) -> None
         raise ModelNotAllowedError(f"model IDs not in public_models allowlist: {bad}")
 
 
-def load_tasks(path: Path | str = DEFAULT_TASKS_PATH) -> list[dict]:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    raw = data["tasks"] if isinstance(data, dict) else data
-    return [{k: t.get(k) for k in TASK_FIELDS} for t in raw]
+def load_tasks(path: Path | str | Sequence[Path | str] = DEFAULT_TASKS_PATH) -> list[dict]:
+    """Load tasks from a YAML file, a directory of sorted ``*.yaml`` files, or a sequence."""
+    yaml_paths: list[Path]
+    if isinstance(path, Path | str):
+        candidate = Path(path)
+        if candidate.is_dir():
+            yaml_paths = sorted(candidate.glob("*.yaml"))
+            if not yaml_paths:
+                raise ValueError(f"no *.yaml task files found in directory: {candidate}")
+        else:
+            yaml_paths = [candidate]
+    else:
+        yaml_paths = [Path(item) for item in path]
+        if not yaml_paths:
+            raise ValueError("task path sequence must be non-empty")
+
+    tasks: list[dict] = []
+    seen_ids: set[str] = set()
+    for yaml_path in yaml_paths:
+        data = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+        raw = data["tasks"] if isinstance(data, dict) else data
+        for t in raw:
+            task = {k: t.get(k) for k in TASK_FIELDS}
+            tid = str(task["id"])
+            if tid in seen_ids:
+                raise ValueError(f"duplicate task id {tid!r} across task files")
+            seen_ids.add(tid)
+            tasks.append(task)
+    return tasks
 
 
 def prompt_hash(prompt: str, ablation: str) -> str:
@@ -98,7 +123,7 @@ def _render_markdown(report: dict) -> str:
 def run_eval(
     model_ids: Sequence[str],
     *,
-    tasks_path: Path | str = DEFAULT_TASKS_PATH,
+    tasks_path: Path | str | Sequence[Path | str] = DEFAULT_TASKS_PATH,
     output_dir: Path | str,
     executor: Executor = dry_run_executor,
     temperature: float = DEFAULT_TEMPERATURE,

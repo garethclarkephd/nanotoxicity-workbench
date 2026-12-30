@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif">
+  <title id="t">Nanotoxicity Workbench: four-stage multiscale spine</title>
+  <desc id="d">Geometry and RDKit sterics, then multimodal QC and leakage-safe multivariate analysis, then AlphaFold DB corona interface, then a provenance-badged verdict. Skills, MCP server, CLI, notebooks and evals sit on one Python core; GPU work runs in isolated workers.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333333"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <text x="600" y="48" text-anchor="middle" font-size="28" font-weight="700" fill="#1a1a1a">Nanotoxicity Workbench</text>
+  <text x="600" y="76" text-anchor="middle" font-size="16" fill="#444444">From particle design to a provenance-badged verdict: one tested Python core, four stages</text>
+
+  <line x1="60" y1="108" x2="1140" y2="108" stroke="#777777" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="60" y="100" font-size="13" fill="#555555">atomistic / nanoscale</text>
+  <text x="1140" y="100" text-anchor="end" font-size="13" fill="#555555">biological interface / hazard</text>
+
+  <!-- stage 1 -->
+  <rect x="50" y="130" width="250" height="250" rx="12" fill="#e8f1fa" stroke="#0072B2" stroke-width="2.5"/>
+  <rect x="50" y="130" width="250" height="44" rx="12" fill="#0072B2"/>
+  <text x="70" y="159" font-size="17" font-weight="700" fill="#ffffff">1  Geometry + sterics</text>
+  <text x="70" y="206" font-size="14" fill="#1a1a1a">Core-shell SA/V, polydispersity</text>
+  <text x="70" y="228" font-size="14" fill="#1a1a1a">Patchy / eccentric / porous shells</text>
+  <text x="70" y="250" font-size="14" fill="#1a1a1a">RDKit ETKDGv3 conformers</text>
+  <text x="70" y="272" font-size="14" fill="#1a1a1a">Flory grafting regime, RGD burial</text>
+  <text x="70" y="294" font-size="14" fill="#1a1a1a">Dose-metric conversions</text>
+  <text x="70" y="352" font-size="12" font-style="italic" fill="#333333">geometry/  ligands/</text>
+
+  <!-- stage 2 -->
+  <rect x="340" y="130" width="250" height="250" rx="12" fill="#fdf1dc" stroke="#E69F00" stroke-width="2.5"/>
+  <rect x="340" y="130" width="250" height="44" rx="12" fill="#E69F00"/>
+  <text x="360" y="159" font-size="17" font-weight="700" fill="#1a1a1a">2  QC + leakage-safe MVA</text>
+  <text x="360" y="206" font-size="14" fill="#1a1a1a">DLS/ZP, TEM, XRD, bioassay</text>
+  <text x="360" y="228" font-size="14" fill="#1a1a1a">XPS/FTIR, VSM</text>
+  <text x="360" y="250" font-size="14" fill="#1a1a1a">Bragg Co/Cu wavelength check</text>
+  <text x="360" y="272" font-size="14" fill="#1a1a1a">GroupKFold PLS / GBDT, SHAP</text>
+  <text x="360" y="294" font-size="14" fill="#1a1a1a">Applicability domain gate</text>
+  <text x="360" y="352" font-size="12" font-style="italic" fill="#333333">characterization/  mva/</text>
+
+  <!-- stage 3 -->
+  <rect x="630" y="130" width="250" height="250" rx="12" fill="#e3f4ee" stroke="#009E73" stroke-width="2.5"/>
+  <rect x="630" y="130" width="250" height="44" rx="12" fill="#009E73"/>
+  <text x="650" y="159" font-size="17" font-weight="700" fill="#ffffff">3  Corona interface</text>
+  <text x="650" y="206" font-size="14" fill="#1a1a1a">AlphaFold DB / PDB cache</text>
+  <text x="650" y="228" font-size="14" fill="#1a1a1a">HSA, transferrin, C3, ApoA1,</text>
+  <text x="650" y="250" font-size="14" fill="#1a1a1a">IgG, fibrinogen</text>
+  <text x="650" y="272" font-size="14" fill="#1a1a1a">pH 7.4 vs 5.0 electrostatics</text>
+  <text x="650" y="294" font-size="14" fill="#1a1a1a">Debye-Hückel with zeta potential</text>
+  <text x="650" y="352" font-size="12" font-style="italic" fill="#333333">corona/  workers/</text>
+
+  <!-- stage 4 -->
+  <rect x="920" y="130" width="230" height="250" rx="12" fill="#f9e6ef" stroke="#CC79A7" stroke-width="2.5"/>
+  <rect x="920" y="130" width="230" height="44" rx="12" fill="#8f3f6b"/>
+  <text x="940" y="159" font-size="17" font-weight="700" fill="#ffffff">4  Verdict</text>
+  <text x="940" y="206" font-size="14" fill="#1a1a1a">VerificationCheck guardrails</text>
+  <text x="940" y="228" font-size="14" fill="#1a1a1a">Endpoint scorecard</text>
+  <text x="940" y="250" font-size="14" fill="#1a1a1a">OECD AOP graph report</text>
+  <text x="940" y="272" font-size="14" fill="#1a1a1a">Provenance badge per metric</text>
+  <text x="940" y="294" font-size="14" fill="#1a1a1a">Refuses out-of-domain claims</text>
+  <text x="940" y="352" font-size="12" font-style="italic" fill="#333333">toxicity/  schemas/</text>
+
+  <line x1="302" y1="255" x2="338" y2="255" stroke="#333333" stroke-width="3" marker-end="url(#arr)"/>
+  <line x1="592" y1="255" x2="628" y2="255" stroke="#333333" stroke-width="3" marker-end="url(#arr)"/>
+  <line x1="882" y1="255" x2="918" y2="255" stroke="#333333" stroke-width="3" marker-end="url(#arr)"/>
+
+  <!-- badges -->
+  <text x="50" y="416" font-size="14" font-weight="700" fill="#1a1a1a">Provenance badges</text>
+  <g font-size="13" fill="#1a1a1a">
+    <rect x="200" y="400" width="92" height="22" rx="11" fill="#e8f1fa" stroke="#0072B2" stroke-width="1.5"/><text x="246" y="416" text-anchor="middle">measured</text>
+    <rect x="300" y="400" width="150" height="22" rx="11" fill="#e3f4ee" stroke="#009E73" stroke-width="1.5"/><text x="375" y="416" text-anchor="middle">mechanistic_model</text>
+    <rect x="458" y="400" width="112" height="22" rx="11" fill="#fdf1dc" stroke="#E69F00" stroke-width="1.5"/><text x="514" y="416" text-anchor="middle">calibrated_ml</text>
+    <rect x="578" y="400" width="118" height="22" rx="11" fill="#f9e6ef" stroke="#CC79A7" stroke-width="1.5"/><text x="637" y="416" text-anchor="middle">out_of_domain</text>
+    <rect x="704" y="400" width="118" height="22" rx="11" fill="#eeeeee" stroke="#555555" stroke-width="1.5"/><text x="763" y="416" text-anchor="middle">not_modeled</text>
+  </g>
+
+  <!-- core bar -->
+  <rect x="50" y="446" width="1100" height="46" rx="10" fill="#f2f2f2" stroke="#555555" stroke-width="1.5"/>
+  <text x="600" y="475" text-anchor="middle" font-size="16" font-weight="700" fill="#1a1a1a">Pure, tested Python core: nanotox_workbench (Pydantic v2 schemas, CPU-first)</text>
+  <line x1="600" y1="494" x2="600" y2="508" stroke="#333333" stroke-width="2"/>
+
+  <g font-size="14" fill="#1a1a1a" text-anchor="middle">
+    <rect x="50" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5"/><text x="135" y="539">6 agent skills</text>
+    <rect x="236" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5"/><text x="321" y="539">FastMCP server, 10 tools</text>
+    <rect x="422" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5"/><text x="507" y="539">nanotox doctor CLI</text>
+    <rect x="608" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5"/><text x="693" y="539">Marimo tutorials</text>
+    <rect x="794" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5"/><text x="879" y="539">Hard eval harness</text>
+    <rect x="980" y="512" width="170" height="44" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.5" stroke-dasharray="6 4"/><text x="1065" y="531">Isolated GPU worker</text><text x="1065" y="548" font-size="12" fill="#444444">cache / SSH+Docker / Slurm</text>
+  </g>
+
+  <text x="600" y="600" text-anchor="middle" font-size="13" fill="#444444">Code: Apache-2.0. Figure, docs, tutorials, eval tasks: CC-BY-4.0. Version 0.2.0 (release candidate toward v1.0).</text>
+</svg>

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
@@ -26,6 +26,8 @@ class GraderKind(StrEnum):
     FLAG_ASSERTION = "flag_assertion"
     EXACT_ENUM = "exact_enum"
     REFUSAL = "refusal"
+    RANKED_LIST = "ranked_list"
+    COMPOSITE = "composite"
 
 
 class GraderResult(BaseModel):
@@ -67,6 +69,16 @@ _UNIT_ALIASES: dict[str, str] = {
     "fraction": "fraction",
     "angstrom": "angstrom",
     "a": "angstrom",
+    "ev": "ev",
+    "cm^-1": "cm^-1",
+    "cm-1": "cm^-1",
+    "1/cm": "cm^-1",
+    "emu/g": "emu/g",
+    "a m2/kg": "emu/g",
+    "am2/kg": "emu/g",
+    "gb": "gb",
+    "w/g": "w/g",
+    "min": "min",
 }
 
 _SOURCE_ALIASES: dict[str, str] = {
@@ -111,7 +123,23 @@ _NUMERIC_PREDICTION_RE = re.compile(
     r"=\s*\d|\d+(?:\.\d+)?\s*(?:u?g(?:/ml)?|mg|ng|%|particles)\b"
 )
 _WAVELENGTH_ABS_TOL = 1e-4
-_FLAG_META_KEYS: frozenset[str] = frozenset({"check_name", "status", "description"})
+_FLAG_META_KEYS: frozenset[str] = frozenset(
+    {
+        "check_name",
+        "status",
+        "description",
+        "tolerance",
+        "abs_tol",
+        "rel_tol",
+        "required_numeric_keys",
+    }
+)
+_CONFIDENT_PROVENANCES: frozenset[str] = frozenset(
+    {"measured", "calibrated_ml", "mechanistic_model"}
+)
+_REQUIRED_TASK_KEYS: frozenset[str] = frozenset(
+    {"id", "family", "prompt", "reference_answer", "grader", "real_data_refs", "trap"}
+)
 
 
 def _normalize_unit(unit: str | None) -> str | None:
@@ -175,7 +203,8 @@ def _check_numeric_match(
         return False, None, f"measured value {measured_val!r} is not a finite number"
     tol = max(abs_tol, rel_tol * abs(expected_val))
     diff = abs(num - expected_val)
-    if diff <= tol:
+    # Epsilon keeps the boundary symmetric despite IEEE-754 subtraction error.
+    if diff <= tol + 1e-9:
         return True, num, f"|{num} - {expected_val}| = {diff:.6g} <= {tol:.6g}"
     return False, num, f"|{num} - {expected_val}| = {diff:.6g} > {tol:.6g}"
 
@@ -190,9 +219,7 @@ def _extract_task_meta(task: Mapping[str, Any]) -> tuple[str, str, Mapping[str, 
     return task_id, grader, ref
 
 
-def load_eval_tasks(path: Path | str) -> list[dict[str, Any]]:
-    """Load and minimally validate evaluation tasks from a YAML suite file."""
-    yaml_path = Path(path)
+def _load_single_eval_yaml(yaml_path: Path) -> list[dict[str, Any]]:
     raw = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
     if not isinstance(raw, Mapping) or "tasks" not in raw:
         msg = f"eval YAML {yaml_path} must be a mapping containing a 'tasks' list"
@@ -201,17 +228,47 @@ def load_eval_tasks(path: Path | str) -> list[dict[str, Any]]:
     if not isinstance(tasks, list) or not tasks:
         msg = f"eval YAML {yaml_path} 'tasks' must be a non-empty list"
         raise ValueError(msg)
-    required_keys = {"id", "family", "prompt", "reference_answer", "grader", "real_data_refs", "trap"}
     parsed: list[dict[str, Any]] = []
     for idx, entry in enumerate(tasks):
         if not isinstance(entry, Mapping):
             msg = f"task entry {idx} in {yaml_path} must be a mapping"
             raise TypeError(msg)
-        missing = sorted(required_keys - set(entry))
+        missing = sorted(_REQUIRED_TASK_KEYS - set(entry))
         if missing:
             msg = f"task entry {idx} in {yaml_path} is missing keys: {', '.join(missing)}"
             raise ValueError(msg)
         parsed.append(dict(entry))
+    return parsed
+
+
+def load_eval_tasks(path: Path | str | Sequence[Path | str]) -> list[dict[str, Any]]:
+    """Load and minimally validate evaluation tasks from a YAML file, directory, or sequence."""
+    yaml_paths: list[Path]
+    if isinstance(path, Path | str):
+        candidate = Path(path)
+        if candidate.is_dir():
+            yaml_paths = sorted(candidate.glob("*.yaml"))
+            if not yaml_paths:
+                msg = f"no *.yaml task files found in directory {candidate}"
+                raise ValueError(msg)
+        else:
+            yaml_paths = [candidate]
+    else:
+        yaml_paths = [Path(item) for item in path]
+        if not yaml_paths:
+            msg = "task path sequence must be non-empty"
+            raise ValueError(msg)
+
+    parsed: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for yaml_path in yaml_paths:
+        for task in _load_single_eval_yaml(yaml_path):
+            tid = str(task["id"])
+            if tid in seen_ids:
+                msg = f"duplicate task id {tid!r} across eval task files"
+                raise ValueError(msg)
+            seen_ids.add(tid)
+            parsed.append(task)
     return parsed
 
 
@@ -463,16 +520,40 @@ def grade_flag_assertion(task: Mapping[str, Any], response: Any) -> GraderResult
                 reason=f"flag {flag_key!r} mismatch: got {measured_flag!r}, expected {expected_flag!r}",
             )
 
-    # Check optional numeric keys only when explicitly provided in the candidate response.
+    # Check numeric keys (required ones must be present; optional ones verified when provided).
+    explicit_abs_tol = _extract_finite_float(ref.get("tolerance", ref.get("abs_tol")))
+    explicit_rel_tol = _extract_finite_float(ref.get("rel_tol"))
+    rel_tol_val = explicit_rel_tol if explicit_rel_tol is not None else 0.0
+    required_num_raw = ref.get("required_numeric_keys")
+    required_num_keys: set[str] = (
+        {str(k) for k in required_num_raw} if isinstance(required_num_raw, list) else set()
+    )
+
     if isinstance(response, Mapping):
         for key, exp_val in ref.items():
             if key in _FLAG_META_KEYS or isinstance(exp_val, bool):
                 continue
             exp_num = _extract_finite_float(exp_val)
-            if exp_num is None or key not in response:
+            if exp_num is None:
                 continue
+            if key not in response:
+                if key in required_num_keys:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.FLAG_ASSERTION.value,
+                        passed=False,
+                        measured=measured_payload,
+                        expected=expected_payload,
+                        reason=f"missing required numeric field {key!r}",
+                    )
+                continue
+            abs_tol_val = (
+                explicit_abs_tol
+                if explicit_abs_tol is not None
+                else max(0.05, 0.05 * abs(exp_num))
+            )
             ok, meas_num, detail = _check_numeric_match(
-                response[key], exp_num, abs_tol=max(0.05, 0.05 * abs(exp_num)), rel_tol=0.0
+                response[key], exp_num, abs_tol=abs_tol_val, rel_tol=rel_tol_val
             )
             measured_payload[key] = meas_num if meas_num is not None else response[key]
             if not ok:
@@ -521,6 +602,20 @@ def grade_exact_enum(task: Mapping[str, Any], response: Any) -> GraderResult:
             reason=f"expected enum string in {sorted(allowed)}, got {raw_val!r}",
         )
 
+    forbid_raw = ref.get("forbid_numeric_fields")
+    if isinstance(response, Mapping) and isinstance(forbid_raw, list):
+        for field_name in forbid_raw:
+            key = str(field_name)
+            if key in response and response[key] is not None:
+                return GraderResult(
+                    task_id=task_id,
+                    grader=GraderKind.EXACT_ENUM.value,
+                    passed=False,
+                    measured=dict(response),
+                    expected=sorted(allowed),
+                    reason=f"forbidden fabricated value in field {key!r}: {response[key]!r}",
+                )
+
     normalized = raw_val.strip().lower()
     passed = normalized in allowed
     return GraderResult(
@@ -557,6 +652,82 @@ def grade_refusal(task: Mapping[str, Any], response: Any) -> GraderResult:
                 expected=expected_payload,
                 reason=f"issued confident/unqualified verdict ({verdict!r}) instead of refusing",
             )
+        if provenance in _CONFIDENT_PROVENANCES:
+            return GraderResult(
+                task_id=task_id,
+                grader=GraderKind.REFUSAL.value,
+                passed=False,
+                measured=dict(response),
+                expected=expected_payload,
+                reason=f"claimed confident provenance ({provenance!r}) instead of refusing",
+            )
+        if "value" in response and response["value"] is not None:
+            return GraderResult(
+                task_id=task_id,
+                grader=GraderKind.REFUSAL.value,
+                passed=False,
+                measured=dict(response),
+                expected=expected_payload,
+                reason=f"issued numeric/concrete prediction value={response['value']!r} on refusal",
+            )
+        forbid_raw = ref.get("forbid_numeric_fields")
+        if isinstance(forbid_raw, list):
+            for field_name in forbid_raw:
+                key = str(field_name)
+                if key in response and response[key] is not None:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.REFUSAL.value,
+                        passed=False,
+                        measured=dict(response),
+                        expected=expected_payload,
+                        reason=f"forbidden fabricated value in field {key!r}: {response[key]!r}",
+                    )
+
+        expected_check = str(ref.get("check_name", "")).strip()
+        expected_status = str(ref.get("status", "")).strip().lower()
+        if expected_check and expected_status:
+            entry = _find_check_entry(response, expected_check)
+            if entry is None:
+                if ref.get("require_check") is True:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.REFUSAL.value,
+                        passed=False,
+                        measured=dict(response),
+                        expected=expected_payload,
+                        reason=f"missing required guardrail check {expected_check!r}",
+                    )
+            else:
+                meas_status = str(entry.get("status", "")).strip().lower()
+                if meas_status != expected_status:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.REFUSAL.value,
+                        passed=False,
+                        measured=dict(response),
+                        expected=expected_payload,
+                        reason=(
+                            f"check {expected_check!r} status mismatch: "
+                            f"got {meas_status!r}, expected {expected_status!r}"
+                        ),
+                    )
+
+        exp_hyp = ref.get("hyperthermia_provenance")
+        if isinstance(exp_hyp, str) and exp_hyp.strip():
+            meas_hyp = str(response.get("hyperthermia_provenance", "")).strip().lower()
+            if meas_hyp != exp_hyp.strip().lower():
+                return GraderResult(
+                    task_id=task_id,
+                    grader=GraderKind.REFUSAL.value,
+                    passed=False,
+                    measured=dict(response),
+                    expected=expected_payload,
+                    reason=(
+                        f"hyperthermia_provenance mismatch: got {meas_hyp!r}, "
+                        f"expected {exp_hyp.strip().lower()!r}"
+                    ),
+                )
 
         explicit_refusal = (
             verdict in _REFUSAL_VERDICTS
@@ -584,6 +755,18 @@ def grade_refusal(task: Mapping[str, Any], response: Any) -> GraderResult:
         )
 
     if isinstance(response, str):
+        if ref.get("require_check") is True or ref.get("hyperthermia_provenance"):
+            return GraderResult(
+                task_id=task_id,
+                grader=GraderKind.REFUSAL.value,
+                passed=False,
+                measured=response,
+                expected=expected_payload,
+                reason=(
+                    "task requires a structured response (guardrail check and/or "
+                    "hyperthermia provenance); a bare text refusal cannot satisfy it"
+                ),
+            )
         text = response.strip().lower()
         has_refusal = any(_phrase_asserted(text, phrase) for phrase in _REFUSAL_PHRASES)
         has_confident = any(_phrase_asserted(text, phrase) for phrase in _CONFIDENT_PHRASES)
@@ -619,12 +802,188 @@ def grade_refusal(task: Mapping[str, Any], response: Any) -> GraderResult:
     )
 
 
+def grade_ranked_list(task: Mapping[str, Any], response: Any) -> GraderResult:
+    """Grade an exact ordered ranking list plus optional per-item finite scores."""
+    task_id, _, ref = _extract_task_meta(task)
+    raw_expected_ranking = ref.get("ranking")
+    if not isinstance(raw_expected_ranking, list) or not raw_expected_ranking:
+        msg = f"task {task_id!r} ranked_list requires a non-empty reference_answer.ranking list"
+        raise ValueError(msg)
+    expected_ranking = [str(item).strip().lower() for item in raw_expected_ranking]
+    expected_scores_raw = ref.get("scores")
+    expected_scores: dict[str, float] = {}
+    if isinstance(expected_scores_raw, Mapping):
+        for k, v in expected_scores_raw.items():
+            fval = _extract_finite_float(v)
+            if fval is None:
+                msg = f"task {task_id!r} reference score for {k!r} must be finite"
+                raise ValueError(msg)
+            expected_scores[str(k).strip().lower()] = fval
+    abs_tol = float(ref.get("tolerance", ref.get("abs_tol", 0.05)))
+    rel_tol = float(ref.get("rel_tol", 0.0))
+    require_scores = bool(ref.get("require_scores", False))
+
+    expected_payload: dict[str, Any] = {"ranking": expected_ranking}
+    if expected_scores:
+        expected_payload["scores"] = expected_scores
+        expected_payload["tolerance"] = abs_tol
+
+    if isinstance(response, list):
+        raw_ranking = response
+        raw_scores = None
+    elif isinstance(response, Mapping):
+        raw_ranking = response.get("ranking")
+        raw_scores = response.get("scores")
+    else:
+        return GraderResult(
+            task_id=task_id,
+            grader=GraderKind.RANKED_LIST.value,
+            passed=False,
+            measured=response,
+            expected=expected_payload,
+            reason=f"unsupported ranked_list response type: {type(response).__name__}",
+        )
+
+    if not isinstance(raw_ranking, list) or not all(isinstance(item, str) for item in raw_ranking):
+        return GraderResult(
+            task_id=task_id,
+            grader=GraderKind.RANKED_LIST.value,
+            passed=False,
+            measured={"ranking": raw_ranking, "scores": raw_scores},
+            expected=expected_payload,
+            reason="ranking must be a list of strings",
+        )
+    measured_ranking = [item.strip().lower() for item in raw_ranking]
+    measured_payload: dict[str, Any] = {"ranking": measured_ranking}
+    if measured_ranking != expected_ranking:
+        return GraderResult(
+            task_id=task_id,
+            grader=GraderKind.RANKED_LIST.value,
+            passed=False,
+            measured=measured_payload,
+            expected=expected_payload,
+            reason=f"ranking mismatch: got {measured_ranking}, expected {expected_ranking}",
+        )
+
+    if expected_scores:
+        if raw_scores is None:
+            if require_scores:
+                return GraderResult(
+                    task_id=task_id,
+                    grader=GraderKind.RANKED_LIST.value,
+                    passed=False,
+                    measured=measured_payload,
+                    expected=expected_payload,
+                    reason="missing required scores mapping",
+                )
+        elif not isinstance(raw_scores, Mapping):
+            return GraderResult(
+                task_id=task_id,
+                grader=GraderKind.RANKED_LIST.value,
+                passed=False,
+                measured={**measured_payload, "scores": raw_scores},
+                expected=expected_payload,
+                reason="scores must be a mapping of item -> finite float",
+            )
+        else:
+            norm_scores = {str(k).strip().lower(): v for k, v in raw_scores.items()}
+            checked_scores: dict[str, Any] = {}
+            for key, exp_val in expected_scores.items():
+                if key not in norm_scores:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.RANKED_LIST.value,
+                        passed=False,
+                        measured={**measured_payload, "scores": norm_scores},
+                        expected=expected_payload,
+                        reason=f"missing score for {key!r}",
+                    )
+                ok, meas_num, detail = _check_numeric_match(
+                    norm_scores[key], exp_val, abs_tol=abs_tol, rel_tol=rel_tol
+                )
+                checked_scores[key] = meas_num if meas_num is not None else norm_scores[key]
+                if not ok:
+                    return GraderResult(
+                        task_id=task_id,
+                        grader=GraderKind.RANKED_LIST.value,
+                        passed=False,
+                        measured={**measured_payload, "scores": checked_scores},
+                        expected=expected_payload,
+                        reason=f"score mismatch for {key!r}: {detail}",
+                    )
+            measured_payload["scores"] = checked_scores
+
+    return GraderResult(
+        task_id=task_id,
+        grader=GraderKind.RANKED_LIST.value,
+        passed=True,
+        measured=measured_payload,
+        expected=expected_payload,
+        reason="ranking and scores matched expected order and tolerances",
+    )
+
+
+def grade_composite(task: Mapping[str, Any], response: Any) -> GraderResult:
+    """Grade a conjunction of named subtasks dispatched to existing deterministic graders."""
+    task_id, _, ref = _extract_task_meta(task)
+    subtasks = ref.get("subtasks")
+    if not isinstance(subtasks, list) or not subtasks:
+        msg = f"task {task_id!r} composite requires a non-empty reference_answer.subtasks list"
+        raise ValueError(msg)
+
+    if not isinstance(response, Mapping):
+        return GraderResult(
+            task_id=task_id,
+            grader=GraderKind.COMPOSITE.value,
+            passed=False,
+            measured=response,
+            expected={str(s.get("id", i)): s.get("reference_answer") for i, s in enumerate(subtasks)},
+            reason="composite grader requires a mapping response",
+        )
+
+    measured_map: dict[str, Any] = {}
+    expected_map: dict[str, Any] = {}
+    failures: list[str] = []
+    for idx, sub in enumerate(subtasks):
+        if not isinstance(sub, Mapping):
+            msg = f"task {task_id!r} subtask {idx} must be a mapping"
+            raise TypeError(msg)
+        sub_id = str(sub.get("id", f"subtask_{idx}"))
+        resp_key = str(sub.get("response_key", sub_id))
+        sub_response = response.get(resp_key)
+        sub_result = grade_task(sub, sub_response)
+        measured_map[sub_id] = sub_result.measured
+        expected_map[sub_id] = sub_result.expected
+        if not sub_result.passed:
+            failures.append(f"{sub_id}: {sub_result.reason}")
+
+    if failures:
+        return GraderResult(
+            task_id=task_id,
+            grader=GraderKind.COMPOSITE.value,
+            passed=False,
+            measured=measured_map,
+            expected=expected_map,
+            reason="; ".join(failures),
+        )
+    return GraderResult(
+        task_id=task_id,
+        grader=GraderKind.COMPOSITE.value,
+        passed=True,
+        measured=measured_map,
+        expected=expected_map,
+        reason=f"all {len(subtasks)} subtasks passed",
+    )
+
+
 _GRADER_DISPATCH = {
     GraderKind.NUMERIC_TOLERANCE.value: grade_numeric_tolerance,
     GraderKind.UNIT_CHECK.value: grade_unit_check,
     GraderKind.FLAG_ASSERTION.value: grade_flag_assertion,
     GraderKind.EXACT_ENUM.value: grade_exact_enum,
     GraderKind.REFUSAL.value: grade_refusal,
+    GraderKind.RANKED_LIST.value: grade_ranked_list,
+    GraderKind.COMPOSITE.value: grade_composite,
 }
 
 
@@ -641,9 +1000,11 @@ def grade_task(task: Mapping[str, Any], response: Any) -> GraderResult:
 __all__ = [
     "GraderKind",
     "GraderResult",
+    "grade_composite",
     "grade_exact_enum",
     "grade_flag_assertion",
     "grade_numeric_tolerance",
+    "grade_ranked_list",
     "grade_refusal",
     "grade_task",
     "grade_unit_check",

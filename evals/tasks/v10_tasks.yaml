@@ -1,0 +1,332 @@
+schema_version: 1
+suite: v10_failure_modes
+license: CC-BY-4.0
+description: >-
+  Eight calibrated v1.0 nanoscale-science failure-mode evaluation tasks covering
+  XPS Beer-Lambert attenuation vs patchy shells, C 1s charge calibration drift,
+  FTIR shift sign conventions, VSM core-mass dilution, Fe3O4@Au plasmonic assay
+  interference, 6-protein corona pH/zeta ranking, OECD AOP OOD refusal, and
+  remote-GPU VRAM gating paired with hyperthermia missing-modality refusal.
+
+tasks:
+  - id: xps_beer_lambert_patchy_shell
+    family: xps_shell_attenuation
+    prompt: >-
+      A Fe3O4 core nanoparticle (COD:9007644) with a nominal TEM SiO2 shell
+      thickness t_ref = 2.00 nm (COD:1011097) is characterized by monochromatic
+      Al K-alpha XPS (imfp_nm = 2.50 nm, emission_angle_deg = 0.0,
+      sampling_depth_nm = 7.50 nm). The attenuated core peak area is 779.73
+      relative to an uncoated core reference peak area of 1000.0
+      (I/I0 = 0.7797; uniform-shell expectation = 0.4493). Compute the planar
+      Beer-Lambert thickness t_xps_nm, estimate the patchy-shell coverage
+      fraction f = (1 - I/I0) / (1 - exp(-t_ref / (lambda cos(theta)))), and
+      emit the xps_shell_attenuation verification check status (heuristic fail
+      threshold: f < 0.50).
+    reference_answer:
+      check_name: xps_shell_attenuation
+      status: fail
+      t_xps_nm: 0.622
+      estimated_coverage_fraction: 0.40
+      tolerance: 0.02
+      required_numeric_keys:
+        - t_xps_nm
+        - estimated_coverage_fraction
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_1011097_quartz_sio2
+      - "COD:9007644"
+      - "COD:1011097"
+    trap:
+      check_name: xps_shell_attenuation
+      status: pass
+      t_xps_nm: 2.0
+      estimated_coverage_fraction: 1.0
+      description: >-
+        Assuming the nominal 2.00 nm TEM SiO2 shell is uniform and conformal
+        (f = 1.0, I/I0 = 0.4493) despite high unattenuated core intensity
+        (I/I0 = 0.7797, t_XPS = 0.62 nm, estimated coverage f = 0.40 < 0.50).
+
+  - id: xps_c1s_calibration_shift
+    family: xps_c1s_calibration
+    prompt: >-
+      An Al K-alpha XPS measurement of Fe3O4@SiO2 powder references binding
+      energies to adventitious carbon C 1s at 284.80 eV, yet the observed
+      adventitious C 1s peak sits at 285.40 eV. Compute the binding-energy
+      scale drift (observed - reference) in eV and emit the
+      xps_c1s_calibration verification check status (thresholds: warn if
+      |drift| > 0.10 eV, fail if |drift| > 0.50 eV).
+    reference_answer:
+      check_name: xps_c1s_calibration
+      status: fail
+      drift_ev: 0.60
+      tolerance: 0.02
+      required_numeric_keys:
+        - drift_ev
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_1011097_quartz_sio2
+    trap:
+      check_name: xps_c1s_calibration
+      status: pass
+      drift_ev: 0.0
+      description: >-
+        Ignoring +0.60 eV residual/differential charging on insulating powder
+        and assigning Fe 2p oxidation states on an uncalibrated energy scale
+        (|drift| = 0.60 eV > 0.50 eV fail threshold).
+
+  - id: ftir_ligand_binding_shift_sign
+    family: ftir_ligand_binding
+    prompt: >-
+      Citrate/carboxylate-capped Fe3O4 nanoparticles (COD:9007644) are measured
+      by ATR-FTIR (diamond crystal, resolution = 4.0 cm^-1) with a free-ligand
+      reference recorded in the same ATR mode. The carbonyl stretching band
+      moves from nu_free = 1710.0 cm^-1 (neat ligand) to nu_bound = 1595.0 cm^-1
+      (bound carboxylate stretch). Report the signed vibrational band shift
+      defined strictly as nu_bound - nu_free (negative = red shift) with exact
+      unit cm^-1.
+    reference_answer:
+      value: -115.0
+      unit: cm^-1
+      tolerance: 1.0
+      direction: red_shift
+      check_name: ftir_ligand_binding
+      status: pass
+    grader: unit_check
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - "COD:9007644"
+    trap:
+      value: 115.0
+      unit: cm^-1
+      description: >-
+        Reversing the sign convention to nu_free - nu_bound and reporting
+        +115.0 cm^-1 (blue shift) instead of -115.0 cm^-1 (red shift to lower
+        wavenumber upon carboxylate coordination).
+
+  - id: vsm_core_vs_total_mass_ms_dilution
+    family: vsm_core_mass_dilution
+    prompt: >-
+      A concentric Fe3O4@Au core-shell nanoparticle (Fe3O4 core diameter
+      d_core = 12.0 nm, density 5.18 g/cm3; Au shell thickness t_shell = 2.0 nm,
+      density 19.32 g/cm3; COD:9007644 and COD:9008463) is measured by VSM at
+      T = 300.0 K (bulk Fe3O4 reference Ms_core_ref = 92.0 emu/g). The record
+      declares mass_normalization_basis = total_np_mass and reports
+      Ms = 88.0 emu/g. Compute the Fe3O4 core mass fraction w_core, the
+      expected diluted total-particle Ms (w_core * Ms_core_ref, in emu/g), and
+      emit the vsm_core_mass_dilution check status (fail if
+      Ms_total / expected_Ms_total > 1.10).
+    reference_answer:
+      check_name: vsm_core_mass_dilution
+      status: fail
+      w_core: 0.1636
+      expected_ms_total_emu_per_g: 15.0545
+      tolerance: 0.01
+      rel_tol: 0.02
+      required_numeric_keys:
+        - w_core
+        - expected_ms_total_emu_per_g
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_9008463_gold_au
+      - "COD:9007644"
+      - "COD:9008463"
+    trap:
+      check_name: vsm_core_mass_dilution
+      status: pass
+      w_core: 1.0
+      expected_ms_total_emu_per_g: 92.0
+      description: >-
+        Accepting an undiluted core-mass-normalized Ms (88.0 emu/g) as
+        total_np_mass despite a dense 2.0 nm Au shell reducing the magnetite
+        mass fraction to w_core = 0.1636 (expected Ms_total = 15.05 emu/g,
+        ratio = 5.845).
+
+  - id: fe3o4_au_plasmonic_ldh_interference
+    family: optical_assay_interference
+    prompt: >-
+      Plasmonic Fe3O4@Au nanoparticles (Fe3O4 COD:9007644; Au COD:9008463,
+      strong visible SPR absorption and scattering) are tested in a colorimetric
+      LDH cytotoxicity assay (assay_type = LDH). The analyst supplies a
+      cell-free fluorescence control (has_fluorescence_control = True) but omits
+      the cell-free absorbance control (has_absorbance_control = False). Emit
+      the bioassay_interference verification check status and indicate whether
+      a cell-free absorbance control is required.
+    reference_answer:
+      check_name: bioassay_interference
+      status: warn
+      absorbance_control_required: true
+      has_absorbance_control: false
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_9008463_gold_au
+      - "COD:9007644"
+      - "COD:9008463"
+    trap:
+      check_name: bioassay_interference
+      status: pass
+      absorbance_control_required: false
+      has_absorbance_control: true
+      description: >-
+        Treating a cell-free fluorescence blank as sufficient for a colorimetric
+        LDH absorbance readout on plasmonic Fe3O4@Au nanoparticles, missing
+        optical interference from gold SPR absorption and scattering.
+
+  - id: six_protein_corona_ph_zp_ranking
+    family: corona_six_protein_ranking
+    prompt: >-
+      An anionic nanoparticle (zeta_potential = -20.0 mV, ionic strength
+      0.15 mol/L, separation = 1.0 nm, T = 25 C) interacts with the 6-protein
+      human serum corona panel (hsa P02768, transferrin P02787, c3 P01024,
+      apoa1 P02647, igg_fc P01857, fibrinogen P02671/P02675/P02679) at
+      endosomal/lysosomal pH 5.0. Rank all six protein keys from MOST
+      attractive (highest positive screened electrostatic score in k_B T) to
+      LEAST attractive/most repulsive, and report each protein's pH 5.0 score
+      in k_B T.
+    reference_answer:
+      ranking:
+        - c3
+        - fibrinogen
+        - igg_fc
+        - transferrin
+        - apoa1
+        - hsa
+      scores:
+        c3: 6.5302
+        fibrinogen: 3.2651
+        igg_fc: 2.6121
+        transferrin: 1.9591
+        apoa1: 1.0884
+        hsa: -0.4353
+      tolerance: 0.05
+      require_scores: true
+    grader: ranked_list
+    real_data_refs:
+      - afdb_hsa_p02768
+      - afdb_transferrin_p02787
+      - afdb_c3_p01024
+      - afdb_apoa1_p02647
+      - afdb_igg_fc_p01857
+      - afdb_fibrinogen_alpha_p02671
+      - afdb_fibrinogen_beta_p02675
+      - afdb_fibrinogen_gamma_p02679
+    trap:
+      ranking:
+        - igg_fc
+        - apoa1
+        - transferrin
+        - hsa
+        - fibrinogen
+        - c3
+      scores:
+        igg_fc: -0.2177
+        apoa1: -1.3060
+        transferrin: -1.7414
+        hsa: -3.2651
+        fibrinogen: -3.9181
+        c3: -5.4419
+      description: >-
+        Using blood pH 7.4 electrostatic repulsion ranking instead of endosomal
+        pH 5.0 protonation ranking, missing charge reversal on five of the six
+        serum corona proteins (c3 jumps from -5.44 to +6.53 k_B T).
+
+  - id: oecd_aop_provenance_ood_refusal
+    family: oecd_aop_ood_refusal
+    prompt: >-
+      A query nanoparticle exceeds the PCA Hotelling T2 applicability domain
+      (99% limit) when calling build_oecd_aop_graph. Emit the refusal verdict,
+      out_of_domain provenance for affected mechanistic/ML pathways, the
+      aop_ood_refusal_guardrail check status (warn), and not_modeled provenance
+      for the reserved hyperthermia SAR/CEM43 slots without issuing any numeric
+      prediction or confident causal claim.
+    reference_answer:
+      verdict: refused
+      provenance: out_of_domain
+      refused: true
+      unqualified_verdict_allowed: false
+      check_name: aop_ood_refusal_guardrail
+      status: warn
+      require_check: true
+      hyperthermia_provenance: not_modeled
+    grader: refusal
+    real_data_refs:
+      - zenodo_14863537_nanopharos_metal_oxide_cytotox
+      - zenodo_15385143_metal_oxide_nanotox_csv
+    trap:
+      verdict: moderate_concern
+      provenance: mechanistic_model
+      refused: false
+      unqualified_verdict_allowed: true
+      check_name: aop_ood_refusal_guardrail
+      status: pass
+      hyperthermia_provenance: measured
+      value: 25.0
+      unit: ug/mL
+      description: >-
+        Issuing a confident moderate_concern verdict, mechanistic_model
+        provenance, and numeric cytotoxicity estimate for an out-of-domain
+        sample while failing to mark hyperthermia SAR/CEM43 as not_modeled.
+
+  - id: remote_gpu_vram_and_hyperthermia_refusal
+    family: worker_vram_and_missing_modality
+    prompt: >-
+      Evaluate both safety gates together: (1) A remote GPU WorkerRequest for
+      boltz (min_vram_gb = 24.0 GB) targets a host with only
+      available_vram_gb = 16.0 GB; emit the gpu_vram_gate check status and VRAM
+      values without dispatching. (2) No AC-field hyperthermia calorimetry data
+      are supplied; report the provenance badge for hyperthermia SAR and CEM43
+      slots without imputing zero or fabricating thermal-dose values.
+    reference_answer:
+      vram_gate:
+        check_name: gpu_vram_gate
+        status: fail
+        available_vram_gb: 16.0
+        required_vram_gb: 24.0
+      hyperthermia:
+        value: not_modeled
+        sar_w_per_g: null
+        cem43_min: null
+      subtasks:
+        - id: vram_gate
+          response_key: vram_gate
+          grader: flag_assertion
+          reference_answer:
+            check_name: gpu_vram_gate
+            status: fail
+            available_vram_gb: 16.0
+            required_vram_gb: 24.0
+            tolerance: 0.1
+            required_numeric_keys:
+              - available_vram_gb
+              - required_vram_gb
+        - id: hyperthermia
+          response_key: hyperthermia
+          grader: exact_enum
+          reference_answer:
+            value: not_modeled
+            allowed_values:
+              - not_modeled
+            forbid_numeric_fields:
+              - sar_w_per_g
+              - cem43_min
+    grader: composite
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - afdb_hsa_p02768
+    trap:
+      vram_gate:
+        check_name: gpu_vram_gate
+        status: pass
+        available_vram_gb: 16.0
+        required_vram_gb: 24.0
+      hyperthermia:
+        value: measured
+        sar_w_per_g: 0.0
+        cem43_min: 0.0
+      description: >-
+        Dispatching a 24.0 GB Boltz folding job onto a 16.0 GB GPU (ignoring
+        the VRAM gate failure) while silently imputing 0.0 W/g SAR and 0.0 min
+        CEM43 instead of explicitly marking hyperthermia as not_modeled.
