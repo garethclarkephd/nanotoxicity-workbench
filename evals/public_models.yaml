@@ -14,6 +14,11 @@ public_models:
     provider_family: claude
     release_date: "2026-12-21"
     status: ga
+  # Official: "September 28, 2026" section, "We've launched Claude Sonnet 5.5".
+  - id: claude-sonnet-5-5
+    provider_family: claude
+    release_date: "2026-09-28"
+    status: ga
   # Official: "October 7, 2026" section, "We've launched Claude Haiku 5.5".
   - id: claude-haiku-5-5
     provider_family: claude

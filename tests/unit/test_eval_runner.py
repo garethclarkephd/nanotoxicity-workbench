@@ -201,6 +201,7 @@ def test_public_models_includes_verified_providers():
     expected = {
         "claude-opus-5-6": "claude",
         "claude-sonnet-5-6": "claude",
+        "claude-sonnet-5-5": "claude",
         "claude-haiku-5-5": "claude",
         "claude-fable-5-2": "claude",
         "gemini-4-carbon": "gemini",
