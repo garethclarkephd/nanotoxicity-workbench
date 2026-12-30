@@ -1,0 +1,20 @@
+# Local agent orchestration config & scratch (never commit)
+.local/
+
+# Python / uv
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Downloaded real-data caches & generated reports
+data/cache/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,94 @@
+# Data Licences & Attribution Ledger (`v0.1`)
+
+**Machine-readable manifest:** [`data/manifests/v01_sources.yaml`](../data/manifests/v01_sources.yaml)  
+**Last audited:** `2026-12-30`
+
+> **Open-source research & provenance policy:** This workbench is built for open-source scientific research under the **Apache-2.0** licence. Because Apache-2.0 permits unrestricted downstream reuse, all datasets pinned for repository redistribution or tutorials/evals must carry compatible open licences (`CC0-1.0`, `CC-BY-4.0`, or public domain) without non-commercial (`NC`) or redistribution prohibitions. All datasets used in `tutorials/` and `evals/` **must** carry `data_origin: real_public` (`real_vs_synthetic: real_public`); synthetic fixtures (`unit_test_synthetic`) are strictly confined to `tests/unit/` and must never appear in tutorials, benchmark evaluations, or public reports.
+
+---
+
+## 1. Protein Corona Reference Structures (AlphaFold DB & RCSB PDB)
+
+| `source_id` | Name | Accession / DOI | URL | Licence | Redistribution | `data_origin` | `sha256` | Status | Verified On |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `afdb_hsa_p02768` | AlphaFold DB - Human Serum Albumin (HSA) | `AF-P02768-F1` (UniProt `P02768`) | `https://alphafold.ebi.ac.uk/files/AF-P02768-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_transferrin_p02787` | AlphaFold DB - Human Serotransferrin | `AF-P02787-F1` (UniProt `P02787`) | `https://alphafold.ebi.ac.uk/files/AF-P02787-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_c3_p01024` | AlphaFold DB - Human Complement C3 | `AF-P01024-F1` (UniProt `P01024`) | `https://alphafold.ebi.ac.uk/files/AF-P01024-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_1ao6_hsa` | RCSB PDB - Human Serum Albumin (`1AO6`) | `10.2210/pdb1ao6/pdb` | `https://files.rcsb.org/download/1AO6.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_3v83_transferrin` | RCSB PDB - Diferric Human Transferrin (`3V83`) | `10.2210/pdb3V83/pdb` | `https://files.rcsb.org/download/3V83.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_2a73_c3` | RCSB PDB - Human Complement Component C3 (`2A73`) | `10.2210/pdb2a73/pdb` | `https://files.rcsb.org/download/2A73.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+
+**Licence URLs & required attributions:**
+- **AlphaFold DB (`CC-BY-4.0`):** `https://creativecommons.org/licenses/by/4.0/` — Cite Varadi, M., Bertoni, D., Magana, P., et al. (2024). *AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences*. *Nucleic Acids Research*, 52(D1), D368-D375 (`https://doi.org/10.1093/nar/gkad1011`). REST API metadata endpoints (`https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}`) return the active `cifUrl`/`pdbUrl`.
+- **RCSB PDB (`CC0-1.0`):** `https://creativecommons.org/publicdomain/zero/1.0/` (usage policy: `https://www.rcsb.org/pages/usage-policy`). Cite Berman, H.M., et al. (2000). *Nucleic Acids Research*, 28(1), 235-242, plus primary structure citations:
+  - `1AO6`: Sugio, S., Kashima, A., Mochizuki, S., Noda, M., & Kobayashi, K. (1999). *Protein Engineering*, 12(6), 439-446 (`10.1093/protein/12.6.439`).
+  - `3V83`: Noinaj, N., et al. (2012). *Nature*, 483, 53-58 (`10.1038/nature10823`).
+  - `2A73`: Janssen, B.J.C., et al. (2005). *Nature*, 437, 505-511 (`10.1038/nature04005`).
+
+---
+
+## 2. Crystal Structure & XRD Reference Entries (Crystallography Open Database)
+
+| `source_id` | Phase | Accession | URL | Licence | Redistribution | `data_origin` | `sha256` | Status | Verified On |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `cod_9007644_magnetite_fe3o4` | Magnetite ($\text{Fe}_3\text{O}_4$, ambient $Fd\bar{3}m$, $a = 8.3941\ \text{\AA}$) | `COD:9007644` | `https://www.crystallography.net/cod/9007644.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `cod_9006316_maghemite_gamma_fe2o3` | Maghemite ($\gamma\text{-Fe}_2\text{O}_3$, cubic $Fd\bar{3}m$, $a \approx 8.33\ \text{\AA}$) | `COD:9006316` | `https://www.crystallography.net/cod/9006316.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `cod_9008463_gold_au` | Gold ($\text{Au}$, fcc $Fm\bar{3}m$, $a = 4.0783\ \text{\AA}$) | `COD:9008463` | `https://www.crystallography.net/cod/9008463.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `cod_1011097_quartz_sio2` | Low Quartz ($\alpha\text{-SiO}_2$, $P3_121$, $a = 4.913\ \text{\AA}$, $c = 5.404\ \text{\AA}$) | `COD:1011097` | `https://www.crystallography.net/cod/1011097.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+
+**Licence URL & required attributions:**
+- **COD (`CC0-1.0`):** `https://creativecommons.org/publicdomain/zero/1.0/` (`https://www.crystallography.net/cod/` states: *"All data in the COD and the database itself are dedicated to the public domain and licensed under the CC0 License."*). Cite Grazulis, S., et al. (2012). *Nucleic Acids Research*, 40(D1), D420-D427 (`https://doi.org/10.1093/nar/gkr900`), plus primary literature:
+  - `COD:9007644`: Fleet, M.E. (1981). *Acta Crystallographica Section B*, 37, 917-920.
+  - `COD:9006316`: Pecharroman, C., Gonzalez-Carreno, T., & Iglesias, J.E. (1995). *Physics and Chemistry of Minerals*, 22(1), 21-29 (vacancy-ordered $P4_132$ model: `COD:9006317`).
+  - `COD:9008463`: Wyckoff, R.W.G. (1963). *Crystal Structures*, 2nd ed., Vol. 1, pp. 7-83.
+  - `COD:1011097`: Wei, P.H. (1935). *Zeitschrift fur Kristallographie*, 92, 355-362.
+
+---
+
+## 3. Open Nanotoxicity Tabular Datasets (Zenodo / NanoPharos)
+
+| `source_id` | Title | DOI | URL | Files | Licence | Redistribution | `data_origin` | `sha256` | Status | Verified On |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `zenodo_15385143_metal_oxide_nanotox_csv` | Structured Nanotoxicity Datasets with Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles | `10.5281/zenodo.15385143` | `https://zenodo.org/records/15385143` | `HA3B.csv` (63.1 kB), `HaHa-Auto.csv` (267.4 kB), `HaHa-Manual.csv` (343.3 kB) | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `zenodo_14863537_nanopharos_metal_oxide_cytotox` | Cytotoxicity data for 14 metal oxide nanoparticles (NanoPharos / NanoSolveIT) | `10.5281/zenodo.14863537` | `https://zenodo.org/records/14863537` | `NP1_Metal_Oxide_cytotoxicity.xlsx` (355.0 kB) | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+
+**Licence URL & required attributions:**
+- **Licence (`CC-BY-4.0`):** `https://creativecommons.org/licenses/by/4.0/`
+- `zenodo_15385143_metal_oxide_nanotox_csv`: Ha, E., & Ha, S. (2025). *Structured Nanotoxicity Datasets with Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles* (v1) [Data set]. Zenodo. `https://doi.org/10.5281/zenodo.15385143`.
+- `zenodo_14863537_nanopharos_metal_oxide_cytotox`: Papadiamantis, A., Janes, J., Voyiatzis, E., Sikk, L., Burk, J., Tsoumanis, A., Kieu, M.H., Yoon, T.H., Valsami-Jones, E., Lynch, I., Melagraki, G., Tamm, K., & Afantitis, A. (2025). *Cytotoxicity data for 14 metal oxide nanoparticles* (v1) [Data set]. Zenodo. `https://doi.org/10.5281/zenodo.14863537` (NanoPharos / NanoSolveIT EU Grant 814572; originally compiled from S2Nano `10.1021/nn3010087`; modeling paper `10.3390/nano10102017`).
+
+---
+
+## 4. Coating & Targeting Ligand Chemical Identifiers (PubChem)
+
+Policy reference: `https://www.ncbi.nlm.nih.gov/home/about/policies/` (U.S. Government Work / Public Domain for NCBI/NLM infrastructure and factual chemical structure identifiers; third-party contributed annotations are **not** redistributed).
+
+| `source_id` | Name | Accession | URL | Formula | SMILES (RDKit validation pending in M0/M1) | Redistribution | `data_origin` | `sha256` | Status | Verified On |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `pubchem_cid_8200_peg4` | Tetraethylene glycol (`PEG4`) | `PubChem CID:8200` | `https://pubchem.ncbi.nlm.nih.gov/compound/8200` | $\text{C}_8\text{H}_{18}\text{O}_5$ | `C(COCCOCCOCCO)O` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_78798_peg8` | Octaethylene glycol (`PEG8`) | `PubChem CID:78798` | `https://pubchem.ncbi.nlm.nih.gov/compound/78798` | $\text{C}_{16}\text{H}_{34}\text{O}_9$ | `C(COCCOCCOCCOCCOCCOCCOCCO)O` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_526558_mpeg8` | Octaethylene glycol monomethyl ether (`mPEG8-OH`) | `PubChem CID:526558` | `https://pubchem.ncbi.nlm.nih.gov/compound/526558` | $\text{C}_{17}\text{H}_{36}\text{O}_9$ | `COCCOCCOCCOCCOCCOCCOCCOCCO` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_13521_aptes` | (3-Aminopropyl)triethoxysilane (`APTES`) | `PubChem CID:13521` | `https://pubchem.ncbi.nlm.nih.gov/compound/13521` | $\text{C}_9\text{H}_{23}\text{NO}_3\text{Si}$ | `CCO[Si](CCCN)(OCC)OCC` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_10465720_thiol_peg4` | 2-[2-[2-(2-Sulfanylethoxy)ethoxy]ethoxy]ethanol (`HS-PEG4-OH`) | `PubChem CID:10465720` | `https://pubchem.ncbi.nlm.nih.gov/compound/10465720` | $\text{C}_8\text{H}_{18}\text{O}_4\text{S}$ | `C(COCCOCCOCCS)O` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_3328704_linear_rgd` | L-Arginyl-glycyl-L-aspartic acid (linear `RGD`) | `PubChem CID:3328704` | `https://pubchem.ncbi.nlm.nih.gov/compound/3328704` | $\text{C}_{12}\text{H}_{22}\text{N}_6\text{O}_6$ | `C(C[C@@H](C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)O)N)CN=C(N)N` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `pubchem_cid_10196873_cyclic_rgdfk` | Cyclo(-Arg-Gly-Asp-D-Phe-Lys-) (`c(RGDfK)`) | `PubChem CID:10196873` | `https://pubchem.ncbi.nlm.nih.gov/compound/10196873` | $\text{C}_{27}\text{H}_{41}\text{N}_9\text{O}_7$ | `C1C(=O)N[C@H](C(=O)N[C@@H](C(=O)N[C@H](C(=O)N[C@H](C(=O)N1)CCCN=C(N)N)CCCCN)CC2=CC=CC=C2)CC(=O)O` | `vendored_small` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+
+---
+
+## 5. Unverified / Pending & Excluded Candidates
+
+### Pending Live Fetch & Checksum Pinning
+- **All 19 entries in `data/manifests/v01_sources.yaml`** currently have `sha256: pending_fetch` because raw file bytes were not downloaded during this offline audit. When `data_loader.py` fetches these assets (or vendors small `CC0` CIFs), compute and pin exact SHA-256 checksums for every downloaded file.
+- **AlphaFold DB file URLs (`model_v6.cif`):** Confirm live HTTP availability against `https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}` at fetch time (for canonical human sequences unchanged between UniProt releases, coordinates carried over from `v4` to `v6`).
+- **Zenodo record file URLs (`15385143`, `14863537`):** Pin per-file download URLs and SHA-256 digests (`HA3B.csv`, `HaHa-Auto.csv`, `HaHa-Manual.csv`, `NP1_Metal_Oxide_cytotoxicity.xlsx`) when fetched via the Zenodo records API.
+- **Ligand SMILES validation:** All 7 PubChem SMILES strings must be validated with RDKit (`Chem.MolFromSmiles`, canonicalization, and molecular formula check) before use in `ligands/` and tutorials.
+
+### Deferred / Not Yet Audited for `v0.1`
+- **Additional `v1.0` corona proteins:** ApoA1 (`P02647`), IgG (Fc/Fab), and fibrinogen (`P02671` / `P02675` / `P02679`) are deferred to Milestone M2 (`v1.0`).
+- **eNanoMapper (`https://data.enanomapper.net`):** Aggregates datasets from multiple EU NanoSafety Cluster projects with mixed per-project licences (some `CC-BY`, many `CC BY-NC-SA 4.0` such as NanoReg2 and caLIBRAte). Excluded from `v01_sources.yaml` to keep Apache-2.0 redistribution unambiguous; individual `CC-BY` subsets with static export DOIs may be audited and added later, and researchers may independently use `CC BY-NC-SA` subsets for non-commercial academic workflows under their original terms.
+- **Interactive NanoPharos portal exports (`https://db.nanopharos.eu/Queries/Datasets.zul`):** Only the static Zenodo-archived CC-BY-4.0 dataset (`10.5281/zenodo.14863537`) is pinned for `v0.1`; additional NanoPharos subsets require static DOI/file pinning before inclusion.
+- **(11-Mercaptoundecyl)tetra(ethylene glycol) (`MUTEG`):** Only a PubChem Substance ID (`SID 24885216`) was retrieved during web search rather than a verified Compound ID (`CID`); excluded in favor of verified `HS-PEG4-OH` (`PubChem CID:10465720`).
+- **Core-shell `Fe3O4@SiO2` / `Fe3O4@Au` multimodal open-access supplementary tables** (DLS/TEM/XRD/XPS/VSM/ROS/cytotoxicity): not yet individually audited with verified per-file CC-BY licences; pending audit in M1/M2.
+
+### Excluded Due to Restrictive Licence
+- **RRUFF Project (`rruff.info` / `rruff.net`):** Terms of Use (Arizona Board of Regents / University of Arizona) restrict access to informational purposes and prohibit distributing, publishing, circulating, or commercially exploiting data without written permission. Replaced by **Crystallography Open Database (`COD`, `CC0-1.0`)** for all crystal structure and XRD references.

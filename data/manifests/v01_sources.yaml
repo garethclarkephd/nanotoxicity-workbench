@@ -1,0 +1,446 @@
+schema_version: 1
+sources:
+  # ===========================================================================
+  # 1. Protein Corona Reference Structures (AlphaFold DB CC-BY-4.0 & RCSB PDB CC0)
+  # ===========================================================================
+  - source_id: afdb_hsa_p02768
+    name: "AlphaFold DB predicted structure - Human Serum Albumin (HSA, UniProt P02768)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02768-F1-model_v6.cif"
+    doi_or_accession: "AF-P02768-F1 (UniProt: P02768)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02768-F1
+      (UniProt P02768), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P02768-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P02768 returns active
+      cifUrl/pdbUrl (v6 coordinates carried over unchanged from v4 for canonical
+      human sequence). Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: afdb_transferrin_p02787
+    name: "AlphaFold DB predicted structure - Human Serotransferrin (UniProt P02787)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02787-F1-model_v6.cif"
+    doi_or_accession: "AF-P02787-F1 (UniProt: P02787)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02787-F1
+      (UniProt P02787), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/P02787 (698 aa, mean pLDDT
+      ~93.1). REST API endpoint https://alphafold.ebi.ac.uk/api/prediction/P02787
+      returns active cifUrl/pdbUrl. Confirm active version URL and compute
+      SHA-256 on fetch.
+
+  - source_id: afdb_c3_p01024
+    name: "AlphaFold DB predicted structure - Human Complement C3 (UniProt P01024)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P01024-F1-model_v6.cif"
+    doi_or_accession: "AF-P01024-F1 (UniProt: P01024)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P01024-F1
+      (UniProt P01024), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P01024-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P01024 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: rcsb_pdb_1ao6_hsa
+    name: "RCSB PDB crystal structure - Human Serum Albumin (1AO6)"
+    url: "https://files.rcsb.org/download/1AO6.cif"
+    doi_or_accession: "10.2210/pdb1ao6/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Sugio, S., Kashima, A., Mochizuki, S., Noda, M., & Kobayashi, K. (1999).
+      Crystal structure of human serum albumin at 2.5 A resolution. Protein
+      Engineering, 12(6), 439-446. https://doi.org/10.1093/protein/12.6.439;
+      PDB ID: 1AO6 (https://doi.org/10.2210/pdb1ao6/pdb); Berman, H.M., et al.
+      (2000). The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Experimental crystal structure for UniProt P02768 (HSA). RCSB PDB usage
+      policy: https://www.rcsb.org/pages/usage-policy (core archive coordinate
+      files dedicated under CC0 1.0).
+
+  - source_id: rcsb_pdb_3v83_transferrin
+    name: "RCSB PDB crystal structure - Diferric Human Transferrin (3V83)"
+    url: "https://files.rcsb.org/download/3V83.cif"
+    doi_or_accession: "10.2210/pdb3V83/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Noinaj, N., Easley, N.C., Oke, M., et al. (2012). Structural basis for
+      iron piracy by pathogenic Neisseria. Nature, 483, 53-58.
+      https://doi.org/10.1038/nature10823; PDB ID: 3V83
+      (https://doi.org/10.2210/pdb3V83/pdb); Berman, H.M., et al. (2000).
+      The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      2.1 A diferric crystal structure for UniProt P02787 (human
+      serotransferrin). RCSB PDB usage policy:
+      https://www.rcsb.org/pages/usage-policy.
+
+  - source_id: rcsb_pdb_2a73_c3
+    name: "RCSB PDB crystal structure - Human Complement Component C3 (2A73)"
+    url: "https://files.rcsb.org/download/2A73.cif"
+    doi_or_accession: "10.2210/pdb2a73/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Janssen, B.J.C., Huizinga, E.G., Raaijmakers, H.C.A., et al. (2005).
+      Structures of complement component C3 provide insights into the function
+      and evolution of immunity. Nature, 437, 505-511.
+      https://doi.org/10.1038/nature04005; PDB ID: 2A73
+      (https://doi.org/10.2210/pdb2a73/pdb); Berman, H.M., et al. (2000).
+      The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Experimental crystal structure of native human complement component C3
+      (UniProt P01024). RCSB PDB usage policy:
+      https://www.rcsb.org/pages/usage-policy.
+
+  # ===========================================================================
+  # 2. Crystal Structure & XRD Reference Entries (Crystallography Open Database)
+  # ===========================================================================
+  - source_id: cod_9007644_magnetite_fe3o4
+    name: "COD crystal structure - Magnetite (Fe3O4, ambient pressure)"
+    url: "https://www.crystallography.net/cod/9007644.cif"
+    doi_or_accession: "COD:9007644"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Fleet, M.E. (1981). The structure of magnetite. Acta Crystallographica
+      Section B, 37, 917-920; Crystallography Open Database (COD) entry
+      9007644; Grazulis, S., et al. (2012). Crystallography Open Database
+      (COD): an open-access collection of crystal structures and platform for
+      world-wide collaboration. Nucleic Acids Research, 40(D1), D420-D427.
+      https://doi.org/10.1093/nar/gkr900.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Cubic Fd-3m (No. 227), a = b = c = 8.3941 A, V = 591.46 A^3, ambient
+      pressure (100 kPa). COD policy (https://www.crystallography.net/cod/):
+      all data in the COD and the database itself are dedicated to the public
+      domain under CC0. Reference for Co Ka (1.78897 A) vs Cu Ka (1.5406 A)
+      Bragg d-spacing validation.
+
+  - source_id: cod_9006316_maghemite_gamma_fe2o3
+    name: "COD crystal structure - Maghemite (gamma-Fe2O3, cubic spinel)"
+    url: "https://www.crystallography.net/cod/9006316.cif"
+    doi_or_accession: "COD:9006316"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Pecharroman, C., Gonzalez-Carreno, T., & Iglesias, J.E. (1995). The
+      infrared dielectric properties of maghemite, gamma-Fe2O3, from
+      reflectance measurement on pressed powders. Physics and Chemistry of
+      Minerals, 22(1), 21-29; Crystallography Open Database (COD) entry
+      9006316; Grazulis, S., et al. (2012). Nucleic Acids Research, 40(D1),
+      D420-D427. https://doi.org/10.1093/nar/gkr900.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Cubic Fd-3m (No. 227), a ~ 8.33 A (idealized spinel model). Vacancy-ordered
+      primitive cubic superstructure (P4_132, No. 213) from the same study is
+      COD:9006317.
+
+  - source_id: cod_9008463_gold_au
+    name: "COD crystal structure - Gold (Au, fcc)"
+    url: "https://www.crystallography.net/cod/9008463.cif"
+    doi_or_accession: "COD:9008463"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Wyckoff, R.W.G. (1963). Crystal Structures, 2nd ed., Vol. 1, pp. 7-83,
+      Interscience Publishers, New York; Crystallography Open Database (COD)
+      entry 9008463; Grazulis, S., et al. (2012). Nucleic Acids Research,
+      40(D1), D420-D427. https://doi.org/10.1093/nar/gkr900.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Cubic closest-packed Fm-3m (No. 225), a = b = c = 4.0783 A.
+
+  - source_id: cod_1011097_quartz_sio2
+    name: "COD crystal structure - Low Quartz (alpha-SiO2)"
+    url: "https://www.crystallography.net/cod/1011097.cif"
+    doi_or_accession: "COD:1011097"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Wei, P.H. (1935). Die Bindung im Quarz. Zeitschrift fur Kristallographie,
+      Kristallgeometrie, Kristallphysik, Kristallchemie, 92, 355-362;
+      Crystallography Open Database (COD) entry 1011097; Grazulis, S., et al.
+      (2012). Nucleic Acids Research, 40(D1), D420-D427.
+      https://doi.org/10.1093/nar/gkr900.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Trigonal P3_121 (No. 152), a = b = 4.913 A, c = 5.404 A. Crystalline SiO2
+      reference; note that Stober/mesoporous SiO2 shells in Fe3O4@SiO2 NPs are
+      typically amorphous.
+
+  # ===========================================================================
+  # 3. Open Nanotoxicity Tabular Datasets (Zenodo / NanoPharos, CC-BY-4.0)
+  # ===========================================================================
+  - source_id: zenodo_15385143_metal_oxide_nanotox_csv
+    name: "Structured Nanotoxicity Datasets with Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles"
+    url: "https://zenodo.org/records/15385143"
+    doi_or_accession: "10.5281/zenodo.15385143"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Ha, E., & Ha, S. (2025). Structured Nanotoxicity Datasets with
+      Physicochemical and Toxicological Attributes of Metal Oxide Nanoparticles
+      (v1) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.15385143.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Published 2025-05-12. Includes structured CSV files HA3B.csv (63.1 kB),
+      HaHa-Auto.csv (267.4 kB), and HaHa-Manual.csv (343.3 kB) with
+      physicochemical descriptors, assay conditions, and cell viability /
+      toxicity endpoints for metal oxide nanoparticles. Pin per-file SHA-256
+      upon live fetch.
+
+  - source_id: zenodo_14863537_nanopharos_metal_oxide_cytotox
+    name: "NanoPharos / NanoSolveIT Cytotoxicity Data for 14 Metal Oxide Nanoparticles"
+    url: "https://zenodo.org/records/14863537"
+    doi_or_accession: "10.5281/zenodo.14863537"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Papadiamantis, A., Janes, J., Voyiatzis, E., Sikk, L., Burk, J.,
+      Tsoumanis, A., Kieu, M.H., Yoon, T.H., Valsami-Jones, E., Lynch, I.,
+      Melagraki, G., Tamm, K., & Afantitis, A. (2025). Cytotoxicity data for
+      14 metal oxide nanoparticles (v1) [Data set]. Zenodo.
+      https://doi.org/10.5281/zenodo.14863537.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Published 2025-02-13. Curated via NanoPharos / NanoSolveIT (EU Grant
+      814572; originally sourced from S2Nano, DOI 10.1021/nn3010087; related
+      modeling publication DOI 10.3390/nano10102017). Contains
+      NP1_Metal_Oxide_cytotoxicity.xlsx (355.0 kB) with 15 physicochemical /
+      assay descriptors and 62 atomistic descriptors for 14 Me_xO_y NPs.
+
+  # ===========================================================================
+  # 4. Coating & Targeting Ligand Chemical Identifiers (PubChem)
+  # ===========================================================================
+  - source_id: pubchem_cid_8200_peg4
+    name: "Tetraethylene glycol (PEG4)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/8200"
+    doi_or_accession: "PubChem CID:8200"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 8200, Tetraethylene glycol.
+      https://pubchem.ncbi.nlm.nih.gov/compound/8200.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "C(COCCOCCOCCO)O"
+    notes: >-
+      Formula: C8H18O5. SMILES: C(COCCOCCOCCO)O. Short oligo-PEG spacer model
+      (4 ethylene oxide units) for RDKit conformer and Flory scaling checks.
+
+  - source_id: pubchem_cid_78798_peg8
+    name: "Octaethylene glycol (PEG8)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/78798"
+    doi_or_accession: "PubChem CID:78798"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 78798, Octaethylene glycol.
+      https://pubchem.ncbi.nlm.nih.gov/compound/78798.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "C(COCCOCCOCCOCCOCCOCCOCCO)O"
+    notes: >-
+      Formula: C16H34O9. SMILES: C(COCCOCCOCCOCCOCCOCCOCCO)O. Mid-length
+      oligo-PEG spacer (8 ethylene oxide units).
+
+  - source_id: pubchem_cid_526558_mpeg8
+    name: "Octaethylene glycol monomethyl ether (mPEG8-OH)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/526558"
+    doi_or_accession: "PubChem CID:526558"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 526558, 3,6,9,12,15,18,21,24-octaoxapentacosan-1-ol
+      (mPEG8-OH). https://pubchem.ncbi.nlm.nih.gov/compound/526558.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "COCCOCCOCCOCCOCCOCCOCCOCCO"
+    notes: >-
+      Formula: C17H36O9; CAS 25990-96-9. SMILES: COCCOCCOCCOCCOCCOCCOCCOCCO.
+      Methoxy-capped oligo-PEG brush chain (8 ethylene oxide units).
+
+  - source_id: pubchem_cid_13521_aptes
+    name: "(3-Aminopropyl)triethoxysilane (APTES)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/13521"
+    doi_or_accession: "PubChem CID:13521"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 13521, (3-Aminopropyl)triethoxysilane.
+      https://pubchem.ncbi.nlm.nih.gov/compound/13521.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "CCO[Si](CCCN)(OCC)OCC"
+    notes: >-
+      Formula: C9H23NO3Si. SMILES: CCO[Si](CCCN)(OCC)OCC. Silane anchor for
+      Fe3O4@SiO2 surface amination.
+
+  - source_id: pubchem_cid_10465720_thiol_peg4
+    name: "2-[2-[2-(2-Sulfanylethoxy)ethoxy]ethoxy]ethanol (HS-PEG4-OH, Thiol-PEG4-alcohol)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/10465720"
+    doi_or_accession: "PubChem CID:10465720"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 10465720, 2-[2-[2-(2-sulfanylethoxy)ethoxy]ethoxy]ethanol.
+      https://pubchem.ncbi.nlm.nih.gov/compound/10465720.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "C(COCCOCCOCCS)O"
+    notes: >-
+      Formula: C8H18O4S. SMILES: C(COCCOCCOCCS)O. Thiol-anchored oligo-PEG
+      spacer for Au-shell functionalization (Fe3O4@Au@thiol-PEG).
+
+  - source_id: pubchem_cid_3328704_linear_rgd
+    name: "L-Arginyl-glycyl-L-aspartic acid (linear RGD tripeptide)"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/3328704"
+    doi_or_accession: "PubChem CID:3328704"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 3328704, Arginylglycylaspartic acid (Arg-Gly-Asp).
+      https://pubchem.ncbi.nlm.nih.gov/compound/3328704.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "C(C[C@@H](C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)O)N)CN=C(N)N"
+    notes: >-
+      Formula: C12H22N6O6. Isomeric SMILES:
+      C(C[C@@H](C(=O)NCC(=O)N[C@@H](CC(=O)O)C(=O)O)N)CN=C(N)N (equivalent
+      guanidine tautomer:
+      N[C@@H](CCCNC(N)=N)C(=O)NCC(=O)N[C@@H](CC(O)=O)C(O)=O).
+
+  - source_id: pubchem_cid_10196873_cyclic_rgdfk
+    name: "Cyclo(-Arg-Gly-Asp-D-Phe-Lys-) (c(RGDfK))"
+    url: "https://pubchem.ncbi.nlm.nih.gov/compound/10196873"
+    doi_or_accession: "PubChem CID:10196873"
+    licence: "U.S. Government Work / Public Domain (NCBI Website and Data Usage Policies; factual chemical structure identifiers only; third-party contributed annotations not redistributed)"
+    licence_url: "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+    redistribution: vendored_small
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      National Center for Biotechnology Information (NCBI). PubChem Compound
+      Summary for CID 10196873, Cyclo(-RGDfK).
+      https://pubchem.ncbi.nlm.nih.gov/compound/10196873.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    smiles: "C1C(=O)N[C@H](C(=O)N[C@@H](C(=O)N[C@H](C(=O)N[C@H](C(=O)N1)CCCN=C(N)N)CCCCN)CC2=CC=CC=C2)CC(=O)O"
+    notes: >-
+      Formula: C27H41N9O7; CAS 161552-03-0. Isomeric SMILES:
+      C1C(=O)N[C@H](C(=O)N[C@@H](C(=O)N[C@H](C(=O)N[C@H](C(=O)N1)CCCN=C(N)N)CCCCN)CC2=CC=CC=C2)CC(=O)O.
+      Cyclic integrin alpha_v beta_3 targeting pentapeptide with Lys
+      epsilon-NH2 conjugation handle.

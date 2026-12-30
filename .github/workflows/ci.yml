@@ -1,0 +1,104 @@
+# CI: lint, test and hygiene checks on Windows and Linux.
+# Hygiene scan skips .github/ for path needles only, because this file names
+# the needles it searches for. Trailer needle is split so it never self-matches.
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Install Python 3.12
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        run: uv sync --dev
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Test
+        run: |
+          # pytest exit code 5 ("no tests collected") is tolerated only while
+          # no tests/ directory exists yet. Any other failure stays a failure.
+          rc=0
+          uv run pytest -q || rc=$?
+          if [ "$rc" -eq 5 ] && [ ! -d tests ]; then
+            echo "pytest: no tests collected and no tests/ directory yet; tolerated"
+            exit 0
+          fi
+          exit "$rc"
+
+      - name: Hygiene scan
+        run: |
+          uv run python - <<'PY'
+          import pathlib
+          import subprocess
+          import sys
+
+          # Tracked files only: untracked and gitignored paths are not scanned.
+          listing = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True)
+          tracked = [p for p in listing.stdout.decode("utf-8").split("\0") if p]
+
+          # Trailer needle is split so this script never contains it verbatim.
+          TRAILER_NEEDLE = "Co-Authored-" "By"
+          PATH_NEEDLES = ["C:/Users/", "C:\\Users\\", "/home/", "/Users/"]
+
+          failures = []
+          for rel in tracked:
+              norm = rel.replace("\\", "/")
+              if norm.startswith(".local/"):
+                  failures.append(f"{rel}: tracked under .local/")
+              path = pathlib.Path(rel)
+              if not path.is_file():
+                  continue
+              data = path.read_bytes()
+              if b"\0" in data:
+                  continue
+              text = data.decode("utf-8", errors="replace")
+              # Only real trailer lines count; prose that mentions the phrase does not.
+              if any(line.lstrip().lower().startswith(TRAILER_NEEDLE.lower() + ":")
+                     for line in text.splitlines()):
+                  failures.append(f"{rel}: contains a co-author trailer")
+              # .github/ is excluded from the path scan only (see header comment).
+              # URLs are skipped: a '/home/' segment inside 'https://...' is not a local path.
+              if not norm.startswith(".github/"):
+                  for line in text.splitlines():
+                      if "://" in line:
+                          continue
+                      if any(needle in line for needle in PATH_NEEDLES):
+                          failures.append(f"{rel}: contains local path")
+                          break
+
+          if failures:
+              print("hygiene scan FAILED:")
+              for line in failures:
+                  print(f"  {line}")
+              sys.exit(1)
+          print(f"hygiene scan ok: {len(tracked)} tracked files")
+          PY
