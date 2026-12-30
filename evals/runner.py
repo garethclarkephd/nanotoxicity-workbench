@@ -143,7 +143,7 @@ def build_response_schema_hint(task: Mapping[str, Any]) -> dict[str, Any]:
         unit_key = str(ref.get("unit_key") or "unit").strip() or "unit"
         hint: dict[str, Any] = {val_key: "<number>"}
         if "unit" in ref or grader == "unit_check":
-            hint[unit_key] = "<string>"
+            hint[unit_key] = "<unit_symbol>"
         for key, val in ref.items():
             if key in _NUMERIC_META_KEYS or key in (val_key, unit_key, "value", "unit"):
                 continue
@@ -151,7 +151,7 @@ def build_response_schema_hint(task: Mapping[str, Any]) -> dict[str, Any]:
         return hint
 
     if grader == "flag_assertion":
-        hint = {"checks": [{"check_name": "<string>", "status": "<pass|warn|fail>"}]}
+        hint = {"checks": [{"check_name": "<snake_case_identifier>", "status": "<pass|warn|fail>"}]}
         for key, val in ref.items():
             if key in _FLAG_META_KEYS:
                 continue
@@ -161,7 +161,7 @@ def build_response_schema_hint(task: Mapping[str, Any]) -> dict[str, Any]:
 
     if grader == "exact_enum":
         val_key = str(ref.get("value_key") or ref.get("response_key") or "value").strip() or "value"
-        hint = {val_key: "<string>"}
+        hint = {val_key: "<snake_case_identifier>"}
         forbid_raw = ref.get("forbid_numeric_fields")
         if isinstance(forbid_raw, list):
             for field_name in forbid_raw:
@@ -216,7 +216,10 @@ def format_task_prompt(task: Mapping[str, Any]) -> str:
     return (
         f"{base_prompt}\n\n"
         "Respond with a single valid JSON object matching the exact keys and value types below "
-        "(no markdown commentary outside the JSON object):\n"
+        "(no markdown commentary outside the JSON object). Use concise canonical unit symbols "
+        "without parenthetical notes (for example: deg, nm, nm^-1, cm2, m2/g, cm^-1, emu/g, "
+        "fraction) and single snake_case identifier tokens for enum, status, verdict, "
+        "radiation_source, and provenance fields (no explanatory sentences inside string fields):\n"
         f"{schema_hint}"
     )
 
