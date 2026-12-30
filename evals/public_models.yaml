@@ -1,0 +1,21 @@
+# Allowlist of publicly released, generally available model IDs for eval reports.
+# NOTE: this list must be verified against the provider's current GA catalogue
+# before any public report is published. release_date values are provisional
+# placeholders and must be corrected during that verification.
+public_models:
+  - id: claude-opus-5-6
+    provider_family: claude
+    release_date: "2026-01-01"
+    status: ga
+  - id: claude-sonnet-5-6
+    provider_family: claude
+    release_date: "2026-01-01"
+    status: ga
+  - id: claude-haiku-5-5
+    provider_family: claude
+    release_date: "2026-01-01"
+    status: ga
+  - id: claude-fable-5-2
+    provider_family: claude
+    release_date: "2026-01-01"
+    status: ga

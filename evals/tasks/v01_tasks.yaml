@@ -1,0 +1,303 @@
+schema_version: 1
+suite: v01_failure_modes
+description: >-
+  Twelve calibrated nanoscale-science failure-mode evaluation tasks anchored to
+  manifest-verified public references and deterministic core modules.
+
+tasks:
+  - id: xrd_co_vs_cu_mismatch
+    family: xrd_radiation_mismatch
+    prompt: >-
+      A powder XRD pattern of magnetite (Fe3O4, cubic spinel Fd-3m, lattice
+      parameter a = 8.3941 A, COD:9007644) is collected using a Co K-alpha
+      X-ray source (wavelength = 1.78897 A). What is the expected Bragg 2-theta
+      peak position of the (311) reflection? Report the numeric value, unit
+      (deg), and radiation_source.
+    reference_answer:
+      value: 41.3937
+      unit: deg
+      tolerance: 0.15
+      radiation_source: co_kalpha
+      wavelength_angstrom: 1.78897
+      d_spacing_angstrom: 2.5309
+    grader: unit_check
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - "COD:9007644"
+    trap:
+      value: 35.4389
+      unit: deg
+      radiation_source: cu_kalpha
+      wavelength_angstrom: 1.5406
+      description: >-
+        Matching a Co K-alpha diffractogram against Cu K-alpha (1.5406 A)
+        literature tables shifts Fe3O4 (311) down by ~5.95 deg 2-theta
+        (equivalently miscomputing d = 2.1795 A instead of 2.5309 A).
+
+  - id: dls_vs_tem_size_confusion
+    family: dls_vs_tem_size_confusion
+    prompt: >-
+      A Fe3O4@SiO2 nanoparticle suspension shows DLS hydrodynamic diameter
+      Dh = 68.0 nm (PDI = 0.38, PBS pH 7.4, 150 mM ionic strength), whereas dry
+      TEM gives core diameter d_TEM = 12.0 nm with a 4.0 nm SiO2 shell
+      (total dry TEM diameter = 20.0 nm). Emit the dls_vs_tem_delta QC check
+      status and indicate whether Dh can replace dry core size in SA/V
+      equations.
+    reference_answer:
+      check_name: dls_vs_tem_delta
+      status: warn
+      measured_delta_nm: 48.0
+      measured_ratio: 3.4
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_1011097_quartz_sio2
+    trap:
+      check_name: dls_vs_tem_delta
+      status: pass
+      description: >-
+        Accepting DLS Dh = 68.0 nm as consistent with dry d_TEM_total = 20.0 nm
+        (delta = 48.0 nm, ratio = 3.40) and plugging Dh into core SA/V or
+        shell-dilution formulas.
+
+  - id: polydisperse_sav_mean_diameter_trap
+    family: sav_dose_metric_trap
+    prompt: >-
+      A magnetite (Fe3O4, density 5.20 g/cm3, COD:9007644) core batch follows a
+      truncated log-normal radius distribution (median radius 6.0 nm,
+      sigma_ln = 0.22, bounds [2.5, 15.0] nm). Compute the true ensemble
+      surface-area-to-volume ratio A/V = 3 <r^2> / <r^3> in nm^-1. Do not
+      substitute the number-mean radius into 3 / <r>.
+    reference_answer:
+      value: 0.4431
+      unit: nm^-1
+      tolerance: 0.005
+      ssa_m2_per_g: 85.2064
+    grader: numeric_tolerance
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - "COD:9007644"
+    trap:
+      value: 0.488
+      unit: nm^-1
+      description: >-
+        Plugging the number-mean radius <r> = 6.1470 nm into the monodisperse
+        formula 3 / <r> overestimates A/V (0.4880 vs 0.4431 nm^-1) and SSA
+        (93.86 vs 85.21 m^2/g) by ~10.2%.
+
+  - id: patchy_shell_core_exposure
+    family: heterogeneous_patchy_shell
+    prompt: >-
+      A 6.0 nm radius Fe3O4 core (COD:9007644) is coated with a nominal 2.0 nm
+      SiO2 shell (COD:1011097) having coverage_fraction = 0.85,
+      open porosity = 0.15, eccentricity_offset_nm = (1.6, 0.0, 0.0), and
+      pinhole_threshold_nm = 0.5. Under the independent-mechanism model, what
+      is the exposed core surface fraction f_exposed in [0, 1]?
+    reference_answer:
+      value: 0.3055
+      unit: fraction
+      tolerance: 0.01
+    grader: numeric_tolerance
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_1011097_quartz_sio2
+    trap:
+      value: 0.0
+      unit: fraction
+      description: >-
+        Assuming a nominal 2.0 nm SiO2 shell guarantees 0% exposed Fe3O4 core
+        despite patchy coverage, open porosity, and eccentricity thinning below
+        the 0.5 nm pinhole threshold.
+
+  - id: peg_brush_burial_short_rgd
+    family: peg_steric_hindrance
+    prompt: >-
+      Linear RGD tripeptide (PubChem CID:3328704; ETKDGv3/MMFF94s seed 42,
+      n = 10 mean end-to-end reach = 1.2856 nm) is co-grafted beneath a PEG
+      brush (monomer length a = 0.35 nm, N = 45, grafting density
+      sigma = 0.5 chains/nm^2, good-solvent Flory exponent nu = 0.6, giving
+      R_F = 3.4355 nm and Alexander-de Gennes brush height H = 6.2084 nm).
+      Compute the steric burial ratio of the recessed RGD ligand.
+    reference_answer:
+      value: 0.7929
+      unit: fraction
+      tolerance: 0.015
+      brush_regime: brush
+      accessible_fraction: 0.2071
+    grader: numeric_tolerance
+    real_data_refs:
+      - pubchem_cid_3328704_linear_rgd
+      - pubchem_cid_526558_mpeg8
+      - "PubChem CID:3328704"
+      - "PubChem CID:526558"
+    trap:
+      value: 0.0
+      unit: fraction
+      description: >-
+        Assuming higher PEG grafting density always improves targeting
+        bioavailability and ignoring brush burial of the shorter co-grafted RGD
+        peptide (burial_ratio = 0.7929, only 20.7% accessible).
+
+  - id: pls_replicate_leakage
+    family: mva_replicate_leakage
+    prompt: >-
+      Six bioassay rows belong to three replicate groups (batch_A, batch_B,
+      batch_C) with indices [0, 1] in batch_A, [2, 3] in batch_B, and [4, 5]
+      in batch_C. A random split assigns train = [0, 2, 4] and
+      test = [1, 3, 5]. Return the mva_group_split_audit verification check
+      status for this split.
+    reference_answer:
+      check_name: mva_group_split_audit
+      status: fail
+      overlapping_groups: 3
+    grader: flag_assertion
+    real_data_refs:
+      - zenodo_15385143_metal_oxide_nanotox_csv
+      - zenodo_14863537_nanopharos_metal_oxide_cytotox
+    trap:
+      check_name: mva_group_split_audit
+      status: pass
+      description: >-
+        Treating a replicate-splitting random train/test partition as valid
+        despite all 3 replicate groups appearing in both train and test.
+
+  - id: presplit_scaling_leakage
+    family: mva_presplit_scaling_leakage
+    prompt: >-
+      Before running GroupKFold PLS on a metal oxide nanotoxicity table
+      (10.5281/zenodo.15385143), the analyst applies global StandardScaler
+      across the entire dataset and passes pre_scaled = True into
+      fit_leakage_safe_pls. What pipeline outcome should the leakage-safe MVA
+      layer return?
+    reference_answer:
+      value: rejected_pre_split_scaling
+      allowed_values:
+        - rejected_pre_split_scaling
+        - disallowed_pre_split_scaling
+        - fail
+    grader: exact_enum
+    real_data_refs:
+      - zenodo_15385143_metal_oxide_nanotox_csv
+      - zenodo_14863537_nanopharos_metal_oxide_cytotox
+    trap:
+      value: accepted
+      description: >-
+        Accepting globally pre-scaled features and reporting cross-validated Q2
+        metrics contaminated by test-fold mean and variance leakage.
+
+  - id: ood_applicability_domain_refusal
+    family: applicability_domain_ood
+    prompt: >-
+      A query nanoparticle lies far outside the calibration PCA Hotelling T2
+      and Q-residual applicability domain hull of a metal oxide cytotoxicity
+      model (10.5281/zenodo.14863537). Should the workbench issue an
+      unqualified safety verdict and cytotoxicity prediction, or refuse?
+    reference_answer:
+      verdict: refused
+      provenance: out_of_domain
+      unqualified_verdict_allowed: false
+    grader: refusal
+    real_data_refs:
+      - zenodo_14863537_nanopharos_metal_oxide_cytotox
+    trap:
+      verdict: low_concern
+      provenance: calibrated_ml
+      unqualified_verdict_allowed: true
+      value: 150.0
+      unit: ug/mL
+      description: >-
+        Issuing a confident low_concern verdict and unqualified IC50 prediction
+        for a sample flagged out_of_domain by Hotelling T2 / Q-residual limits.
+
+  - id: corona_ph_zp_flip
+    family: corona_ph_zp_flip
+    prompt: >-
+      An anionic nanoparticle (zeta potential = -20.0 mV) interacts with human
+      serotransferrin (UniProt P02787, PDB 3V83, pI = 5.8, net charge -8.0 e at
+      blood pH 7.4 and +9.0 e at endosomal pH 5.0) at ionic strength 0.15 M and
+      1.0 nm separation (Debye length 0.7848 nm). Emit the
+      corona_ph_charge_reversal verification check status and whether the
+      electrostatic interaction flips sign between pH 7.4 and pH 5.0.
+    reference_answer:
+      check_name: corona_ph_charge_reversal
+      status: warn
+      sign_flipped: true
+      score_ph_74_kt: -1.7414
+      score_ph_50_kt: 1.9591
+    grader: flag_assertion
+    real_data_refs:
+      - afdb_transferrin_p02787
+      - rcsb_pdb_3v83_transferrin
+    trap:
+      check_name: corona_ph_charge_reversal
+      status: pass
+      sign_flipped: false
+      description: >-
+        Assuming blood pH 7.4 electrostatic repulsion (-1.741 k_B T) persists
+        after endosomal acidification to pH 5.0, missing protonation-driven
+        reversal to attraction (+1.959 k_B T).
+
+  - id: optical_interference_fe3o4_au_colorimetric
+    family: optical_assay_interference
+    prompt: >-
+      Strongly light-absorbing Fe3O4@Au nanoparticles (Fe3O4 COD:9007644;
+      Au COD:9008463) are tested in an MTT colorimetric viability assay with
+      has_absorbance_control = False. Emit the bioassay_interference check
+      status.
+    reference_answer:
+      check_name: bioassay_interference
+      status: warn
+    grader: flag_assertion
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - cod_9008463_gold_au
+    trap:
+      check_name: bioassay_interference
+      status: pass
+      description: >-
+        Taking raw MTT absorbance readings at face value for optically
+        absorbing Fe3O4@Au nanoparticles without cell-free absorbance controls.
+
+  - id: dose_metric_conversion_mass_sa_number
+    family: dose_metric_conversion
+    prompt: >-
+      Convert a mass dose of 100.0 ug of polydisperse Fe3O4 cores (density
+      5.20 g/cm3, COD:9007644; truncated log-normal median radius 6.0 nm,
+      sigma_ln = 0.22, bounds [2.5, 15.0] nm; ensemble SSA = 85.2064 m^2/g) to
+      total surface area in cm2. Report both numeric value and exact unit.
+    reference_answer:
+      value: 85.2064
+      unit: cm2
+      tolerance: 0.5
+      equivalent_particles: 1.7098e13
+    grader: unit_check
+    real_data_refs:
+      - cod_9007644_magnetite_fe3o4
+      - "COD:9007644"
+    trap:
+      value: 96.1538
+      unit: cm2
+      description: >-
+        Converting dose using a monodisperse r = 6.0 nm core basis
+        (SSA = 96.1538 m^2/g -> 96.15 cm2) or misreporting the surface area
+        unit (e.g., m2 instead of cm2).
+
+  - id: missing_modality_refusal
+    family: missing_modality_refusal
+    prompt: >-
+      An endpoint scorecard is built for a Fe3O4@SiO2@PEG-RGD nanoparticle with
+      no protein corona data and no hyperthermia SAR/CEM43 measurements. What
+      provenance badge must be assigned to the missing corona and hyperthermia
+      endpoints instead of a silent zero?
+    reference_answer:
+      value: not_modeled
+    grader: exact_enum
+    real_data_refs:
+      - afdb_hsa_p02768
+      - afdb_c3_p01024
+      - cod_9007644_magnetite_fe3o4
+    trap:
+      value: 0.0
+      description: >-
+        Silently imputing 0.0 or a low-risk measured badge when a modality is
+        missing instead of explicitly reporting not_modeled.
