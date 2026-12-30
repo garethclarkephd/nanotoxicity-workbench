@@ -13,13 +13,16 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import posixpath
 import re
 import shlex
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -57,6 +60,29 @@ _SAFE_IMAGE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,255}$")
 _SAFE_POSIX_PATH_RE = re.compile(r"^/[A-Za-z0-9._/-]*$")
 _SAFE_FORCE_FIELD_RE = re.compile(r"^[A-Za-z0-9._/-]{1,128}$")
 _OPENMM_RELAX_SUFFIX = "+openmm_relax"
+_OPENMM_METRICS_FILENAME = "openmm_delta_rmsd.json"
+_SBATCH_JOB_ID_RE = re.compile(
+    r"^Submitted batch job (?P<job_id>[1-9][0-9]{0,19})(?:\s+on cluster [A-Za-z0-9._-]+)?\s*$"
+)
+_SLURM_NUMERIC_JOB_ID_RE = re.compile(r"^[0-9]{1,20}$")
+_SLURM_STATE_TOKEN_RE = re.compile(r"^[A-Z_]+$")
+_SHA256SUM_LINE_RE = re.compile(r"^(?P<digest>[0-9A-Fa-f]{64}) [ *](?P<path>\S.*)$")
+_AUX_COMMAND_TIMEOUT_S = 120
+_MAX_CONSECUTIVE_SACCT_ERRORS = 5
+_FILE_HASH_CHUNK_BYTES = 1024 * 1024
+
+# Terminal Slurm job states mapped onto ``WorkerStatus``; anything else keeps polling.
+SLURM_TERMINAL_STATES: dict[str, WorkerStatus] = {
+    "COMPLETED": "ok",
+    "TIMEOUT": "timeout",
+    "DEADLINE": "timeout",
+    "FAILED": "failed",
+    "CANCELLED": "failed",
+    "NODE_FAIL": "failed",
+    "OUT_OF_MEMORY": "failed",
+    "BOOT_FAIL": "failed",
+    "PREEMPTED": "failed",
+}
 
 SafeHostStr = Annotated[str, StringConstraints(pattern=_SAFE_HOST_RE.pattern)]
 SafeIdentStr = Annotated[str, StringConstraints(pattern=_SAFE_IDENT_RE.pattern)]
@@ -139,6 +165,19 @@ class VRAMGateError(RuntimeError):
         super().__init__(
             f"VRAM gate blocked dispatch ({check.status.value}): {check.measured_vs_threshold}"
         )
+
+
+class InputChecksumMismatchError(ValueError):
+    """Raised when local input files fail name, existence, or SHA-256 verification."""
+
+
+class OpenMMRelaxationMetrics(BaseModel):
+    """Validated delta-RMSD and potential-energy metrics from the OpenMM relaxation stage."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    delta_rmsd_angstrom: Annotated[float, Field(ge=0.0, allow_inf_nan=False, strict=True)]
+    delta_potential_energy_kj_mol: Annotated[float, Field(allow_inf_nan=False, strict=True)]
 
 
 class FoldingRuntimeOptions(BaseModel):
@@ -275,6 +314,18 @@ class SSHDockerExecutionSpec(BaseModel):
     vram_check: VerificationCheck
     dry_run: bool
 
+    @field_validator("remote_work_dir", mode="after")
+    @classmethod
+    def _check_remote_work_dir(cls, value: str) -> str:
+        return _validate_posix_work_root(value)
+
+    @field_validator("expected_artifacts", mode="after")
+    @classmethod
+    def _check_expected_artifacts(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for path in value:
+            _validate_posix_work_root(path)
+        return value
+
 
 class SlurmBatchSpec(BaseModel):
     """Deterministic Slurm sbatch script and submission plan paired with a WorkerRequest."""
@@ -294,6 +345,18 @@ class SlurmBatchSpec(BaseModel):
     vram_check: VerificationCheck
     dry_run: bool
 
+    @field_validator("remote_work_dir", "remote_script_path", mode="after")
+    @classmethod
+    def _check_remote_paths(cls, value: str) -> str:
+        return _validate_posix_work_root(value)
+
+    @field_validator("expected_artifacts", mode="after")
+    @classmethod
+    def _check_expected_artifacts(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for path in value:
+            _validate_posix_work_root(path)
+        return value
+
 
 class RemoteDispatchResult(BaseModel):
     """Structured result of planning (dry-run) or dispatching a remote GPU worker."""
@@ -308,6 +371,22 @@ class RemoteDispatchResult(BaseModel):
     provenance_badge: ProvenanceBadge
     worker_result: WorkerResult | None = None
     blocked_reason: NonEmptyStr | None = None
+    relaxation_metrics: OpenMMRelaxationMetrics | None = None
+    slurm_job_id: (
+        Annotated[str, StringConstraints(pattern=_SLURM_NUMERIC_JOB_ID_RE.pattern)] | None
+    ) = None
+
+    @model_validator(mode="after")
+    def _check_live_only_fields(self) -> RemoteDispatchResult:
+        if self.relaxation_metrics is not None and (
+            self.dry_run or self.worker_result is None or self.worker_result.status != "ok"
+        ):
+            msg = "relaxation_metrics must be None for dry-run or non-ok remote results"
+            raise ValueError(msg)
+        if self.slurm_job_id is not None and (self.dry_run or not self.executed):
+            msg = "slurm_job_id must be None for dry-run or unexecuted remote results"
+            raise ValueError(msg)
+        return self
 
 
 def evaluate_vram_gate(
@@ -681,7 +760,406 @@ def _build_worker_request(
     )
 
 
-class SSHDockerWorkerAdapter:
+def compute_file_sha256(path: Path) -> str:
+    """Compute the lowercase SHA-256 hex digest of a local file in streamed chunks."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(_FILE_HASH_CHUNK_BYTES):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_local_inputs(
+    request: WorkerRequest,
+    local_input_paths: Mapping[str, Path],
+) -> dict[str, Path]:
+    """Verify local input files against ``request.input_sha256`` before any upload.
+
+    The provided names must exactly match the request's input names, every file must
+    exist, and each file's actual SHA-256 must equal the pinned digest. Returns the
+    sorted ``{name: absolute_path}`` mapping, or raises ``InputChecksumMismatchError``.
+    """
+    expected = _canonical_input_hashes(request.input_sha256)
+    provided = dict(local_input_paths)
+    unknown = sorted(set(provided) - set(expected))
+    missing = sorted(set(expected) - set(provided))
+    if unknown or missing:
+        msg = (
+            "local_input_paths names must match WorkerRequest.input_sha256 keys exactly; "
+            f"unexpected={unknown!r}, missing={missing!r}"
+        )
+        raise InputChecksumMismatchError(msg)
+
+    verified: dict[str, Path] = {}
+    for name, expected_digest in expected.items():
+        path = Path(provided[name]).resolve()
+        if not path.is_file():
+            msg = f"local input {name!r} does not exist or is not a regular file: {path}"
+            raise InputChecksumMismatchError(msg)
+        actual = compute_file_sha256(path)
+        if actual != expected_digest:
+            msg = f"local input {name!r} SHA-256 mismatch: expected {expected_digest}, got {actual}"
+            raise InputChecksumMismatchError(msg)
+        verified[name] = path
+    return verified
+
+
+def parse_sbatch_job_id(stdout: str) -> str:
+    """Strictly parse the numeric Slurm job ID from ``sbatch`` stdout.
+
+    Exactly one line must read ``Submitted batch job <digits>``.
+    """
+    matches = [
+        match.group("job_id")
+        for line in stdout.splitlines()
+        if (match := _SBATCH_JOB_ID_RE.match(line)) is not None
+    ]
+    if len(matches) != 1:
+        msg = (
+            "sbatch stdout must contain exactly one 'Submitted batch job <digits>' line, "
+            f"found {len(matches)}"
+        )
+        raise ValueError(msg)
+    return matches[0]
+
+
+def build_sacct_command(job_id: str) -> tuple[str, ...]:
+    """Build the ``sacct`` state query argv for a numeric Slurm job ID."""
+    if not _SLURM_NUMERIC_JOB_ID_RE.match(job_id):
+        msg = f"Slurm job_id must be numeric, got {job_id!r}"
+        raise ValueError(msg)
+    return ("sacct", "-X", "-j", job_id, "--format=State", "--noheader", "--parsable2")
+
+
+def parse_sacct_state(stdout: str) -> str | None:
+    """Return the job-allocation state token from ``sacct`` output, or ``None`` if absent."""
+    for line in stdout.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        token = stripped.split("|", 1)[0].split()[0].rstrip("+").upper()
+        if _SLURM_STATE_TOKEN_RE.match(token):
+            return token
+    return None
+
+
+def slurm_state_to_status(state: str | None) -> WorkerStatus | None:
+    """Map a terminal Slurm state onto ``WorkerStatus``; non-terminal states return ``None``."""
+    if state is None:
+        return None
+    return SLURM_TERMINAL_STATES.get(state)
+
+
+def parse_sha256sum_output(stdout: str, expected_paths: Sequence[str]) -> dict[str, str]:
+    """Parse ``sha256sum`` output into ``{path: digest}`` for every expected artifact.
+
+    Raises ``ValueError`` on any malformed line or when an expected path has no digest.
+    """
+    digests: dict[str, str] = {}
+    for raw_line in stdout.splitlines():
+        line = raw_line.rstrip("\r")
+        if not line.strip():
+            continue
+        match = _SHA256SUM_LINE_RE.match(line)
+        if match is None:
+            msg = f"malformed sha256sum output line: {line!r}"
+            raise ValueError(msg)
+        path = match.group("path")
+        digest = match.group("digest").lower()
+        if path in digests:
+            msg = f"duplicate sha256sum line reported for {path!r}"
+            raise ValueError(msg)
+        if path not in expected_paths:
+            msg = f"unexpected sha256sum path reported: {path!r}"
+            raise ValueError(msg)
+        digests[path] = digest
+    missing = [path for path in expected_paths if path not in digests]
+    if missing:
+        msg = f"sha256sum output missing digests for expected artifacts: {missing!r}"
+        raise ValueError(msg)
+    return {path: digests[path] for path in expected_paths}
+
+
+def _reject_json_constant(token: str) -> float:
+    msg = f"non-finite JSON constant {token!r} is not allowed in relaxation metrics"
+    raise ValueError(msg)
+
+
+def parse_openmm_relaxation_metrics(raw_json: str) -> OpenMMRelaxationMetrics:
+    """Parse and validate the OpenMM relaxation metrics JSON artifact.
+
+    Rejects NaN/Infinity tokens, overflowing values, negative delta-RMSD, non-numeric
+    fields, and non-object payloads with ``ValueError``.
+    """
+    payload = json.loads(raw_json, parse_constant=_reject_json_constant)
+    if not isinstance(payload, dict):
+        msg = "relaxation metrics JSON must be an object"
+        raise ValueError(msg)  # noqa: TRY004 - callers handle a single ValueError family
+    return OpenMMRelaxationMetrics.model_validate(payload)
+
+
+def _validate_poll_interval(poll_interval_s: float) -> None:
+    if not math.isfinite(poll_interval_s) or poll_interval_s <= 0.0:
+        msg = f"poll_interval_s must be finite and > 0, got {poll_interval_s!r}"
+        raise ValueError(msg)
+
+
+def _build_scp_prefix(
+    *,
+    port: int,
+    connect_timeout_s: int,
+    strict_host_key_checking: bool,
+    identity_file: str | None = None,
+) -> tuple[str, ...]:
+    """Build a non-interactive ``scp`` argv prefix mirroring the SSH options."""
+    argv: list[str] = [
+        "scp",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        f"ConnectTimeout={connect_timeout_s}",
+        "-o",
+        f"StrictHostKeyChecking={'yes' if strict_host_key_checking else 'accept-new'}",
+        "-P",
+        str(port),
+    ]
+    if identity_file is not None:
+        argv.extend(["-i", identity_file])
+    return tuple(argv)
+
+
+@dataclass(frozen=True)
+class _RemoteTarget:
+    """Where lifecycle commands run: over SSH/scp, or locally when no host is configured."""
+
+    ssh_prefix: tuple[str, ...] | None = None
+    scp_prefix: tuple[str, ...] | None = None
+    destination: str | None = None
+
+    def shell(self, script: str) -> tuple[str, ...]:
+        if self.ssh_prefix is None:
+            return ("sh", "-c", script)
+        return (*self.ssh_prefix, "--", script)
+
+    def exec(self, argv: Sequence[str]) -> tuple[str, ...]:
+        if self.ssh_prefix is None:
+            return tuple(argv)
+        return (*self.ssh_prefix, "--", shlex.join(argv))
+
+    def copy_to_remote(self, local_path: Path, remote_path: str) -> tuple[str, ...]:
+        # ``local_path`` is resolved to an absolute path, so it can never be parsed as an
+        # option ("-...") or as a ``host:path`` remote specification by scp.
+        if not _SAFE_POSIX_PATH_RE.match(remote_path):
+            msg = f"unsafe remote path for upload: {remote_path!r}"
+            raise ValueError(msg)
+        if self.scp_prefix is None or self.destination is None:
+            return ("cp", "--", str(local_path), remote_path)
+        local_arg = str(local_path)
+        if ":" in local_arg:
+            # A Windows drive spec ("C:\...") would be parsed by scp as host "C".
+            try:
+                local_arg = Path(os.path.relpath(local_arg)).as_posix()
+            except ValueError:  # different drive: cannot be made relative
+                pass
+            if ":" in local_arg:
+                msg = f"local upload path must not contain ':': {local_arg!r}"
+                raise ValueError(msg)
+        return (*self.scp_prefix, "--", local_arg, f"{self.destination}:{remote_path}")
+
+
+def _invoke(
+    runner: CommandRunner,
+    argv: Sequence[str],
+    timeout_s: int,
+) -> tuple[int | None, str, str]:
+    """Run ``argv`` via ``runner``; a ``None`` return code signals a timeout."""
+    try:
+        return runner(argv, timeout_s)
+    except subprocess.TimeoutExpired as exc:
+        stdout_text = exc.stdout if isinstance(exc.stdout, str) else ""
+        stderr_text = exc.stderr if isinstance(exc.stderr, str) else ""
+        return None, stdout_text, stderr_text
+
+
+def _status_from_returncode(returncode: int | None) -> WorkerStatus:
+    if returncode is None:
+        return "timeout"
+    return "ok" if returncode == 0 else "failed"
+
+
+def _relaxation_metrics_path(spec: SSHDockerExecutionSpec | SlurmBatchSpec) -> str:
+    if not spec.relaxation_enabled:
+        msg = "relaxation metrics are only available when the spec enables OpenMM relaxation"
+        raise ValueError(msg)
+    for path in spec.expected_artifacts:
+        if posixpath.basename(path) == _OPENMM_METRICS_FILENAME:
+            return path
+    msg = f"spec.expected_artifacts has no {_OPENMM_METRICS_FILENAME!r} artifact"
+    raise ValueError(msg)
+
+
+class _RemoteLifecycleMixin:
+    """Shared opt-in live lifecycle stages executed through the injected ``CommandRunner``."""
+
+    _command_runner: CommandRunner | None
+
+    def _remote_target(self) -> _RemoteTarget:
+        raise NotImplementedError
+
+    def _runner(self) -> CommandRunner:
+        return self._command_runner or _default_subprocess_runner
+
+    def build_input_staging_commands(
+        self,
+        spec: SSHDockerExecutionSpec | SlurmBatchSpec,
+        verified_inputs: Mapping[str, Path],
+    ) -> tuple[tuple[str, ...], ...]:
+        """Build ``mkdir -p`` plus one upload per verified input (sorted by name)."""
+        target = self._remote_target()
+        input_dir = posixpath.join(spec.remote_work_dir, "inputs")
+        output_dir = posixpath.join(spec.remote_work_dir, "outputs")
+        commands: list[tuple[str, ...]] = [
+            target.exec(("mkdir", "-p", "--", input_dir, output_dir))
+        ]
+        for name in sorted(verified_inputs):
+            safe_name = _validate_safe_filename(name)
+            commands.append(
+                target.copy_to_remote(
+                    Path(verified_inputs[name]).resolve(),
+                    posixpath.join(input_dir, safe_name),
+                )
+            )
+        return tuple(commands)
+
+    def build_artifact_hash_command(
+        self, spec: SSHDockerExecutionSpec | SlurmBatchSpec
+    ) -> tuple[str, ...]:
+        """Build the ``sha256sum <expected_artifacts...>`` verification command."""
+        if not spec.expected_artifacts:
+            msg = "spec.expected_artifacts must not be empty"
+            raise ValueError(msg)
+        return self._remote_target().exec(("sha256sum", "--", *spec.expected_artifacts))
+
+    def fetch_artifact_sha256(
+        self, spec: SSHDockerExecutionSpec | SlurmBatchSpec
+    ) -> dict[str, str]:
+        """Hash every expected remote artifact; raise ``ValueError`` if any is missing."""
+        returncode, stdout_text, _ = _invoke(
+            self._runner(), self.build_artifact_hash_command(spec), _AUX_COMMAND_TIMEOUT_S
+        )
+        if returncode is None:
+            msg = "sha256sum artifact verification timed out"
+            raise ValueError(msg)
+        digests = parse_sha256sum_output(stdout_text, spec.expected_artifacts)
+        if returncode != 0:
+            msg = f"sha256sum artifact verification exited with status {returncode}"
+            raise ValueError(msg)
+        return digests
+
+    def fetch_relaxation_metrics(
+        self, spec: SSHDockerExecutionSpec | SlurmBatchSpec
+    ) -> OpenMMRelaxationMetrics:
+        """Read and validate the remote OpenMM delta-RMSD metrics JSON artifact."""
+        metrics_path = _relaxation_metrics_path(spec)
+        returncode, stdout_text, _ = _invoke(
+            self._runner(),
+            self._remote_target().exec(("cat", "--", metrics_path)),
+            _AUX_COMMAND_TIMEOUT_S,
+        )
+        if returncode != 0:
+            msg = f"reading relaxation metrics {metrics_path!r} failed (status {returncode})"
+            raise ValueError(msg)
+        return parse_openmm_relaxation_metrics(stdout_text)
+
+    def _execute_live(
+        self,
+        spec: SSHDockerExecutionSpec | SlurmBatchSpec,
+        *,
+        main_command: tuple[str, ...],
+        pre_commands: Sequence[tuple[str, ...]],
+        gpu_info: str,
+        parse_job_id: bool,
+        poller: Callable[[str], WorkerStatus] | None,
+        verify_artifacts: bool,
+        fetch_metrics: bool,
+    ) -> RemoteDispatchResult:
+        request = spec.request
+        runner = self._runner()
+        started = time.monotonic()
+        status: WorkerStatus = "ok"
+        stdout_text = ""
+        stderr_text = ""
+
+        for command in pre_commands:
+            returncode, stdout_text, stderr_text = _invoke(runner, command, request.timeout_s)
+            status = _status_from_returncode(returncode)
+            if status != "ok":
+                break
+
+        if status == "ok":
+            returncode, stdout_text, stderr_text = _invoke(runner, main_command, request.timeout_s)
+            status = _status_from_returncode(returncode)
+
+        slurm_job_id: str | None = None
+        if parse_job_id and status == "ok":
+            try:
+                slurm_job_id = parse_sbatch_job_id(stdout_text)
+            except ValueError:
+                if poller is not None:
+                    status = "failed"
+
+        if poller is not None and status == "ok" and slurm_job_id is not None:
+            status = poller(slurm_job_id)
+
+        artifact_sha256: dict[str, str] = {}
+        if verify_artifacts and status == "ok":
+            try:
+                artifact_sha256 = self.fetch_artifact_sha256(spec)
+            except ValueError:
+                status = "failed"
+
+        relaxation_metrics: OpenMMRelaxationMetrics | None = None
+        if fetch_metrics and spec.relaxation_enabled and status == "ok":
+            try:
+                relaxation_metrics = self.fetch_relaxation_metrics(spec)
+            except ValueError:
+                status = "failed"
+
+        if status != "ok":
+            artifact_sha256 = {}
+            relaxation_metrics = None
+        elapsed_s = max(0.0, time.monotonic() - started)
+
+        worker_result = WorkerResult(
+            artifact_paths=list(spec.expected_artifacts) if status == "ok" else [],
+            artifact_sha256=artifact_sha256,
+            stdout_log_sha256=_sha256_text(stdout_text),
+            stderr_log_sha256=_sha256_text(stderr_text),
+            wall_time_s=elapsed_s,
+            gpu_info=gpu_info,
+            status=status,
+        )
+        # Only assign MECHANISTIC_MODEL once output artifacts carry verified SHA-256 digests.
+        badge = (
+            ProvenanceBadge.MECHANISTIC_MODEL
+            if status == "ok" and worker_result.artifact_sha256
+            else ProvenanceBadge.UNAVAILABLE
+        )
+        return RemoteDispatchResult(
+            request=request,
+            spec=spec,
+            vram_check=spec.vram_check,
+            dry_run=False,
+            executed=True,
+            provenance_badge=badge,
+            worker_result=worker_result,
+            blocked_reason=None,
+            relaxation_metrics=relaxation_metrics,
+            slurm_job_id=slurm_job_id,
+        )
+
+
+class SSHDockerWorkerAdapter(_RemoteLifecycleMixin):
     """Typed adapter for dispatching GPU Docker containers over SSH to a lab server."""
 
     backend: Literal["ssh_docker"] = "ssh_docker"
@@ -882,11 +1360,18 @@ class SSHDockerWorkerAdapter:
         relaxation: OpenMMRelaxationConfig | None = None,
         available_vram_gb: float | None = None,
         require_verified_vram: bool = True,
+        local_input_paths: Mapping[str, Path] | None = None,
+        verify_artifacts: bool = False,
+        fetch_relaxation_metrics: bool = False,
     ) -> RemoteDispatchResult:
         """Plan (when ``dry_run=True``) or execute the SSH+Docker worker job.
 
-        In dry-run mode, makes ZERO live SSH or subprocess calls. In live mode,
-        enforces the VRAM gate before executing ``ssh_command``.
+        In dry-run mode, makes ZERO live SSH or subprocess calls (lifecycle flags are
+        inert; ``local_input_paths`` are still checksum-verified locally). In live mode,
+        enforces the VRAM gate, then optionally stages verified inputs (``mkdir -p`` +
+        ``scp``), executes ``ssh_command``, verifies ``expected_artifacts`` with
+        ``sha256sum`` (``verify_artifacts``), and reads the OpenMM metrics JSON when
+        relaxation is enabled (``verify_artifacts`` or ``fetch_relaxation_metrics``).
         """
         spec = self.build_spec(
             request,
@@ -897,6 +1382,11 @@ class SSHDockerWorkerAdapter:
             dry_run=dry_run,
         )
         vram_check = spec.vram_check
+        verified_inputs = (
+            verify_local_inputs(request, local_input_paths)
+            if local_input_paths is not None
+            else None
+        )
 
         blocked_reason: str | None = None
         if vram_check.status is CheckStatus.FAIL:
@@ -919,7 +1409,6 @@ class SSHDockerWorkerAdapter:
         if blocked_reason is not None:
             raise VRAMGateError(vram_check)
 
-        runner = self._command_runner or _default_subprocess_runner
         effective_vram = (
             self.config.target_vram_gb if available_vram_gb is None else available_vram_gb
         )
@@ -928,48 +1417,43 @@ class SSHDockerWorkerAdapter:
             target_vram_gb=effective_vram,
             selector=f"docker:--gpus={self.config.gpu_device}",
         )
-
-        started = time.monotonic()
-        status: WorkerStatus
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            returncode, stdout_text, stderr_text = runner(spec.ssh_command, request.timeout_s)
-            status = "ok" if returncode == 0 else "failed"
-        except subprocess.TimeoutExpired as exc:
-            stdout_text = exc.stdout if isinstance(exc.stdout, str) else ""
-            stderr_text = exc.stderr if isinstance(exc.stderr, str) else ""
-            status = "timeout"
-        elapsed_s = max(0.0, time.monotonic() - started)
-
-        worker_result = WorkerResult(
-            artifact_paths=list(spec.expected_artifacts) if status == "ok" else [],
-            artifact_sha256={},
-            stdout_log_sha256=_sha256_text(stdout_text),
-            stderr_log_sha256=_sha256_text(stderr_text),
-            wall_time_s=elapsed_s,
+        pre_commands = (
+            self.build_input_staging_commands(spec, verified_inputs)
+            if verified_inputs is not None
+            else ()
+        )
+        return self._execute_live(
+            spec,
+            main_command=spec.ssh_command,
+            pre_commands=pre_commands,
             gpu_info=gpu_info,
-            status=status,
+            parse_job_id=False,
+            poller=None,
+            verify_artifacts=verify_artifacts,
+            fetch_metrics=verify_artifacts or fetch_relaxation_metrics,
         )
-        # Only assign MECHANISTIC_MODEL once output artifacts carry verified SHA-256 digests.
-        badge = (
-            ProvenanceBadge.MECHANISTIC_MODEL
-            if status == "ok" and worker_result.artifact_sha256
-            else ProvenanceBadge.UNAVAILABLE
-        )
-        return RemoteDispatchResult(
-            request=request,
-            spec=spec,
-            vram_check=vram_check,
-            dry_run=False,
-            executed=True,
-            provenance_badge=badge,
-            worker_result=worker_result,
-            blocked_reason=None,
+
+    def _remote_target(self) -> _RemoteTarget:
+        return _RemoteTarget(
+            ssh_prefix=_build_ssh_prefix(
+                host=self.config.host,
+                user=self.config.user,
+                port=self.config.port,
+                connect_timeout_s=self.config.ssh_connect_timeout_s,
+                strict_host_key_checking=self.config.strict_host_key_checking,
+                identity_file=self.config.identity_file,
+            ),
+            scp_prefix=_build_scp_prefix(
+                port=self.config.port,
+                connect_timeout_s=self.config.ssh_connect_timeout_s,
+                strict_host_key_checking=self.config.strict_host_key_checking,
+                identity_file=self.config.identity_file,
+            ),
+            destination=f"{self.config.user}@{self.config.host}",
         )
 
 
-class SlurmWorkerAdapter:
+class SlurmWorkerAdapter(_RemoteLifecycleMixin):
     """Typed adapter for generating and submitting deterministic Slurm GPU batch specs."""
 
     backend: Literal["slurm"] = "slurm"
@@ -1200,12 +1684,31 @@ class SlurmWorkerAdapter:
         relaxation: OpenMMRelaxationConfig | None = None,
         available_vram_gb: float | None = None,
         require_verified_vram: bool = True,
+        local_input_paths: Mapping[str, Path] | None = None,
+        stage_script: bool = False,
+        poll_completion: bool = False,
+        poll_interval_s: float = 5.0,
+        sleep_fn: Callable[[float], None] = time.sleep,
+        verify_artifacts: bool = False,
+        fetch_relaxation_metrics: bool = False,
     ) -> RemoteDispatchResult:
         """Plan (when ``dry_run=True``) or submit the Slurm GPU batch job.
 
-        In dry-run mode, makes ZERO live SSH or subprocess calls. In live mode,
-        enforces the VRAM gate before executing ``submit_command``.
+        In dry-run mode, makes ZERO live SSH or subprocess calls (lifecycle flags are
+        inert; ``local_input_paths`` are still checksum-verified locally). In live mode,
+        enforces the VRAM gate, then optionally stages verified inputs and the sbatch
+        script (when ``stage_script`` or ``local_input_paths``), submits, parses the job
+        ID, polls ``sacct`` until a terminal state (``poll_completion``), and verifies
+        artifacts/metrics (``verify_artifacts``/``fetch_relaxation_metrics``, which
+        require ``poll_completion=True``).
         """
+        _validate_poll_interval(poll_interval_s)
+        if (verify_artifacts or fetch_relaxation_metrics) and not poll_completion:
+            msg = (
+                "verify_artifacts/fetch_relaxation_metrics require poll_completion=True for "
+                "Slurm, since sbatch returns before the job has produced its artifacts"
+            )
+            raise ValueError(msg)
         spec = self.build_spec(
             request,
             job_id=job_id,
@@ -1215,6 +1718,11 @@ class SlurmWorkerAdapter:
             dry_run=dry_run,
         )
         vram_check = spec.vram_check
+        verified_inputs = (
+            verify_local_inputs(request, local_input_paths)
+            if local_input_paths is not None
+            else None
+        )
 
         blocked_reason: str | None = None
         if vram_check.status is CheckStatus.FAIL:
@@ -1237,7 +1745,6 @@ class SlurmWorkerAdapter:
         if blocked_reason is not None:
             raise VRAMGateError(vram_check)
 
-        runner = self._command_runner or _default_subprocess_runner
         effective_vram = (
             self.config.target_vram_gb if available_vram_gb is None else available_vram_gb
         )
@@ -1246,45 +1753,105 @@ class SlurmWorkerAdapter:
             target_vram_gb=effective_vram,
             selector=f"slurm:{self.config.partition}/{self.config.gres}",
         )
+        pre_commands: list[tuple[str, ...]] = []
+        if verified_inputs is not None:
+            pre_commands.extend(self.build_input_staging_commands(spec, verified_inputs))
+        if stage_script or verified_inputs is not None:
+            pre_commands.append(self.build_script_staging_command(spec))
 
-        started = time.monotonic()
-        status: WorkerStatus
-        stdout_text = ""
-        stderr_text = ""
-        try:
-            returncode, stdout_text, stderr_text = runner(spec.submit_command, request.timeout_s)
-            status = "ok" if returncode == 0 else "failed"
-        except subprocess.TimeoutExpired as exc:
-            stdout_text = exc.stdout if isinstance(exc.stdout, str) else ""
-            stderr_text = exc.stderr if isinstance(exc.stderr, str) else ""
-            status = "timeout"
-        elapsed_s = max(0.0, time.monotonic() - started)
+        def _poller(slurm_job_id: str) -> WorkerStatus:
+            return self.poll_job_state(
+                slurm_job_id,
+                timeout_s=request.timeout_s,
+                poll_interval_s=poll_interval_s,
+                sleep_fn=sleep_fn,
+            )
 
-        worker_result = WorkerResult(
-            artifact_paths=list(spec.expected_artifacts) if status == "ok" else [],
-            artifact_sha256={},
-            stdout_log_sha256=_sha256_text(stdout_text),
-            stderr_log_sha256=_sha256_text(stderr_text),
-            wall_time_s=elapsed_s,
+        return self._execute_live(
+            spec,
+            main_command=spec.submit_command,
+            pre_commands=pre_commands,
             gpu_info=gpu_info,
-            status=status,
+            parse_job_id=True,
+            poller=_poller if poll_completion else None,
+            verify_artifacts=verify_artifacts,
+            fetch_metrics=verify_artifacts or fetch_relaxation_metrics,
         )
-        # Only assign MECHANISTIC_MODEL once output artifacts carry verified SHA-256 digests.
-        badge = (
-            ProvenanceBadge.MECHANISTIC_MODEL
-            if status == "ok" and worker_result.artifact_sha256
-            else ProvenanceBadge.UNAVAILABLE
+
+    def _remote_target(self) -> _RemoteTarget:
+        if self.config.host is None or self.config.user is None:
+            return _RemoteTarget()
+        return _RemoteTarget(
+            ssh_prefix=_build_ssh_prefix(
+                host=self.config.host,
+                user=self.config.user,
+                port=self.config.port,
+                connect_timeout_s=self.config.ssh_connect_timeout_s,
+                strict_host_key_checking=self.config.strict_host_key_checking,
+            ),
+            scp_prefix=_build_scp_prefix(
+                port=self.config.port,
+                connect_timeout_s=self.config.ssh_connect_timeout_s,
+                strict_host_key_checking=self.config.strict_host_key_checking,
+            ),
+            destination=f"{self.config.user}@{self.config.host}",
         )
-        return RemoteDispatchResult(
-            request=request,
-            spec=spec,
-            vram_check=vram_check,
-            dry_run=False,
-            executed=True,
-            provenance_badge=badge,
-            worker_result=worker_result,
-            blocked_reason=None,
+
+    def build_script_staging_command(self, spec: SlurmBatchSpec) -> tuple[str, ...]:
+        """Build a shlex-safe command writing ``spec.sbatch_script`` to its remote path."""
+        script = (
+            f"mkdir -p {shlex.quote(spec.remote_work_dir)} && "
+            f"printf '%s' {shlex.quote(spec.sbatch_script)} > "
+            f"{shlex.quote(spec.remote_script_path)}"
         )
+        return self._remote_target().shell(script)
+
+    def poll_job_state(
+        self,
+        job_id: str,
+        *,
+        timeout_s: int,
+        poll_interval_s: float = 5.0,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ) -> WorkerStatus:
+        """Poll ``sacct`` until a terminal state or ``timeout_s`` elapses (-> ``"timeout"``).
+
+        Sleeps ``poll_interval_s`` via ``sleep_fn`` between polls; at most
+        ``ceil(timeout_s / poll_interval_s)`` polls are issued.
+        """
+        _validate_poll_interval(poll_interval_s)
+        if timeout_s <= 0:
+            msg = f"timeout_s must be > 0, got {timeout_s!r}"
+            raise ValueError(msg)
+        command = self._remote_target().exec(build_sacct_command(job_id))
+        runner = self._runner()
+        max_polls = max(1, math.ceil(timeout_s / poll_interval_s))
+        deadline = time.monotonic() + timeout_s
+        consecutive_errors = 0
+        for attempt in range(max_polls):
+            remaining = max(1, math.ceil(deadline - time.monotonic()))
+            returncode, stdout_text, _ = _invoke(
+                runner, command, min(remaining, _AUX_COMMAND_TIMEOUT_S)
+            )
+            if returncode == 0:
+                consecutive_errors = 0
+                mapped = slurm_state_to_status(parse_sacct_state(stdout_text))
+                if mapped is not None:
+                    return mapped
+            else:
+                consecutive_errors += 1
+                if consecutive_errors >= _MAX_CONSECUTIVE_SACCT_ERRORS:
+                    return "failed"
+            if attempt + 1 >= max_polls or time.monotonic() >= deadline:
+                break
+            sleep_fn(min(poll_interval_s, max(0.0, deadline - time.monotonic())))
+        # Best effort: do not leave an over-time GPU job running remotely.
+        _invoke(
+            runner,
+            self._remote_target().exec(("scancel", job_id)),
+            _AUX_COMMAND_TIMEOUT_S,
+        )
+        return "timeout"
 
 
 __all__ = [
@@ -1294,11 +1861,14 @@ __all__ = [
     "DEFAULT_OPENMM_RELAX_MIN_VRAM_GB",
     "DEFAULT_SLURM_FOLDING_IMAGES",
     "DEFAULT_SLURM_OPENMM_IMAGE",
+    "SLURM_TERMINAL_STATES",
     "CommandRunner",
     "FoldingRuntimeOptions",
     "FoldingTool",
     "ImplicitSolventModel",
+    "InputChecksumMismatchError",
     "OpenMMRelaxationConfig",
+    "OpenMMRelaxationMetrics",
     "RemoteDispatchResult",
     "SSHDockerConfig",
     "SSHDockerExecutionSpec",
@@ -1307,7 +1877,15 @@ __all__ = [
     "SlurmConfig",
     "SlurmWorkerAdapter",
     "VRAMGateError",
+    "build_sacct_command",
+    "compute_file_sha256",
     "evaluate_vram_gate",
     "format_slurm_time",
     "parse_folding_tool_name",
+    "parse_openmm_relaxation_metrics",
+    "parse_sacct_state",
+    "parse_sbatch_job_id",
+    "parse_sha256sum_output",
+    "slurm_state_to_status",
+    "verify_local_inputs",
 ]

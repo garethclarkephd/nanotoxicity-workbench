@@ -621,7 +621,7 @@ def test_all_ten_mcp_tools_registered_and_callable_on_fixtures(tmp_path: Path) -
     )
     assert "error" not in worker_data
     assert worker_data["dry_run"] is True
-    assert worker_data["provenance_badge"] == "not_modeled"
+    assert worker_data["provenance_badge"] == "unavailable"
 
     # 10. generate_oecd_aop_report (built from scorecard payload)
     aop_data = _call_mcp_tool(

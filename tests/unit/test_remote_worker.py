@@ -8,9 +8,12 @@ example hostnames, and injected mock command runners.
 from __future__ import annotations
 
 import hashlib
+import json
+import shlex
 import socket
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -25,7 +28,9 @@ from nanotox_workbench.workers.remote import (
     FoldingRuntimeOptions,
     FoldingTool,
     ImplicitSolventModel,
+    InputChecksumMismatchError,
     OpenMMRelaxationConfig,
+    OpenMMRelaxationMetrics,
     RemoteDispatchResult,
     SlurmBatchSpec,
     SlurmConfig,
@@ -34,9 +39,14 @@ from nanotox_workbench.workers.remote import (
     SSHDockerExecutionSpec,
     SSHDockerWorkerAdapter,
     VRAMGateError,
+    compute_file_sha256,
     evaluate_vram_gate,
     format_slurm_time,
     parse_folding_tool_name,
+    parse_openmm_relaxation_metrics,
+    parse_sbatch_job_id,
+    parse_sha256sum_output,
+    verify_local_inputs,
 )
 from nanotox_workbench.workers.spec import WorkerRequest, WorkerResult
 
@@ -461,3 +471,578 @@ def test_validation_rejects_backend_mismatch_injection_and_bad_configs() -> None
 
     assert format_slurm_time(3600) == "01:00:00"
     assert format_slurm_time(90061) == "1-01:01:01"
+
+
+# ---------------------------------------------------------------------------
+# Opt-in live lifecycle: input staging, Slurm polling, artifact verification,
+# and OpenMM relaxation metrics (all through a mocked CommandRunner).
+# ---------------------------------------------------------------------------
+
+RunnerResponse = tuple[int, str, str]
+ScriptedResponse = list[RunnerResponse] | Callable[[Sequence[str]], RunnerResponse]
+
+
+def _classify_command(argv: Sequence[str]) -> str:
+    """Classify a recorded CommandRunner argv into a lifecycle stage label."""
+    if argv[0] in {"scp", "cp"}:
+        return "copy"
+    joined = " ".join(argv)
+    for token, label in (
+        ("docker run", "docker"),
+        ("printf", "stage_script"),
+        ("sbatch ", "sbatch"),
+        ("sacct", "sacct"),
+        ("sha256sum", "sha256sum"),
+        ("cat ", "cat"),
+        ("mkdir -p", "mkdir"),
+    ):
+        if token in joined:
+            return label
+    return "sbatch" if argv[0] == "sbatch" else "unknown"
+
+
+def _inner_argv(argv: Sequence[str]) -> list[str]:
+    """Return the remote argv (unwrapping an ``ssh ... -- <cmd>`` prefix)."""
+    if argv[0] == "ssh":
+        return shlex.split(argv[-1])
+    return list(argv)
+
+
+def _sha256sum_ok(argv: Sequence[str], omit: frozenset[str] = frozenset()) -> RunnerResponse:
+    paths = [tok for tok in _inner_argv(argv)[1:] if tok != "--"]
+    lines = [f"{_sha256(path)}  {path}" for path in paths if path not in omit]
+    return (1 if omit else 0, "\n".join(lines) + "\n", "")
+
+
+class _ScriptedRunner:
+    """Mock CommandRunner returning scripted responses per lifecycle stage."""
+
+    def __init__(self, responses: dict[str, ScriptedResponse] | None = None) -> None:
+        self.responses = dict(responses or {})
+        self.calls: list[tuple[str, tuple[str, ...], int]] = []
+
+    @property
+    def kinds(self) -> list[str]:
+        return [kind for kind, _, _ in self.calls]
+
+    def __call__(self, argv: Sequence[str], timeout_s: int) -> RunnerResponse:
+        kind = _classify_command(argv)
+        self.calls.append((kind, tuple(argv), timeout_s))
+        scripted = self.responses.get(kind)
+        if scripted is None:
+            if kind == "sbatch":
+                return (0, "Submitted batch job 424242\n", "")
+            if kind == "sha256sum":
+                return _sha256sum_ok(argv)
+            return (0, "", "")
+        if callable(scripted):
+            return scripted(argv)
+        if len(scripted) > 1:
+            return scripted.pop(0)
+        return scripted[0]
+
+
+def _write_inputs(tmp_path: Path) -> tuple[dict[str, str], dict[str, Path]]:
+    contents = {
+        "complex_a.yaml": b"sequences:\n  - protein: {id: A}\n",
+        "protein_b.fasta": b">B\nMKTAYIAKQR\n",
+    }
+    hashes: dict[str, str] = {}
+    paths: dict[str, Path] = {}
+    for name, payload in contents.items():
+        path = tmp_path / name
+        path.write_bytes(payload)
+        hashes[name] = hashlib.sha256(payload).hexdigest()
+        paths[name] = path
+    return hashes, paths
+
+
+_VALID_METRICS_JSON = json.dumps(
+    {
+        "delta_rmsd_angstrom": 0.84,
+        "delta_potential_energy_kj_mol": -1532.5,
+        "implicit_solvent": "OBC2",
+    }
+)
+
+
+def test_input_sha_mismatch_rejected_before_any_remote_command(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Local input checksum, name, or existence mismatches raise before any runner call."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+    runner = _ScriptedRunner()
+
+    ssh = SSHDockerWorkerAdapter(_ssh_config(), command_runner=runner)
+    slurm = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    ssh_req = ssh.build_request(FoldingTool.BOLTZ, hashes)
+    slurm_req = slurm.build_request(FoldingTool.BOLTZ, hashes)
+
+    tampered = dict(paths)
+    (tmp_path / "tampered.fasta").write_bytes(b">B\nMKTAYIAKQX\n")
+    tampered["protein_b.fasta"] = tmp_path / "tampered.fasta"
+
+    with pytest.raises(InputChecksumMismatchError, match=r"protein_b\.fasta"):
+        ssh.run(ssh_req, dry_run=False, local_input_paths=tampered)
+    with pytest.raises(InputChecksumMismatchError, match="SHA-256"):
+        slurm.run(slurm_req, dry_run=False, local_input_paths=tampered, stage_script=True)
+
+    renamed = {"complex_a.yaml": paths["complex_a.yaml"], "other.fasta": paths["protein_b.fasta"]}
+    with pytest.raises(InputChecksumMismatchError, match=r"other\.fasta"):
+        ssh.run(ssh_req, dry_run=False, local_input_paths=renamed)
+
+    missing = dict(paths)
+    missing["complex_a.yaml"] = tmp_path / "does_not_exist.yaml"
+    with pytest.raises(InputChecksumMismatchError, match="does not exist"):
+        slurm.run(slurm_req, dry_run=False, local_input_paths=missing)
+
+    assert issubclass(InputChecksumMismatchError, ValueError)
+    assert runner.calls == []
+
+    verified = verify_local_inputs(ssh_req, paths)
+    assert list(verified) == sorted(hashes)
+    assert all(path.is_absolute() for path in verified.values())
+    assert compute_file_sha256(paths["protein_b.fasta"]) == hashes["protein_b.fasta"]
+
+
+def test_ssh_docker_stages_inputs_runs_and_verifies_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """SSH+Docker live run: mkdir, scp uploads, docker run, then sha256sum verification."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+    runner = _ScriptedRunner()
+    adapter = SSHDockerWorkerAdapter(_ssh_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, hashes, timeout_s=900)
+
+    result = adapter.run(req, dry_run=False, local_input_paths=paths, verify_artifacts=True)
+
+    assert runner.kinds == ["mkdir", "copy", "copy", "docker", "sha256sum"]
+    remote_inputs = f"{result.spec.remote_work_dir}/inputs"
+    mkdir_inner = _inner_argv(runner.calls[0][1])
+    assert mkdir_inner[:2] == ["mkdir", "-p"]
+    assert remote_inputs in mkdir_inner
+
+    for (_, scp_argv, timeout_s), name in zip(runner.calls[1:3], sorted(hashes), strict=True):
+        assert scp_argv[0] == "scp"
+        assert "BatchMode=yes" in scp_argv
+        assert scp_argv[scp_argv.index("-P") + 1] == "2222"
+        assert scp_argv[-3] == "--"
+        assert ":" not in scp_argv[-2]
+        assert Path(scp_argv[-2]).resolve() == paths[name].resolve()
+        assert scp_argv[-1] == f"researcher@gpu-lab.example.org:{remote_inputs}/{name}"
+        assert timeout_s == 900
+
+    assert runner.calls[3][1] == result.spec.ssh_command
+    sha_inner = _inner_argv(runner.calls[4][1])
+    assert sha_inner == ["sha256sum", "--", *result.spec.expected_artifacts]
+
+    assert result.worker_result is not None
+    assert result.worker_result.status == "ok"
+    assert result.worker_result.artifact_sha256 == {
+        path: _sha256(path) for path in result.spec.expected_artifacts
+    }
+    assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
+    assert result.relaxation_metrics is None
+    assert result.slurm_job_id is None
+
+
+def test_slurm_stages_inputs_and_script_before_sbatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Slurm live run stages inputs, then the sbatch script, then submits via sbatch."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+    runner = _ScriptedRunner()
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.CHAI, hashes)
+
+    result = adapter.run(req, dry_run=False, local_input_paths=paths)
+
+    assert runner.kinds == ["mkdir", "copy", "copy", "stage_script", "sbatch"]
+    stage_argv = runner.calls[3][1]
+    assert stage_argv[0] == "ssh"
+    assert isinstance(result.spec, SlurmBatchSpec)
+    tokens = shlex.split(stage_argv[-1])
+    assert result.spec.sbatch_script in tokens
+    assert tokens[-2:] == [">", result.spec.remote_script_path]
+    assert runner.calls[4][1] == result.spec.submit_command
+    assert result.slurm_job_id == "424242"
+    assert result.worker_result is not None
+    assert result.worker_result.status == "ok"
+    assert result.provenance_badge is ProvenanceBadge.UNAVAILABLE
+
+    script_only = _ScriptedRunner()
+    local_slurm = SlurmWorkerAdapter(
+        _slurm_config(host=None, user=None), command_runner=script_only
+    )
+    local_req = local_slurm.build_request(FoldingTool.CHAI, hashes)
+    local_res = local_slurm.run(local_req, dry_run=False, stage_script=True)
+    assert script_only.kinds == ["stage_script", "sbatch"]
+    assert script_only.calls[0][1][:2] == ("sh", "-c")
+    assert local_res.slurm_job_id == "424242"
+
+
+def test_slurm_staging_failure_skips_submission(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failed upload marks the run failed and never calls sbatch."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+    runner = _ScriptedRunner({"copy": [(1, "", "scp: permission denied")]})
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, hashes)
+
+    result = adapter.run(req, dry_run=False, local_input_paths=paths)
+    assert "sbatch" not in runner.kinds
+    assert result.worker_result is not None
+    assert result.worker_result.status == "failed"
+    assert result.worker_result.stderr_log_sha256 == _sha256("scp: permission denied")
+    assert result.provenance_badge is ProvenanceBadge.UNAVAILABLE
+    assert result.slurm_job_id is None
+
+
+@pytest.mark.parametrize(
+    ("stdout", "expected"),
+    [
+        ("Submitted batch job 12345\n", "12345"),
+        ("Submitted batch job 7", "7"),
+        ("sbatch: note: GPU partition\nSubmitted batch job 991\n", "991"),
+    ],
+)
+def test_parse_sbatch_job_id_accepts_canonical_output(stdout: str, expected: str) -> None:
+    assert parse_sbatch_job_id(stdout) == expected
+
+
+@pytest.mark.parametrize(
+    "stdout",
+    [
+        "",
+        "Submitted batch job abc\n",
+        "Submitted batch job 12;rm -rf /\n",
+        "Job 12345 submitted\n",
+        "xSubmitted batch job 12345\n",
+        "Submitted batch job 1\nSubmitted batch job 2\n",
+    ],
+)
+def test_parse_sbatch_job_id_rejects_malformed_output(stdout: str) -> None:
+    with pytest.raises(ValueError, match="sbatch"):
+        parse_sbatch_job_id(stdout)
+
+
+@pytest.mark.parametrize(
+    ("terminal_state", "expected_status"),
+    [
+        ("COMPLETED", "ok"),
+        ("FAILED", "failed"),
+        ("TIMEOUT", "timeout"),
+        ("CANCELLED by 1001", "failed"),
+        ("NODE_FAIL", "failed"),
+        ("OUT_OF_MEMORY", "failed"),
+    ],
+)
+def test_slurm_sacct_polling_maps_terminal_states(
+    terminal_state: str, expected_status: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """sacct polling sleeps between non-terminal polls and maps terminal states."""
+    _forbid_live_io(monkeypatch)
+    runner = _ScriptedRunner(
+        {
+            "sacct": [
+                (0, "", ""),
+                (0, "PENDING\n", ""),
+                (0, "RUNNING\nRUNNING\n", ""),
+                (0, f"{terminal_state}\n{terminal_state}\n", ""),
+            ]
+        }
+    )
+    sleeps: list[float] = []
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs(), timeout_s=3600)
+
+    result = adapter.run(
+        req,
+        dry_run=False,
+        poll_completion=True,
+        poll_interval_s=2.5,
+        sleep_fn=sleeps.append,
+    )
+
+    assert runner.kinds == ["sbatch", "sacct", "sacct", "sacct", "sacct"]
+    sacct_inner = _inner_argv(runner.calls[1][1])
+    assert sacct_inner == [
+        "sacct",
+        "-X",
+        "-j",
+        "424242",
+        "--format=State",
+        "--noheader",
+        "--parsable2",
+    ]
+    assert sleeps == [2.5, 2.5, 2.5]
+    assert result.slurm_job_id == "424242"
+    assert result.worker_result is not None
+    assert result.worker_result.status == expected_status
+    assert result.provenance_badge is ProvenanceBadge.UNAVAILABLE
+    if expected_status != "ok":
+        assert result.worker_result.artifact_paths == []
+
+
+def test_slurm_polling_exhausts_timeout_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A job that never reaches a terminal state within timeout_s maps to 'timeout'."""
+    _forbid_live_io(monkeypatch)
+    runner = _ScriptedRunner({"sacct": [(0, "RUNNING\n", "")]})
+    sleeps: list[float] = []
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.AF2, _sample_inputs(), timeout_s=10)
+
+    result = adapter.run(
+        req, dry_run=False, poll_completion=True, poll_interval_s=5.0, sleep_fn=sleeps.append
+    )
+    assert runner.kinds == ["sbatch", "sacct", "sacct", "unknown"]
+    assert _inner_argv(runner.calls[-1][1]) == ["scancel", "424242"]
+    assert sleeps == [5.0]
+    assert result.worker_result is not None
+    assert result.worker_result.status == "timeout"
+
+    state = adapter.poll_job_state(
+        "31337", timeout_s=5, poll_interval_s=5.0, sleep_fn=sleeps.append
+    )
+    assert state == "timeout"
+    assert sleeps == [5.0]
+
+
+def test_slurm_polling_requires_parseable_job_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Polling with unparseable sbatch stdout fails without issuing sacct."""
+    _forbid_live_io(monkeypatch)
+    runner = _ScriptedRunner({"sbatch": [(0, "Job queued somewhere\n", "")]})
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs())
+
+    result = adapter.run(req, dry_run=False, poll_completion=True, sleep_fn=lambda _s: None)
+    assert runner.kinds == ["sbatch"]
+    assert result.worker_result is not None
+    assert result.worker_result.status == "failed"
+    assert result.slurm_job_id is None
+
+
+def test_slurm_full_lifecycle_verifies_artifacts_and_relaxation_metrics(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Staging -> sbatch -> sacct -> sha256sum -> metrics yields a verified mechanistic result."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+    runner = _ScriptedRunner(
+        {"sacct": [(0, "COMPLETED\n", "")], "cat": [(0, _VALID_METRICS_JSON, "")]}
+    )
+    relax = OpenMMRelaxationConfig(enabled=True)
+    adapter = SlurmWorkerAdapter(_slurm_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, hashes, relaxation=relax)
+
+    result = adapter.run(
+        req,
+        dry_run=False,
+        relaxation=relax,
+        local_input_paths=paths,
+        poll_completion=True,
+        sleep_fn=lambda _s: None,
+        verify_artifacts=True,
+    )
+
+    assert runner.kinds == [
+        "mkdir",
+        "copy",
+        "copy",
+        "stage_script",
+        "sbatch",
+        "sacct",
+        "sha256sum",
+        "cat",
+    ]
+    cat_inner = _inner_argv(runner.calls[-1][1])
+    assert cat_inner[0] == "cat"
+    assert cat_inner[-1].endswith("/outputs/openmm_delta_rmsd.json")
+    assert result.worker_result is not None
+    assert result.worker_result.status == "ok"
+    assert set(result.worker_result.artifact_sha256) == set(result.spec.expected_artifacts)
+    assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
+    assert isinstance(result.relaxation_metrics, OpenMMRelaxationMetrics)
+    assert result.relaxation_metrics.delta_rmsd_angstrom == pytest.approx(0.84)
+    assert result.relaxation_metrics.delta_potential_energy_kj_mol == pytest.approx(-1532.5)
+
+
+def test_artifact_verification_missing_or_malformed_digest_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing artifacts or malformed sha256sum output yield 'failed' + UNAVAILABLE."""
+    _forbid_live_io(monkeypatch)
+    probe = SSHDockerWorkerAdapter(_ssh_config())
+    req = probe.build_request(FoldingTool.CHAI, _sample_inputs())
+    missing_path = probe.build_spec(req).expected_artifacts[-1]
+
+    def _missing(argv: Sequence[str]) -> RunnerResponse:
+        return _sha256sum_ok(argv, frozenset({missing_path}))
+
+    missing_runner = _ScriptedRunner({"sha256sum": _missing})
+    missing = SSHDockerWorkerAdapter(_ssh_config(), command_runner=missing_runner).run(
+        req, dry_run=False, verify_artifacts=True
+    )
+    assert missing_runner.kinds == ["docker", "sha256sum"]
+    assert missing.worker_result is not None
+    assert missing.worker_result.status == "failed"
+    assert missing.worker_result.artifact_sha256 == {}
+    assert missing.worker_result.artifact_paths == []
+    assert missing.provenance_badge is ProvenanceBadge.UNAVAILABLE
+
+    def _malformed(argv: Sequence[str]) -> RunnerResponse:
+        lines = [f"{'z' * 64}  {path}" for path in _inner_argv(argv)[1:]]
+        return (0, "\n".join(lines), "")
+
+    malformed_runner = _ScriptedRunner({"sha256sum": _malformed})
+    malformed = SSHDockerWorkerAdapter(_ssh_config(), command_runner=malformed_runner).run(
+        req, dry_run=False, verify_artifacts=True
+    )
+    assert malformed.worker_result is not None
+    assert malformed.worker_result.status == "failed"
+    assert malformed.provenance_badge is ProvenanceBadge.UNAVAILABLE
+
+    expected = ("/w/outputs/a.cif", "/w/outputs/b.json")
+    good = "\n".join(f"{_sha256(p).upper()} *{p}" for p in expected)
+    assert parse_sha256sum_output(good, expected) == {p: _sha256(p) for p in expected}
+    with pytest.raises(ValueError, match="missing"):
+        parse_sha256sum_output(f"{_sha256('a')}  {expected[0]}\n", expected)
+    with pytest.raises(ValueError, match="malformed"):
+        parse_sha256sum_output("not-a-digest  /w/outputs/a.cif\n", expected)
+
+
+def test_invalid_relaxation_metrics_mark_run_failed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """NaN metrics from the remote OpenMM stage fail the run and keep metrics None."""
+    _forbid_live_io(monkeypatch)
+    nan_json = '{"delta_rmsd_angstrom": NaN, "delta_potential_energy_kj_mol": 1.0}'
+    runner = _ScriptedRunner({"cat": [(0, nan_json, "")]})
+    relax = OpenMMRelaxationConfig(enabled=True)
+    adapter = SSHDockerWorkerAdapter(_ssh_config(), command_runner=runner)
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs(), relaxation=relax)
+
+    result = adapter.run(req, dry_run=False, relaxation=relax, verify_artifacts=True)
+    assert runner.kinds == ["docker", "sha256sum", "cat"]
+    assert result.worker_result is not None
+    assert result.worker_result.status == "failed"
+    assert result.relaxation_metrics is None
+    assert result.provenance_badge is ProvenanceBadge.UNAVAILABLE
+
+    plain_runner = _ScriptedRunner()
+    plain = SSHDockerWorkerAdapter(_ssh_config(), command_runner=plain_runner)
+    plain_req = plain.build_request(FoldingTool.BOLTZ, _sample_inputs())
+    plain_res = plain.run(plain_req, dry_run=False, verify_artifacts=True)
+    assert "cat" not in plain_runner.kinds
+    assert plain_res.relaxation_metrics is None
+
+
+def test_parse_openmm_relaxation_metrics_valid_and_invalid() -> None:
+    """Metrics parser enforces finite non-negative RMSD and finite energy deltas."""
+    metrics = parse_openmm_relaxation_metrics(_VALID_METRICS_JSON)
+    assert metrics.delta_rmsd_angstrom == pytest.approx(0.84)
+    assert metrics.delta_potential_energy_kj_mol == pytest.approx(-1532.5)
+    zero = parse_openmm_relaxation_metrics(
+        '{"delta_rmsd_angstrom": 0, "delta_potential_energy_kj_mol": 0}'
+    )
+    assert zero.delta_rmsd_angstrom == 0.0
+
+    invalid_payloads = [
+        '{"delta_rmsd_angstrom": -0.1, "delta_potential_energy_kj_mol": -10.0}',
+        '{"delta_rmsd_angstrom": NaN, "delta_potential_energy_kj_mol": -10.0}',
+        '{"delta_rmsd_angstrom": 0.5, "delta_potential_energy_kj_mol": Infinity}',
+        '{"delta_rmsd_angstrom": 0.5, "delta_potential_energy_kj_mol": 1e400}',
+        '{"delta_rmsd_angstrom": "0.5", "delta_potential_energy_kj_mol": -10.0}',
+        '{"delta_rmsd_angstrom": true, "delta_potential_energy_kj_mol": -10.0}',
+        '{"delta_rmsd_angstrom": 0.5}',
+        "[0.5, -10.0]",
+        "not json",
+    ]
+    for raw in invalid_payloads:
+        with pytest.raises(ValueError):
+            parse_openmm_relaxation_metrics(raw)
+
+
+def test_relaxation_metrics_forbidden_on_dry_run_or_failed_result() -> None:
+    """RemoteDispatchResult rejects relaxation metrics or job IDs on dry-run results."""
+    adapter = SSHDockerWorkerAdapter(_ssh_config())
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs())
+    dry = adapter.run(req)
+    metrics = parse_openmm_relaxation_metrics(_VALID_METRICS_JSON)
+    payload = dry.model_dump()
+    payload["relaxation_metrics"] = metrics.model_dump()
+    with pytest.raises(ValidationError, match="relaxation_metrics"):
+        RemoteDispatchResult.model_validate(payload)
+
+    payload["relaxation_metrics"] = None
+    payload["slurm_job_id"] = "123"
+    with pytest.raises(ValidationError, match="slurm_job_id"):
+        RemoteDispatchResult.model_validate(payload)
+
+
+def test_lifecycle_flags_are_validated_and_inert_in_dry_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """dry_run=True stays zero-subprocess and identical to a plain plan with all flags set."""
+    _forbid_live_io(monkeypatch)
+    hashes, paths = _write_inputs(tmp_path)
+
+    def _spy_runner(argv: Sequence[str], timeout_s: int) -> RunnerResponse:
+        msg = "command_runner must not be called in dry_run mode"
+        raise AssertionError(msg)
+
+    relax = OpenMMRelaxationConfig(enabled=True)
+    ssh = SSHDockerWorkerAdapter(_ssh_config(), command_runner=_spy_runner)
+    ssh_req = ssh.build_request(FoldingTool.BOLTZ, hashes, relaxation=relax)
+    ssh_plain = ssh.run(ssh_req, relaxation=relax)
+    ssh_flagged = ssh.run(ssh_req, relaxation=relax, local_input_paths=paths, verify_artifacts=True)
+    assert ssh_flagged == ssh_plain
+    assert ssh_flagged.relaxation_metrics is None
+
+    slurm = SlurmWorkerAdapter(_slurm_config(), command_runner=_spy_runner)
+    slurm_req = slurm.build_request(FoldingTool.CHAI, hashes, relaxation=relax)
+    slurm_plain = slurm.run(slurm_req, relaxation=relax)
+    slurm_flagged = slurm.run(
+        slurm_req,
+        relaxation=relax,
+        local_input_paths=paths,
+        stage_script=True,
+        poll_completion=True,
+        poll_interval_s=1.0,
+        sleep_fn=lambda _s: None,
+        verify_artifacts=True,
+    )
+    assert slurm_flagged == slurm_plain
+    assert slurm_flagged.slurm_job_id is None
+    assert slurm_flagged.relaxation_metrics is None
+
+    with pytest.raises(ValueError, match="poll_completion"):
+        slurm.run(slurm_req, verify_artifacts=True)
+    with pytest.raises(ValueError, match="poll_interval_s"):
+        slurm.run(slurm_req, poll_completion=True, poll_interval_s=0.0)
+    with pytest.raises(ValueError, match="poll_interval_s"):
+        slurm.run(slurm_req, poll_completion=True, poll_interval_s=float("nan"))
+
+
+def test_audit_fixes_job_id_cluster_suffix_duplicates_and_spec_path_validation() -> None:
+    """Federated sbatch output parses, job id 0 is rejected, and bad paths cannot enter specs."""
+    assert parse_sbatch_job_id("Submitted batch job 12 on cluster gpu1\n") == "12"
+    with pytest.raises(ValueError):
+        parse_sbatch_job_id("Submitted batch job 0\n")
+
+    digest = "a" * 64
+    with pytest.raises(ValueError, match="duplicate"):
+        parse_sha256sum_output(f"{digest}  /w/a\n{digest}  /w/a\n", ["/w/a"])
+    with pytest.raises(ValueError, match="unexpected"):
+        parse_sha256sum_output(f"{digest}  /w/a\n{digest}  /w/b\n", ["/w/a"])
+
+    adapter = SlurmWorkerAdapter(_slurm_config())
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs())
+    spec = adapter.run(req, dry_run=True).spec
+    with pytest.raises(ValueError):
+        type(spec).model_validate({**spec.model_dump(), "expected_artifacts": ("/w/../etc/x",)})
+    with pytest.raises(ValueError):
+        type(spec).model_validate({**spec.model_dump(), "remote_work_dir": "-rf"})

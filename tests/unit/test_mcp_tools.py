@@ -141,7 +141,7 @@ def test_plan_remote_gpu_worker_happy_path_is_dry_run() -> None:
     assert data["dry_run"] is True
     assert data["spec"]["dry_run"] is True
     assert data["checks"][0]["status"] in {"pass", "warn", "fail"}
-    assert data["provenance_badge"] == "not_modeled"
+    assert data["provenance_badge"] == "unavailable"
 
 
 def test_plan_remote_gpu_worker_invalid_input_is_structured_error() -> None:

@@ -191,7 +191,7 @@ Toxicity reporting connects molecular initiating events (MIEs) through key event
   - `calibrated_ml`: predicted by a group-cross-validated model **inside its applicability domain**, accompanied by CV metrics and uncertainty bounds.
   - `out_of_domain`: assigned when the applicability-domain test fails; the scorecard then sets its overall verdict to `refused`.
   - `not_modeled`: quantity lies outside workbench scope or lacks required input data (`value` is `None`).
-  - `unavailable`: required local resource is missing (such as an uncached structure file) or a remote GPU job was only planned in dry-run mode (`value` is `None`; note that the `plan_remote_gpu_worker` MCP wrapper currently badges dry-run plans `not_modeled`, whereas `RemoteDispatchResult` uses `unavailable`).
+  - `unavailable`: required local resource is missing (such as an uncached structure file) or a remote GPU job was only planned in dry-run mode (`value` is `None`); both `RemoteDispatchResult` and the `plan_remote_gpu_worker` MCP wrapper badge dry-run plans `unavailable`.
 
 ---
 
@@ -206,7 +206,7 @@ To run comfortably on standard laptops and 8 GB VRAM workstations while supporti
 - **Installation check (`nanotox doctor`):** verifies Python 3.12+, checks that the MCP server registers its 10 tools without eagerly importing the heavy scientific stacks, embeds a single conformer via RDKit ETKDGv3, parses the YAML data manifest, and reports cached structure files that pass their checksums (an empty cache passes). `--compile-bytecode` precompiles dependencies, and `nanotox fetch` downloads manifest sources with sha256 verification. Clean-checkout target from `uv sync` to passing output is under 5 minutes.
 - **Worker contract (`workers/spec.py`):** Pydantic `WorkerRequest` (tool identifier, input SHA-256 hashes, `min_vram_gb`, wall-time limit, and backend `cache` | `local_subprocess` | `ssh_docker` | `slurm`) paired with `WorkerResult` (artifact paths, digests, logs, runtime, and device metadata).
 - **Sidecar worker environments (isolated from the base package):**
-  - `envs/folding` — Boltz / Chai / AlphaFold on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Tutorials and evaluations read coordinates from the local AFDB/PDB cache instead.
+  - `envs/folding` — Boltz / Chai / AlphaFold on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Live runs (`dry_run=False`) add opt-in lifecycle stages through the injected `CommandRunner`: SHA-256 verification of `local_input_paths` before any upload (`InputChecksumMismatchError`), `mkdir -p` + `scp` staging, Slurm sbatch-script staging, job-ID parsing and bounded `sacct` polling, `sha256sum` artifact verification, and validated `OpenMMRelaxationMetrics` (`RemoteDispatchResult.relaxation_metrics`, `None` on dry-run or failed runs). Tutorials and evaluations read coordinates from the local AFDB/PDB cache instead.
   - `envs/openmm` — short implicit-solvent OpenMM relaxation for $\Delta\text{RMSD}$ estimation.
   - `envs/ml-gpu` — reserved for Phase 2 graph or spectral neural encoders.
 

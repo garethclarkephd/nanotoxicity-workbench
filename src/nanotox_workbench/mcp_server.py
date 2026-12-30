@@ -362,7 +362,7 @@ def plan_remote_gpu_worker(
         "backend": backend,
         "spec": _jsonable(spec),
         "checks": _jsonable([spec.vram_check]),
-        "provenance_badge": ProvenanceBadge.NOT_MODELED.value,
+        "provenance_badge": ProvenanceBadge.UNAVAILABLE.value,
     }
 
 

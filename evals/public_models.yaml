@@ -27,3 +27,31 @@ public_models:
     provider_family: claude
     release_date: "2026-11-09"
     status: ga
+
+  # Official: Google Gemini API / Vertex AI GA release on June 17, 2025
+  # (https://ai.google.dev/gemini-api/docs/models). Verify current lifecycle
+  # status before publishing reports, as Google may deprecate or reroute legacy IDs.
+  - id: gemini-2.5-pro
+    provider_family: gemini
+    release_date: "2025-06-17"
+    status: ga
+  # Official: Google Gemini API / Vertex AI GA release on June 17, 2025
+  # (https://ai.google.dev/gemini-api/docs/models). Verify current lifecycle
+  # status before publishing reports, as Google may deprecate or reroute legacy IDs.
+  - id: gemini-2.5-flash
+    provider_family: gemini
+    release_date: "2025-06-17"
+    status: ga
+
+  # Official: OpenAI API release announcement on April 14, 2025
+  # (https://openai.com/index/gpt-4-1/).
+  - id: gpt-4.1
+    provider_family: openai
+    release_date: "2025-04-14"
+    status: ga
+  # Official: OpenAI API release announcement on April 16, 2025
+  # (https://openai.com/index/introducing-o3-and-o4-mini/).
+  - id: o4-mini
+    provider_family: openai
+    release_date: "2025-04-16"
+    status: ga
