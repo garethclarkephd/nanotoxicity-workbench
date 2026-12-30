@@ -144,6 +144,192 @@ sources:
       (UniProt P01024). RCSB PDB usage policy:
       https://www.rcsb.org/pages/usage-policy.
 
+  - source_id: afdb_apoa1_p02647
+    name: "AlphaFold DB predicted structure - Human Apolipoprotein A-I (ApoA1, UniProt P02647)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02647-F1-model_v6.cif"
+    doi_or_accession: "AF-P02647-F1 (UniProt: P02647)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02647-F1
+      (UniProt P02647), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P02647-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P02647 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: afdb_igg_fc_p01857
+    name: "AlphaFold DB predicted structure - Human IgG1 Heavy Constant Chain / Fc (IGHG1, UniProt P01857)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P01857-F1-model_v6.cif"
+    doi_or_accession: "AF-P01857-F1 (UniProt: P01857)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P01857-F1
+      (UniProt P01857), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P01857-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P01857 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: afdb_fibrinogen_alpha_p02671
+    name: "AlphaFold DB predicted structure - Human Fibrinogen Alpha Chain (FGA, UniProt P02671)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02671-F1-model_v6.cif"
+    doi_or_accession: "AF-P02671-F1 (UniProt: P02671)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02671-F1
+      (UniProt P02671), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P02671-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P02671 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: afdb_fibrinogen_beta_p02675
+    name: "AlphaFold DB predicted structure - Human Fibrinogen Beta Chain (FGB, UniProt P02675)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02675-F1-model_v6.cif"
+    doi_or_accession: "AF-P02675-F1 (UniProt: P02675)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02675-F1
+      (UniProt P02675), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P02675-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P02675 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: afdb_fibrinogen_gamma_p02679
+    name: "AlphaFold DB predicted structure - Human Fibrinogen Gamma Chain (FGG, UniProt P02679)"
+    url: "https://alphafold.ebi.ac.uk/files/AF-P02679-F1-model_v6.cif"
+    doi_or_accession: "AF-P02679-F1 (UniProt: P02679)"
+    licence: "Creative Commons Attribution 4.0 International (CC-BY-4.0)"
+    licence_url: "https://creativecommons.org/licenses/by/4.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Varadi, M., Bertoni, D., Magana, P., et al. (2024). AlphaFold Protein
+      Structure Database in 2024: providing structure coverage for over 214
+      million protein sequences. Nucleic Acids Research, 52(D1), D368-D375.
+      https://doi.org/10.1093/nar/gkad1011; AlphaFold DB entry AF-P02679-F1
+      (UniProt P02679), CC-BY-4.0.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      Entry page: https://alphafold.ebi.ac.uk/entry/AF-P02679-F1. REST API
+      endpoint https://alphafold.ebi.ac.uk/api/prediction/P02679 returns active
+      cifUrl/pdbUrl. Confirm active version URL and compute SHA-256 on fetch.
+
+  - source_id: rcsb_pdb_3r2p_apoa1
+    name: "RCSB PDB crystal structure - Human Apolipoprotein A-I (3R2P)"
+    url: "https://files.rcsb.org/download/3R2P.cif"
+    doi_or_accession: "10.2210/pdb3R2P/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Mei, X., & Atkinson, D. (2011). Crystal structure of C-terminal truncated
+      apolipoprotein A-I reveals the assembly of high density lipoprotein (HDL)
+      by dimerization. Journal of Biological Chemistry, 286(44), 38570-38582.
+      https://doi.org/10.1074/jbc.M111.238719; PDB ID: 3R2P
+      (https://doi.org/10.2210/pdb3R2P/pdb); Berman, H.M., et al. (2000).
+      The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      2.2 A experimental crystal structure for UniProt P02647 (human ApoA1;
+      replaces withdrawn/obsolete PDB 2A01). RCSB PDB usage policy:
+      https://www.rcsb.org/pages/usage-policy.
+
+  - source_id: rcsb_pdb_3ave_igg_fc
+    name: "RCSB PDB crystal structure - Human IgG1 Fc Fragment (3AVE)"
+    url: "https://files.rcsb.org/download/3AVE.cif"
+    doi_or_accession: "10.2210/pdb3AVE/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Matsumiya, S., Yamaguchi, Y., Saito, J., et al. (2011). Structural
+      comparison of fucosylated and defucosylated Fc fragments of human
+      immunoglobulin G1. Journal of Molecular Biology, 408(3), 410-419.
+      https://doi.org/10.1016/j.jmb.2011.03.031; PDB ID: 3AVE
+      (https://doi.org/10.2210/pdb3AVE/pdb); Berman, H.M., et al. (2000).
+      The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      2.0 A experimental crystal structure of fucosylated human IgG1 Fc
+      fragment (UniProt P01857). RCSB PDB usage policy:
+      https://www.rcsb.org/pages/usage-policy.
+
+  - source_id: rcsb_pdb_3ghg_fibrinogen
+    name: "RCSB PDB crystal structure - Human Fibrinogen (3GHG)"
+    url: "https://files.rcsb.org/download/3GHG.cif"
+    doi_or_accession: "10.2210/pdb3GHG/pdb"
+    licence: "Creative Commons CC0 1.0 Universal (CC0 1.0) Public Domain Dedication"
+    licence_url: "https://creativecommons.org/publicdomain/zero/1.0/"
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    attribution: >-
+      Kollman, J.M., Pandi, L., Sawaya, M.R., Riley, M., & Doolittle, R.F.
+      (2009). Crystal structure of human fibrinogen. Biochemistry, 48(18),
+      3877-3886. https://doi.org/10.1021/bi802205g; PDB ID: 3GHG
+      (https://doi.org/10.2210/pdb3GHG/pdb); Berman, H.M., et al. (2000).
+      The Protein Data Bank. Nucleic Acids Research, 28(1), 235-242.
+    sha256: pending_fetch
+    verification_status: verified
+    verified_on: "2026-12-30"
+    notes: >-
+      2.9 A experimental crystal structure of hexameric human fibrinogen
+      containing alpha (P02671), beta (P02675), and gamma (P02679) chains.
+      RCSB PDB usage policy: https://www.rcsb.org/pages/usage-policy.
+
   # ===========================================================================
   # 2. Crystal Structure & XRD Reference Entries (Crystallography Open Database)
   # ===========================================================================

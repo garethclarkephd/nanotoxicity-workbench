@@ -238,6 +238,69 @@ def fe3o4_sio2_peg_rgd_fixture() -> NanoparticleSpec:
     )
 
 
+def fe3o4_au_thiol_peg_fixture() -> NanoparticleSpec:
+    """Return the v1.0 Fe3O4@Au@thiol-PEG-cRGDfK benchmark NanoparticleSpec.
+
+    Combines a magnetite core (COD:9007644), an fcc gold shell (COD:9008463),
+    a thiol-anchored oligo-PEG spacer (HS-PEG4-OH, PubChem CID:10465720), and
+    a cyclic RGDfK targeting peptide (PubChem CID:10196873), with all SMILES
+    verified verbatim against data/manifests/v01_sources.yaml.
+    """
+    return NanoparticleSpec(
+        name="Fe3O4@Au@thiol-PEG-cRGDfK",
+        core_material="Fe3O4",
+        core_density_g_cm3=5.20,
+        core=CoreDistribution(
+            distribution=DistributionKind.LOGNORMAL,
+            radius_nm=6.0,
+            sigma_ln=0.20,
+            min_radius_nm=2.5,
+            max_radius_nm=15.0,
+        ),
+        layers=(
+            LayerSpec(
+                material="Au",
+                density_g_cm3=19.32,
+                thickness_nm=3.0,
+                thickness_sd_nm=0.3,
+                porosity=0.02,
+                eccentricity_offset_nm=(0.2, 0.0, 0.0),
+                coverage_fraction=0.94,
+                data_origin=DataOrigin.REAL_PUBLIC,
+                source_id="cod_9008463_gold_au",
+            ),
+        ),
+        ligands=(
+            LigandSpec(
+                name="2-[2-[2-(2-Sulfanylethoxy)ethoxy]ethoxy]ethanol (HS-PEG4-OH)",
+                smiles="C(COCCOCCOCCS)O",
+                mw_da=210.29,
+                anchor_type=AnchorType.THIOL,
+                grafting_density_per_nm2=2.5,
+                source_id="pubchem_cid_10465720_thiol_peg4",
+            ),
+            LigandSpec(
+                name="Cyclo(-Arg-Gly-Asp-D-Phe-Lys-) (c(RGDfK))",
+                smiles=(
+                    "C1C(=O)N[C@H](C(=O)N[C@@H](C(=O)N[C@H](C(=O)N[C@H](C(=O)N1)"
+                    "CCCN=C(N)N)CCCCN)CC2=CC=CC=C2)CC(=O)O"
+                ),
+                mw_da=603.68,
+                anchor_type=AnchorType.COVALENT_CONJUGATE,
+                grafting_density_per_nm2=0.20,
+                source_id="pubchem_cid_10196873_cyclic_rgdfk",
+            ),
+        ),
+        data_origin=DataOrigin.REAL_PUBLIC,
+        source_ids=(
+            "cod_9007644_magnetite_fe3o4",
+            "cod_9008463_gold_au",
+            "pubchem_cid_10465720_thiol_peg4",
+            "pubchem_cid_10196873_cyclic_rgdfk",
+        ),
+    )
+
+
 __all__ = [
     "AnchorType",
     "CoreDistribution",
@@ -246,5 +309,6 @@ __all__ = [
     "LayerSpec",
     "LigandSpec",
     "NanoparticleSpec",
+    "fe3o4_au_thiol_peg_fixture",
     "fe3o4_sio2_peg_rgd_fixture",
 ]

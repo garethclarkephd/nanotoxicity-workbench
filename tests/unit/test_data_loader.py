@@ -100,4 +100,4 @@ def test_synthetic_origin_rejected_outside_unit_tests() -> None:
 
 
 def test_real_manifest_loads() -> None:
-    assert len(load_manifest(REAL_MANIFEST).sources) == 19
+    assert len(load_manifest(REAL_MANIFEST).sources) == 27

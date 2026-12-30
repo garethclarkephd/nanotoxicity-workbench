@@ -61,8 +61,21 @@ class ElectrostaticRegime(StrEnum):
     NEUTRAL = "neutral"
 
 
+class CoronaChainReference(BaseModel):
+    """Per-chain AlphaFold DB metadata for multimeric corona proteins."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    chain_key: str
+    chain_label: str
+    uniprot_id: str
+    afdb_source_id: str
+    afdb_entry_id: str
+    afdb_filename: str
+
+
 class CoronaProteinReference(BaseModel):
-    """Manifest-aligned reference metadata for a v0.1 serum corona panel protein."""
+    """Manifest-aligned reference metadata for a serum corona panel protein."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -79,10 +92,19 @@ class CoronaProteinReference(BaseModel):
     net_charge_ph_74: float
     net_charge_ph_50: float
     molecular_weight_kda: float
+    chains: tuple[CoronaChainReference, ...] = ()
+    aliases: tuple[str, ...] = ()
     data_origin: DataOrigin = DataOrigin.REAL_PUBLIC
 
+    @property
+    def uniprot_ids(self) -> tuple[str, ...]:
+        """Return all canonical UniProt accessions associated with this protein."""
+        if self.chains:
+            return tuple(chain.uniprot_id for chain in self.chains)
+        return (self.uniprot_id,)
 
-V01_CORONA_PROTEINS: dict[str, CoronaProteinReference] = {
+
+SERUM_CORONA_PROTEINS: dict[str, CoronaProteinReference] = {
     "hsa": CoronaProteinReference(
         protein_key="hsa",
         name="Human Serum Albumin (HSA)",
@@ -128,18 +150,109 @@ V01_CORONA_PROTEINS: dict[str, CoronaProteinReference] = {
         net_charge_ph_50=30.0,
         molecular_weight_kda=187.0,
     ),
+    "apoa1": CoronaProteinReference(
+        protein_key="apoa1",
+        name="Human Apolipoprotein A-I (ApoA1)",
+        uniprot_id="P02647",
+        afdb_source_id="afdb_apoa1_p02647",
+        afdb_entry_id="AF-P02647-F1",
+        afdb_filename="AF-P02647-F1-model_v6.cif",
+        pdb_id="3R2P",
+        pdb_source_id="rcsb_pdb_3r2p_apoa1",
+        pdb_filename="3R2P.cif",
+        isoelectric_point=5.5,
+        net_charge_ph_74=-6.0,
+        net_charge_ph_50=5.0,
+        molecular_weight_kda=28.1,
+        aliases=("apo-a1", "apolipoprotein_a1"),
+    ),
+    "igg_fc": CoronaProteinReference(
+        protein_key="igg_fc",
+        name="Human IgG1 Fc Fragment (IGHG1)",
+        uniprot_id="P01857",
+        afdb_source_id="afdb_igg_fc_p01857",
+        afdb_entry_id="AF-P01857-F1",
+        afdb_filename="AF-P01857-F1-model_v6.cif",
+        pdb_id="3AVE",
+        pdb_source_id="rcsb_pdb_3ave_igg_fc",
+        pdb_filename="3AVE.cif",
+        isoelectric_point=7.2,
+        net_charge_ph_74=-1.0,
+        net_charge_ph_50=12.0,
+        molecular_weight_kda=52.0,
+        aliases=("igg", "igg1_fc", "ighg1"),
+    ),
+    "fibrinogen": CoronaProteinReference(
+        protein_key="fibrinogen",
+        name="Human Fibrinogen (alpha/beta/gamma)",
+        uniprot_id="P02671",
+        afdb_source_id="afdb_fibrinogen_alpha_p02671",
+        afdb_entry_id="AF-P02671-F1",
+        afdb_filename="AF-P02671-F1-model_v6.cif",
+        pdb_id="3GHG",
+        pdb_source_id="rcsb_pdb_3ghg_fibrinogen",
+        pdb_filename="3GHG.cif",
+        isoelectric_point=5.5,
+        net_charge_ph_74=-18.0,
+        net_charge_ph_50=15.0,
+        molecular_weight_kda=340.0,
+        chains=(
+            CoronaChainReference(
+                chain_key="fibrinogen_alpha",
+                chain_label="alpha",
+                uniprot_id="P02671",
+                afdb_source_id="afdb_fibrinogen_alpha_p02671",
+                afdb_entry_id="AF-P02671-F1",
+                afdb_filename="AF-P02671-F1-model_v6.cif",
+            ),
+            CoronaChainReference(
+                chain_key="fibrinogen_beta",
+                chain_label="beta",
+                uniprot_id="P02675",
+                afdb_source_id="afdb_fibrinogen_beta_p02675",
+                afdb_entry_id="AF-P02675-F1",
+                afdb_filename="AF-P02675-F1-model_v6.cif",
+            ),
+            CoronaChainReference(
+                chain_key="fibrinogen_gamma",
+                chain_label="gamma",
+                uniprot_id="P02679",
+                afdb_source_id="afdb_fibrinogen_gamma_p02679",
+                afdb_entry_id="AF-P02679-F1",
+                afdb_filename="AF-P02679-F1-model_v6.cif",
+            ),
+        ),
+        aliases=("fga", "fgb", "fgg"),
+    ),
 }
 
+V01_CORONA_PROTEINS: dict[str, CoronaProteinReference] = {
+    key: SERUM_CORONA_PROTEINS[key] for key in ("hsa", "transferrin", "c3")
+}
+V10_CORONA_PROTEINS: dict[str, CoronaProteinReference] = SERUM_CORONA_PROTEINS
 
-def _build_protein_alias_index() -> dict[str, tuple[CoronaProteinReference, Literal["afdb", "pdb"]]]:
-    index: dict[str, tuple[CoronaProteinReference, Literal["afdb", "pdb"]]] = {}
-    for ref in V01_CORONA_PROTEINS.values():
-        index[ref.protein_key.lower()] = (ref, "afdb")
-        index[ref.uniprot_id.lower()] = (ref, "afdb")
-        index[ref.afdb_entry_id.lower()] = (ref, "afdb")
-        index[ref.afdb_source_id.lower()] = (ref, "afdb")
-        index[ref.pdb_id.lower()] = (ref, "pdb")
-        index[ref.pdb_source_id.lower()] = (ref, "pdb")
+
+def _build_protein_alias_index() -> dict[
+    str, tuple[CoronaProteinReference, Literal["afdb", "pdb"], CoronaChainReference | None]
+]:
+    index: dict[
+        str,
+        tuple[CoronaProteinReference, Literal["afdb", "pdb"], CoronaChainReference | None],
+    ] = {}
+    for ref in SERUM_CORONA_PROTEINS.values():
+        index[ref.protein_key.lower()] = (ref, "afdb", None)
+        for alias in ref.aliases:
+            index[alias.lower()] = (ref, "afdb", None)
+        index[ref.uniprot_id.lower()] = (ref, "afdb", None)
+        index[ref.afdb_entry_id.lower()] = (ref, "afdb", None)
+        index[ref.afdb_source_id.lower()] = (ref, "afdb", None)
+        index[ref.pdb_id.lower()] = (ref, "pdb", None)
+        index[ref.pdb_source_id.lower()] = (ref, "pdb", None)
+        for chain in ref.chains:
+            index[chain.chain_key.lower()] = (ref, "afdb", chain)
+            index[chain.uniprot_id.lower()] = (ref, "afdb", chain)
+            index[chain.afdb_entry_id.lower()] = (ref, "afdb", chain)
+            index[chain.afdb_source_id.lower()] = (ref, "afdb", chain)
     return index
 
 
@@ -255,48 +368,84 @@ def _sha256_file(path: Path) -> str:
 
 def _resolve_protein_reference(
     identifier: str,
-) -> tuple[CoronaProteinReference | None, Literal["afdb", "pdb"]]:
+) -> tuple[
+    CoronaProteinReference | None, Literal["afdb", "pdb"], CoronaChainReference | None
+]:
     cleaned = _validate_safe_identifier(identifier)
     hit = _PROTEIN_ALIAS_INDEX.get(cleaned.lower())
     if hit is not None:
         return hit
     if _PDB_ID_RE.fullmatch(cleaned):
-        return None, "pdb"
-    return None, "afdb"
+        return None, "pdb", None
+    return None, "afdb", None
+
+
+def _afdb_filenames_for_chain(
+    uniprot_id: str,
+    afdb_entry_id: str,
+    afdb_filename: str,
+    afdb_source_id: str,
+) -> tuple[str, ...]:
+    return (
+        afdb_filename,
+        f"AF-{uniprot_id}-F1-model_v4.cif",
+        f"AF-{uniprot_id}-F1-model_v6.pdb",
+        f"AF-{uniprot_id}-F1-model_v4.pdb",
+        f"{afdb_entry_id}.cif",
+        f"{afdb_entry_id}.pdb",
+        f"{uniprot_id}.cif",
+        f"{uniprot_id}.pdb",
+        afdb_source_id,
+        f"{afdb_source_id}.cif",
+        f"{afdb_source_id}.pdb",
+        f"afdb/{afdb_filename}",
+        f"afdb/{uniprot_id}.cif",
+        f"afdb/{uniprot_id}.pdb",
+    )
 
 
 def _candidate_specs(
     cleaned_id: str,
     ref: CoronaProteinReference | None,
+    chain: CoronaChainReference | None,
     prefer_source: Literal["auto", "afdb", "pdb"],
     inferred_kind: Literal["afdb", "pdb"],
-) -> list[tuple[Literal["afdb", "pdb"], str | None, str]]:
-    """Build ordered (source_kind, source_id, relative_path) cache lookup candidates."""
-    afdb_candidates: list[tuple[Literal["afdb", "pdb"], str | None, str]] = []
-    pdb_candidates: list[tuple[Literal["afdb", "pdb"], str | None, str]] = []
+) -> list[tuple[Literal["afdb", "pdb"], str | None, str | None, str]]:
+    """Build ordered (source_kind, source_id, uniprot_id, relative_path) candidates."""
+    afdb_candidates: list[tuple[Literal["afdb", "pdb"], str | None, str | None, str]] = []
+    pdb_candidates: list[tuple[Literal["afdb", "pdb"], str | None, str | None, str]] = []
 
     if ref is not None:
-        u = ref.uniprot_id
-        p = ref.pdb_id
-        afdb_names = (
-            ref.afdb_filename,
-            f"AF-{u}-F1-model_v4.cif",
-            f"AF-{u}-F1-model_v6.pdb",
-            f"AF-{u}-F1-model_v4.pdb",
-            f"{ref.afdb_entry_id}.cif",
-            f"{ref.afdb_entry_id}.pdb",
-            f"{u}.cif",
-            f"{u}.pdb",
-            ref.afdb_source_id,
-            f"{ref.afdb_source_id}.cif",
-            f"{ref.afdb_source_id}.pdb",
-            f"afdb/{ref.afdb_filename}",
-            f"afdb/{u}.cif",
-            f"afdb/{u}.pdb",
-        )
-        for rel in afdb_names:
-            afdb_candidates.append(("afdb", ref.afdb_source_id, rel))
+        if chain is not None:
+            for rel in _afdb_filenames_for_chain(
+                chain.uniprot_id,
+                chain.afdb_entry_id,
+                chain.afdb_filename,
+                chain.afdb_source_id,
+            ):
+                afdb_candidates.append(("afdb", chain.afdb_source_id, chain.uniprot_id, rel))
+        elif ref.chains:
+            for subchain in ref.chains:
+                for rel in _afdb_filenames_for_chain(
+                    subchain.uniprot_id,
+                    subchain.afdb_entry_id,
+                    subchain.afdb_filename,
+                    subchain.afdb_source_id,
+                ):
+                    afdb_candidates.append(
+                        ("afdb", subchain.afdb_source_id, subchain.uniprot_id, rel)
+                    )
+        else:
+            for rel in _afdb_filenames_for_chain(
+                ref.uniprot_id,
+                ref.afdb_entry_id,
+                ref.afdb_filename,
+                ref.afdb_source_id,
+            ):
+                afdb_candidates.append(("afdb", ref.afdb_source_id, ref.uniprot_id, rel))
 
+        p = ref.pdb_id
+        pdb_uniprot = chain.uniprot_id if chain is not None else ref.uniprot_id
         pdb_names = (
             ref.pdb_filename,
             f"{p.lower()}.cif",
@@ -309,7 +458,7 @@ def _candidate_specs(
             f"pdb/{p}.pdb",
         )
         for rel in pdb_names:
-            pdb_candidates.append(("pdb", ref.pdb_source_id, rel))
+            pdb_candidates.append(("pdb", ref.pdb_source_id, pdb_uniprot, rel))
     else:
         afdb_match = _AFDB_ENTRY_RE.fullmatch(cleaned_id)
         uniprot_token = afdb_match.group(1).upper() if afdb_match else cleaned_id.upper()
@@ -325,7 +474,7 @@ def _candidate_specs(
             f"afdb/AF-{uniprot_token}-F1-model_v6.cif",
             f"afdb/{uniprot_token}.cif",
         ):
-            afdb_candidates.append(("afdb", None, rel))
+            afdb_candidates.append(("afdb", None, uniprot_token, rel))
 
         for rel in (
             f"{pdb_token}.cif",
@@ -335,7 +484,7 @@ def _candidate_specs(
             f"pdb/{pdb_token}.cif",
             f"pdb/{pdb_token}.pdb",
         ):
-            pdb_candidates.append(("pdb", None, rel))
+            pdb_candidates.append(("pdb", None, None, rel))
 
     if prefer_source == "afdb":
         return afdb_candidates
@@ -354,21 +503,26 @@ def lookup_structure_cache(
 ) -> StructureCacheResult:
     """Look up an AFDB or PDB structure file strictly read-only from ``cache_dir``.
 
-    Accepts UniProt accessions (``P02768``, ``P02787``, ``P01024``), PDB IDs
-    (``1AO6``, ``3V83``, ``2A73``), AFDB entry IDs, manifest ``source_id`` values,
-    or v0.1 panel keys (``hsa``, ``transferrin``, ``c3``). Never fetches from the
-    network or mutates the filesystem.
+    Accepts UniProt accessions (``P02768``, ``P02787``, ``P01024``, ``P02647``,
+    ``P01857``, ``P02671``, ``P02675``, ``P02679``), PDB IDs (``1AO6``, ``3V83``,
+    ``2A73``, ``3R2P``, ``3AVE``, ``3GHG``), AFDB entry IDs, manifest ``source_id``
+    values, or panel keys (``hsa``, ``transferrin``, ``c3``, ``apoa1``, ``igg_fc``,
+    ``fibrinogen``). Never fetches from the network or mutates the filesystem.
     """
     cleaned = _validate_safe_identifier(identifier)
-    ref, inferred_kind = _resolve_protein_reference(cleaned)
-    candidates = _candidate_specs(cleaned, ref, prefer_source, inferred_kind)
-    checked_rel = tuple(dict.fromkeys(rel for _, _, rel in candidates))
+    ref, inferred_kind, chain = _resolve_protein_reference(cleaned)
+    candidates = _candidate_specs(cleaned, ref, chain, prefer_source, inferred_kind)
+    checked_rel = tuple(dict.fromkeys(rel for _, _, _, rel in candidates))
 
     root = Path(cache_dir)
-    uniprot_id = (
-        ref.uniprot_id
-        if ref is not None
-        else (cleaned.upper() if inferred_kind == "afdb" else None)
+    default_uniprot_id = (
+        chain.uniprot_id
+        if chain is not None
+        else (
+            ref.uniprot_id
+            if ref is not None
+            else (cleaned.upper() if inferred_kind == "afdb" else None)
+        )
     )
     pdb_id = (
         ref.pdb_id
@@ -378,7 +532,7 @@ def lookup_structure_cache(
 
     if root.is_dir():
         resolved_root = root.resolve()
-        for source_kind, source_id, rel in candidates:
+        for source_kind, source_id, candidate_uniprot_id, rel in candidates:
             candidate_path = root / rel
             if not candidate_path.is_file():
                 continue
@@ -416,7 +570,7 @@ def lookup_structure_cache(
                 status=CacheLookupStatus.HIT,
                 source_kind=source_kind,
                 source_id=source_id,
-                uniprot_id=uniprot_id,
+                uniprot_id=candidate_uniprot_id or default_uniprot_id,
                 pdb_id=pdb_id,
                 protein_name=ref.name if ref is not None else None,
                 file_path=candidate_path,
@@ -428,6 +582,12 @@ def lookup_structure_cache(
                 verification_check=check,
                 message=f"Found cached {source_kind.upper()} structure ({candidate_path.name}).",
             )
+
+    miss_source_id: str | None = None
+    if chain is not None:
+        miss_source_id = chain.afdb_source_id
+    elif ref is not None:
+        miss_source_id = ref.pdb_source_id if inferred_kind == "pdb" else ref.afdb_source_id
 
     miss_check = VerificationCheck(
         check_name="corona_structure_cache_lookup",
@@ -451,8 +611,8 @@ def lookup_structure_cache(
         available=False,
         status=CacheLookupStatus.NOT_AVAILABLE,
         source_kind=None,
-        source_id=ref.afdb_source_id if ref is not None else None,
-        uniprot_id=uniprot_id,
+        source_id=miss_source_id,
+        uniprot_id=default_uniprot_id,
         pdb_id=pdb_id,
         protein_name=ref.name if ref is not None else None,
         file_path=None,
@@ -638,7 +798,9 @@ def evaluate_ph_shift_electrostatics(
     Supply exactly one charge specification:
     - ``protein_charge_ph_74`` and ``protein_charge_ph_50`` (explicit charges),
     - ``isoelectric_point`` (linear titration proxy around ``pI``), or
-    - ``protein_id`` matching a v0.1 panel protein (HSA/P02768, transferrin/P02787, C3/P01024).
+    - ``protein_id`` matching a serum corona panel protein (HSA/P02768,
+      transferrin/P02787, C3/P01024, ApoA1/P02647, IgG1 Fc/P01857, or
+      fibrinogen P02671/P02675/P02679).
     """
     has_explicit = protein_charge_ph_74 is not None or protein_charge_ph_50 is not None
     has_pi = isoelectric_point is not None
@@ -669,10 +831,10 @@ def evaluate_ph_shift_electrostatics(
         label = protein_label or f"protein_pI_{isoelectric_point:.2f}"
     else:
         assert protein_id is not None
-        ref, _ = _resolve_protein_reference(protein_id)
+        ref, _, _ = _resolve_protein_reference(protein_id)
         if ref is None:
             msg = (
-                f"unknown v0.1 corona protein_id {protein_id!r}; "
+                f"unknown serum corona protein_id {protein_id!r}; "
                 "supply explicit charges or isoelectric_point"
             )
             raise ValueError(msg)
@@ -826,10 +988,13 @@ __all__ = [
     "ELEMENTARY_CHARGE_C",
     "LYSOSOMAL_PH",
     "PHYSIOLOGICAL_PH",
+    "SERUM_CORONA_PROTEINS",
     "V01_CORONA_PROTEINS",
+    "V10_CORONA_PROTEINS",
     "VACUUM_PERMITTIVITY_F_PER_M",
     "WATER_RELATIVE_PERMITTIVITY_25C",
     "CacheLookupStatus",
+    "CoronaChainReference",
     "CoronaInterfaceResult",
     "CoronaProteinReference",
     "ElectrostaticInteractionResult",

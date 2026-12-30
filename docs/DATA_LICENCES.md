@@ -14,9 +14,17 @@
 | `afdb_hsa_p02768` | AlphaFold DB - Human Serum Albumin (HSA) | `AF-P02768-F1` (UniProt `P02768`) | `https://alphafold.ebi.ac.uk/files/AF-P02768-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 | `afdb_transferrin_p02787` | AlphaFold DB - Human Serotransferrin | `AF-P02787-F1` (UniProt `P02787`) | `https://alphafold.ebi.ac.uk/files/AF-P02787-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 | `afdb_c3_p01024` | AlphaFold DB - Human Complement C3 | `AF-P01024-F1` (UniProt `P01024`) | `https://alphafold.ebi.ac.uk/files/AF-P01024-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_apoa1_p02647` | AlphaFold DB - Human Apolipoprotein A-I (ApoA1) | `AF-P02647-F1` (UniProt `P02647`) | `https://alphafold.ebi.ac.uk/files/AF-P02647-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_igg_fc_p01857` | AlphaFold DB - Human IgG1 Heavy Constant Chain / Fc (IGHG1) | `AF-P01857-F1` (UniProt `P01857`) | `https://alphafold.ebi.ac.uk/files/AF-P01857-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_fibrinogen_alpha_p02671` | AlphaFold DB - Human Fibrinogen Alpha Chain (FGA) | `AF-P02671-F1` (UniProt `P02671`) | `https://alphafold.ebi.ac.uk/files/AF-P02671-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_fibrinogen_beta_p02675` | AlphaFold DB - Human Fibrinogen Beta Chain (FGB) | `AF-P02675-F1` (UniProt `P02675`) | `https://alphafold.ebi.ac.uk/files/AF-P02675-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `afdb_fibrinogen_gamma_p02679` | AlphaFold DB - Human Fibrinogen Gamma Chain (FGG) | `AF-P02679-F1` (UniProt `P02679`) | `https://alphafold.ebi.ac.uk/files/AF-P02679-F1-model_v6.cif` | Creative Commons Attribution 4.0 International (`CC-BY-4.0`) | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 | `rcsb_pdb_1ao6_hsa` | RCSB PDB - Human Serum Albumin (`1AO6`) | `10.2210/pdb1ao6/pdb` | `https://files.rcsb.org/download/1AO6.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 | `rcsb_pdb_3v83_transferrin` | RCSB PDB - Diferric Human Transferrin (`3V83`) | `10.2210/pdb3V83/pdb` | `https://files.rcsb.org/download/3V83.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 | `rcsb_pdb_2a73_c3` | RCSB PDB - Human Complement Component C3 (`2A73`) | `10.2210/pdb2a73/pdb` | `https://files.rcsb.org/download/2A73.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_3r2p_apoa1` | RCSB PDB - Human Apolipoprotein A-I (`3R2P`) | `10.2210/pdb3R2P/pdb` | `https://files.rcsb.org/download/3R2P.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_3ave_igg_fc` | RCSB PDB - Human IgG1 Fc Fragment (`3AVE`) | `10.2210/pdb3AVE/pdb` | `https://files.rcsb.org/download/3AVE.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
+| `rcsb_pdb_3ghg_fibrinogen` | RCSB PDB - Human Fibrinogen (`3GHG`) | `10.2210/pdb3GHG/pdb` | `https://files.rcsb.org/download/3GHG.cif` | Creative Commons CC0 1.0 Universal (`CC0-1.0`) Public Domain Dedication | `fetch_on_demand` | `real_public` | `pending_fetch` | `verified` | 2026-12-30 |
 
 **Licence URLs & required attributions:**
 - **AlphaFold DB (`CC-BY-4.0`):** `https://creativecommons.org/licenses/by/4.0/` — Cite Varadi, M., Bertoni, D., Magana, P., et al. (2024). *AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences*. *Nucleic Acids Research*, 52(D1), D368-D375 (`https://doi.org/10.1093/nar/gkad1011`). REST API metadata endpoints (`https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}`) return the active `cifUrl`/`pdbUrl`.
@@ -24,6 +32,9 @@
   - `1AO6`: Sugio, S., Kashima, A., Mochizuki, S., Noda, M., & Kobayashi, K. (1999). *Protein Engineering*, 12(6), 439-446 (`10.1093/protein/12.6.439`).
   - `3V83`: Noinaj, N., et al. (2012). *Nature*, 483, 53-58 (`10.1038/nature10823`).
   - `2A73`: Janssen, B.J.C., et al. (2005). *Nature*, 437, 505-511 (`10.1038/nature04005`).
+  - `3R2P`: Mei, X., & Atkinson, D. (2011). *Journal of Biological Chemistry*, 286(44), 38570-38582 (`10.1074/jbc.M111.238719`).
+  - `3AVE`: Matsumiya, S., Yamaguchi, Y., Saito, J., et al. (2011). *Journal of Molecular Biology*, 408(3), 410-419 (`10.1016/j.jmb.2011.03.031`).
+  - `3GHG`: Kollman, J.M., Pandi, L., Sawaya, M.R., Riley, M., & Doolittle, R.F. (2009). *Biochemistry*, 48(18), 3877-3886 (`10.1021/bi802205g`).
 
 ---
 
@@ -78,13 +89,12 @@ Policy reference: `https://www.ncbi.nlm.nih.gov/home/about/policies/` (U.S. Gove
 ## 5. Unverified / Pending & Excluded Candidates
 
 ### Pending Live Fetch & Checksum Pinning
-- **All 19 entries in `data/manifests/v01_sources.yaml`** currently have `sha256: pending_fetch` because raw file bytes were not downloaded during this offline audit. When `data_loader.py` fetches these assets (or vendors small `CC0` CIFs), compute and pin exact SHA-256 checksums for every downloaded file.
+- **All 27 entries in `data/manifests/v01_sources.yaml`** currently have `sha256: pending_fetch` because raw file bytes were not downloaded during this offline audit. When `data_loader.py` fetches these assets (or vendors small `CC0` CIFs), compute and pin exact SHA-256 checksums for every downloaded file.
 - **AlphaFold DB file URLs (`model_v6.cif`):** Confirm live HTTP availability against `https://alphafold.ebi.ac.uk/api/prediction/{uniprot_id}` at fetch time (for canonical human sequences unchanged between UniProt releases, coordinates carried over from `v4` to `v6`).
 - **Zenodo record file URLs (`15385143`, `14863537`):** Pin per-file download URLs and SHA-256 digests (`HA3B.csv`, `HaHa-Auto.csv`, `HaHa-Manual.csv`, `NP1_Metal_Oxide_cytotoxicity.xlsx`) when fetched via the Zenodo records API.
 - **Ligand SMILES validation:** All 7 PubChem SMILES strings must be validated with RDKit (`Chem.MolFromSmiles`, canonicalization, and molecular formula check) before use in `ligands/` and tutorials.
 
-### Deferred / Not Yet Audited for `v0.1`
-- **Additional `v1.0` corona proteins:** ApoA1 (`P02647`), IgG (Fc/Fab), and fibrinogen (`P02671` / `P02675` / `P02679`) are deferred to Milestone M2 (`v1.0`).
+### Deferred / Not Yet Audited
 - **eNanoMapper (`https://data.enanomapper.net`):** Aggregates datasets from multiple EU NanoSafety Cluster projects with mixed per-project licences (some `CC-BY`, many `CC BY-NC-SA 4.0` such as NanoReg2 and caLIBRAte). Excluded from `v01_sources.yaml` to keep Apache-2.0 redistribution unambiguous; individual `CC-BY` subsets with static export DOIs may be audited and added later, and researchers may independently use `CC BY-NC-SA` subsets for non-commercial academic workflows under their original terms.
 - **Interactive NanoPharos portal exports (`https://db.nanopharos.eu/Queries/Datasets.zul`):** Only the static Zenodo-archived CC-BY-4.0 dataset (`10.5281/zenodo.14863537`) is pinned for `v0.1`; additional NanoPharos subsets require static DOI/file pinning before inclusion.
 - **(11-Mercaptoundecyl)tetra(ethylene glycol) (`MUTEG`):** Only a PubChem Substance ID (`SID 24885216`) was retrieved during web search rather than a verified Compound ID (`CID`); excluded in favor of verified `HS-PEG4-OH` (`PubChem CID:10465720`).

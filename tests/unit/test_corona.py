@@ -13,6 +13,7 @@ import socket
 from pathlib import Path
 
 import pytest
+import yaml
 
 from nanotox_workbench.corona import (
     V01_CORONA_PROTEINS,
@@ -28,6 +29,10 @@ from nanotox_workbench.corona import (
     evaluate_ph_shift_electrostatics,
     lookup_structure_cache,
     screen_corona_interface,
+)
+from nanotox_workbench.corona.interface import (
+    SERUM_CORONA_PROTEINS,
+    V10_CORONA_PROTEINS,
 )
 from nanotox_workbench.schemas.verification import (
     CheckStatus,
@@ -288,3 +293,180 @@ def test_v01_panel_and_screen_corona_interface_offline(tmp_path: Path) -> None:
     assert result.electrostatics.sign_flipped is True
     assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
     assert len(result.verification_checks) >= 2
+
+
+def test_full_six_protein_serum_corona_panel_and_manifest_alignment() -> None:
+    """Full v1.0 serum corona panel covers 6 proteins and aligns with pinned manifest sources."""
+    expected_keys = {"hsa", "transferrin", "c3", "apoa1", "igg_fc", "fibrinogen"}
+    assert set(SERUM_CORONA_PROTEINS) == expected_keys
+    assert V10_CORONA_PROTEINS == SERUM_CORONA_PROTEINS
+    assert set(V01_CORONA_PROTEINS) == {"hsa", "transferrin", "c3"}
+
+    fib = SERUM_CORONA_PROTEINS["fibrinogen"]
+    assert fib.uniprot_ids == ("P02671", "P02675", "P02679")
+    assert fib.pdb_id == "3GHG"
+    assert SERUM_CORONA_PROTEINS["apoa1"].uniprot_id == "P02647"
+    assert SERUM_CORONA_PROTEINS["apoa1"].pdb_id == "3R2P"
+    assert SERUM_CORONA_PROTEINS["igg_fc"].uniprot_id == "P01857"
+    assert SERUM_CORONA_PROTEINS["igg_fc"].pdb_id == "3AVE"
+
+    manifest_path = (
+        Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
+    )
+    manifest_raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
+    by_id = {entry["source_id"]: entry for entry in manifest_raw["sources"]}
+
+    for ref in SERUM_CORONA_PROTEINS.values():
+        assert ref.afdb_source_id in by_id
+        assert ref.pdb_source_id in by_id
+        assert by_id[ref.afdb_source_id]["data_origin"] == "real_public"
+        assert by_id[ref.pdb_source_id]["data_origin"] == "real_public"
+        assert "CC-BY-4.0" in by_id[ref.afdb_source_id]["licence"]
+        assert "CC0" in by_id[ref.pdb_source_id]["licence"]
+        for chain in ref.chains:
+            assert chain.afdb_source_id in by_id
+            assert by_id[chain.afdb_source_id]["data_origin"] == "real_public"
+            assert "CC-BY-4.0" in by_id[chain.afdb_source_id]["licence"]
+
+
+def test_v10_corona_cache_miss_without_network(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing ApoA1, IgG Fc, and fibrinogen chain/PDB files degrade offline without network."""
+
+    def _forbid_network(*args: object, **kwargs: object) -> None:
+        msg = "network access is strictly forbidden during cache lookup"
+        raise AssertionError(msg)
+
+    monkeypatch.setattr(socket, "create_connection", _forbid_network)
+
+    empty_cache = tmp_path / "empty_v10_cache"
+    empty_cache.mkdir()
+
+    for identifier in (
+        "P02647",
+        "P01857",
+        "P02671",
+        "P02675",
+        "P02679",
+        "3R2P",
+        "3AVE",
+        "3GHG",
+        "apoa1",
+        "igg_fc",
+        "fibrinogen",
+    ):
+        res = lookup_structure_cache(identifier, empty_cache)
+        assert res.available is False
+        assert res.status is CacheLookupStatus.NOT_AVAILABLE
+        assert res.provenance_badge is ProvenanceBadge.UNAVAILABLE
+        assert res.verification_check.status is CheckStatus.WARN
+        assert res.source_id is not None
+
+
+@pytest.mark.parametrize(
+    ("identifier", "filename", "expected_kind", "expected_uniprot", "expected_pdb", "expected_sid"),
+    [
+        (
+            "P02647",
+            "AF-P02647-F1-model_v6.cif",
+            "afdb",
+            "P02647",
+            "3R2P",
+            "afdb_apoa1_p02647",
+        ),
+        ("3R2P", "3R2P.cif", "pdb", "P02647", "3R2P", "rcsb_pdb_3r2p_apoa1"),
+        (
+            "P01857",
+            "AF-P01857-F1-model_v6.cif",
+            "afdb",
+            "P01857",
+            "3AVE",
+            "afdb_igg_fc_p01857",
+        ),
+        ("3AVE", "3AVE.cif", "pdb", "P01857", "3AVE", "rcsb_pdb_3ave_igg_fc"),
+        (
+            "P02671",
+            "AF-P02671-F1-model_v6.cif",
+            "afdb",
+            "P02671",
+            "3GHG",
+            "afdb_fibrinogen_alpha_p02671",
+        ),
+        (
+            "P02675",
+            "AF-P02675-F1-model_v6.cif",
+            "afdb",
+            "P02675",
+            "3GHG",
+            "afdb_fibrinogen_beta_p02675",
+        ),
+        (
+            "P02679",
+            "AF-P02679-F1-model_v6.cif",
+            "afdb",
+            "P02679",
+            "3GHG",
+            "afdb_fibrinogen_gamma_p02679",
+        ),
+        ("3GHG", "3GHG.cif", "pdb", "P02671", "3GHG", "rcsb_pdb_3ghg_fibrinogen"),
+        (
+            "fibrinogen",
+            "AF-P02675-F1-model_v6.cif",
+            "afdb",
+            "P02675",
+            "3GHG",
+            "afdb_fibrinogen_beta_p02675",
+        ),
+    ],
+)
+def test_v10_corona_cache_hit_by_uniprot_pdb_or_panel_key(
+    tmp_path: Path,
+    identifier: str,
+    filename: str,
+    expected_kind: str,
+    expected_uniprot: str,
+    expected_pdb: str,
+    expected_sid: str,
+) -> None:
+    """Cache lookup resolves ApoA1, IgG1 Fc, and fibrinogen alpha/beta/gamma chain structures."""
+    payload = b"data_synthetic_v10_structure\n# synthetic placeholder\n"
+    target = tmp_path / filename
+    target.write_bytes(payload)
+
+    result = lookup_structure_cache(identifier, tmp_path)
+
+    assert result.available is True
+    assert result.status is CacheLookupStatus.HIT
+    assert result.source_kind == expected_kind
+    assert result.source_id == expected_sid
+    assert result.uniprot_id == expected_uniprot
+    assert result.pdb_id == expected_pdb
+    assert result.file_path == target
+    assert result.sha256 == hashlib.sha256(payload).hexdigest()
+    assert result.verification_check.status is CheckStatus.PASS
+
+
+@pytest.mark.parametrize(
+    "identifier",
+    ["apoa1", "igg_fc", "fibrinogen", "P02647", "P01857", "P02671", "P02675", "P02679"],
+)
+def test_v10_corona_screen_interface_offline_electrostatics(
+    tmp_path: Path,
+    identifier: str,
+) -> None:
+    """All newly added panel proteins screen offline with pH 7.4 -> 5.0 charge reversal."""
+    result = screen_corona_interface(
+        identifier=identifier,
+        cache_dir=tmp_path,
+        zeta_potential_mv=-25.0,
+        ionic_strength_mol_l=0.15,
+    )
+    assert isinstance(result, CoronaInterfaceResult)
+    assert result.structure_cache.available is False
+    assert result.electrostatics.physiological_ph_74.interaction_score < 0.0
+    assert result.electrostatics.lysosomal_ph_50.interaction_score > 0.0
+    assert result.electrostatics.sign_flipped is True
+    assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
+    assert len(result.verification_checks) == 4
