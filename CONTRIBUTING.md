@@ -35,6 +35,13 @@ Development requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
    ```bash
    uv run nanotox doctor
    ```
+5. **Run the reviewer checklist** for documentation, licence, version, and science checks (see [scripts/review/README.md](scripts/review/README.md)):
+   ```bash
+   uv run python scripts/review/review.py --all
+   ```
+
+Add user-visible changes to [CHANGELOG.md](CHANGELOG.md).
+
 
 ## Data Provenance & Licence Rules
 

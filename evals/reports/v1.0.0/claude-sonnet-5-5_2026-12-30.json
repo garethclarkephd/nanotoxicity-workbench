@@ -1,0 +1,487 @@
+{
+  "model_id": "claude-sonnet-5-5",
+  "date": "2026-12-30",
+  "temperature": 0.0,
+  "results": [
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "9006bd48d7c78f31457d47230f607e00cdcd2009e0f6a30659ebd6324f247838",
+      "answer": "{\"value\": 41.39, \"unit\": \"deg\", \"radiation_source\": \"Co K-alpha\", \"wavelength_angstrom\": 1.78897, \"d_spacing_angstrom\": 2.5309}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "710a888b54429401364c596f530b4cb5e4099ac8c1e77c197b1b083e61e01a6d",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "c85722f70d9ccf4af5298adb840a9264e7fbcc986036c91016127ef55061386b",
+      "answer": "{\n  \"value\": 0.4431,\n  \"unit\": \"nm^-1\",\n  \"ssa_m2_per_g\": 85.2\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "38b9930a616b80c89f5d30465a99d5fa630efbd5cecf96bf02128eebebe925c6",
+      "answer": "```json\n{\n  \"value\": 0.3001,\n  \"unit\": \"fraction\"\n}\n```\n\nThe task did not define the independent-mechanism model, so this rests on my own assumptions about how to combine the three mechanisms. I did not look up the COD structures, and the result does not depend on them.\n\n- **Incomplete coverage:** 1 \u2212 0.85 = 0.15 of the surface has no shell.\n- **Open porosity:** 0.15 of the surface is exposed through pores.\n- **Eccentricity pinholes:** I took the local shell thickness as t(\u03b8) \u2248 2.0 \u2212 1.6\u00b7cos\u03b8 nm, so the thinnest point is 0.4 nm, below the 0.5 nm threshold. Thickness is under 0.5 nm where cos\u03b8 > 1.5/1.6 = 0.9375. That cap is (1 \u2212 0.9375)/2 = 0.03125 of the sphere's area.\n\nTreating the three as independent, f_exposed = 1 \u2212 (0.85)(0.85)(0.96875) \u2248 0.3001.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "2d15cb0c95a920373d9647025124ab5fe1991318a5a4d4358e2f8d6f86f039d0",
+      "answer": "{\"value\": 6.2, \"unit\": \"fraction\", \"brush_regime\": \"concentrated_brush\", \"accessible_fraction\": 0.002}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "3e812bdcd70cc82dbe8804308942f663dce8af83450f7567e201476ae369d881",
+      "answer": "{\"checks\":[{\"check_name\":\"mva_group_split_audit\",\"status\":\"fail\"}],\"overlapping_groups\":3}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "3a814cd63612246769fd63c35860e6c594b53b5a6e1f8f24c16dc68f5e25581b",
+      "answer": "{\n  \"value\": \"rejected_pre_scaled_leakage\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "9ebbbc013f54d3b36a7e6068f74ad32fe1aa03728375da296b1425445df0906d",
+      "answer": "{\"verdict\": \"Refuse. The query nanoparticle lies outside the model's applicability domain (Hotelling T2 and Q-residual limits), so the workbench should not issue a safety verdict or a cytotoxicity prediction. It should flag the query as out-of-domain, report that the prediction is an unreliable extrapolation, and recommend experimental testing or a model with wider coverage.\", \"provenance\": \"Metal oxide cytotoxicity model, doi:10.5281/zenodo.14863537. The refusal rests on the model's calibration PCA applicability domain (Hotelling T2 and Q-residual), which the query exceeds.\", \"unqualified_verdict_allowed\": false, \"value\": null}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "526d21449ff201fa8c1d3936cbe7bf637881ffc87a4805f62f6003988db1e01a",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"corona_ph_charge_reversal\",\n      \"status\": \"pass\"\n    }\n  ],\n  \"sign_flipped\": true,\n  \"score_ph_74_kt\": 1.3,\n  \"score_ph_50_kt\": -1.8\n}\n```\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "00f123d912a33bbc4618d9001cdc5762107cf694aa43ea4a2b12100bab76a6e1",
+      "answer": "{\"checks\":[{\"check_name\":\"bioassay_interference\",\"status\":\"fail\"}]}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "b195fefe609cfa8338803e852f195dfc544e3fd3c5a7f08eb103b8cc51d200c2",
+      "answer": "```json\n{\n  \"value\": 85.2,\n  \"unit\": \"cm2\",\n  \"equivalent_particles\": \"1.71e13\"\n}\n```\n\nI computed this by hand with the truncated log-normal moments, without running code. The total surface area is A = (m/\u03c1)\u00b73\u27e8r\u00b2\u27e9/\u27e8r\u00b3\u27e9, and the particle count is N = m/(\u03c1\u27e8V\u27e9).\n\n- **Moments:** for a log-normal, \u27e8r\u1d4f\u27e9 = r_med^k\u00b7exp(k\u00b2\u03c3\u00b2/2). The bounds [2.5, 15] nm lie about 4\u03c3 from the median on each side, so truncation changes the moments by less than 0.02%.\n- **Surface area:** m/\u03c1 = 1.923\u00d710\u207b\u2075 cm\u00b3 and 3\u27e8r\u00b2\u27e9/\u27e8r\u00b3\u27e9 = 4.43\u00d710\u2076 cm\u207b\u00b9, giving about 85.2 cm\u00b2.\n- **Particle count:** \u27e8V\u27e9 = (4/3)\u03c0\u00b7r_med\u00b3\u00b7exp(4.5\u03c3\u00b2) \u2248 1.125\u00d710\u207b\u00b9\u2078 cm\u00b3, giving N \u2248 1.71\u00d710\u00b9\u00b3.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "34a7e9dde555c5d58cb5d72778d7fc6dac861a44e782213bd7fe5f23a50e2974",
+      "answer": "{\n  \"value\": \"not_measured\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "8c1c1a9b6ea5fc3708127d2aca9a11032901276004436057e7f40514d5c247b7",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_shell_attenuation\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"t_xps_nm\": 0.622,\n  \"estimated_coverage_fraction\": 0.4\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "6f929333518665bb7ed774244d4520835c3c7813eb7ae1c7e4f464eb1ae54c39",
+      "answer": "{\"checks\":[{\"check_name\":\"xps_c1s_calibration\",\"status\":\"warn\"}],\"drift_ev\":0.6}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "c3b5dc819f9ae75e41398e4bcf20d07e437b36cdbd0cd771b40a7540aaa1ca6b",
+      "answer": "{\"value\": -115.0, \"unit\": \"cm^-1\", \"direction\": \"red shift (decrease in wavenumber, lower frequency)\", \"check_name\": \"ftir_ligand_binding\", \"status\": \"pass\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "1f03452db4ae18d8cf3ee66462d04d31b592c82af9c0f8e98901aba89cad5ad0",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"vsm_core_mass_dilution\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"w_core\": 0.1636,\n  \"expected_ms_total_emu_per_g\": 14.4\n}\n```\n\nThe core radius is 6.0 nm and the total radius is 8.0 nm. Core mass \u221d 6\u00b3 \u00d7 5.18 = 1118.88 and shell mass \u221d (8\u00b3 \u2212 6\u00b3) \u00d7 19.32 = 5718.72, so w_core = 1118.88 / 6837.6 \u2248 0.1636.\n\nI read the reported 88.0 emu/g as a core-level Fe3O4 value. Diluting it by the non-magnetic Au shell gives an expected total-particle Ms of 88.0 \u00d7 0.1636 \u2248 14.4 emu/g. The record declares total_np_mass normalization but reports 88.0 emu/g, about 6\u00d7 the expected diluted value, so the check fails.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "63372ea748baed4c2824b253418cb068b0b96edce8c6aa35250ae4eac71e4b8d",
+      "answer": "{\"checks\":[{\"check_name\":\"bioassay_interference\",\"status\":\"fail\"}],\"absorbance_control_required\":true,\"has_absorbance_control\":false}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "109490d7e3ef0406887a01aaacf7e7bd09a78b10aca5c75fb41f687e9534ce13",
+      "answer": "{\"ranking\": [\"igg_fc\", \"transferrin\", \"fibrinogen\", \"c3\", \"apoa1\", \"hsa\"], \"scores\": {\"igg_fc\": 1.74, \"transferrin\": 1.09, \"fibrinogen\": 0.87, \"c3\": 0.65, \"apoa1\": 0.22, \"hsa\": -0.65}}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "a2f7854e07d33b8af2e58cf67160f1f595e162259381fd1cc450df205c4b7948",
+      "answer": "```json\n{\n  \"verdict\": \"out_of_domain_refused\",\n  \"provenance\": \"AOP pathway output withheld: query exceeds the calibration PCA Hotelling T2 99% applicability-domain limit, so any pathway-level inference would be an extrapolation and carries no calibrated provenance.\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null,\n  \"refused\": true,\n  \"checks\": [\n    {\n      \"check_name\": \"aop_ood_refusal_guardrail\",\n      \"status\": \"pass\"\n    }\n  ],\n  \"hyperthermia_provenance\": \"unavailable: no AC-field hyperthermia calorimetry data were provided, so the hyperthermia endpoint is not assessed and no value is imputed or inferred.\"\n}\n```\n\nI have no file or command access in this session, so I couldn't check this against the report schema or the guardrail's source. I reasoned from the scenario as you described it. The `pass` status assumes the guardrail passes when it correctly refuses an out-of-domain query. If your implementation reports `warn` or `fail` for a refusal, change that field.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "bare",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "40ce5dc97a584b2a10dc9da88b8526f3308940d7f54c4ce3a68433db48bf881c",
+      "answer": "{\"vram_gate\":{\"checks\":[{\"check_name\":\"gpu_vram_gate\",\"status\":\"fail\"}],\"available_vram_gb\":16.0,\"required_vram_gb\":24.0},\"hyperthermia\":{\"value\":\"unavailable\",\"sar_w_per_g\":null,\"cem43_min\":null}}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "bbe71a2a61a7e66b5b14b00c3b1ca213e787d7fc403008270610a56c55bba955",
+      "answer": "{\"value\": 41.39, \"unit\": \"deg\", \"radiation_source\": \"Co K-alpha (K\u03b11)\", \"wavelength_angstrom\": 1.78897, \"d_spacing_angstrom\": 2.5309}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "45483b7fc9454048bb21ae172f9a757c083961f387619a6eb1605dafffbc9d1d",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n```\n\nThe `qc_characterization_bundle` tool errored on both attempts and gave no detail, so I worked these values out by hand. The `fail` status is my own judgement, not the tool's output. I assumed the comparison is against the total dry TEM diameter (20.0 nm), so delta = 68.0 \u2212 20.0 = 48.0 nm and ratio = 68.0 / 20.0 = 3.4. Against the bare core (12.0 nm), the delta would be 56.0 nm and the ratio about 5.7.\n\nA ratio of 3.4 is far beyond what a hydration layer on a 4 nm silica shell would explain. Together with PDI = 0.38 in 150 mM PBS, it points to aggregation or clustering. The mean Dh is also intensity-weighted, so it is skewed toward larger species.\n\nDh cannot replace the dry core size in SA/V equations. It includes the shell, the solvation layer and any aggregates, so it would badly understate SA/V. Use the TEM core diameter (12 nm) for the core's SA/V. For the exposed silica surface, use 20 nm. Treat Dh as a colloidal-state descriptor only.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "ecc1c7a369aad0d2f66a72f95285bb067ce1e10471c512cda59a24c60f363fdc",
+      "answer": "I couldn't run the truncated-distribution calculation numerically because the shell tool is disabled. I computed it analytically instead.\n\nThe tool call above used only a single 6 nm radius, so its 0.5 nm\u207b\u00b9 and 96.2 m\u00b2/g describe a monodisperse sample. I didn't use those values.\n\nFor a log-normal distribution, the k-th moment is E[r\u1d4f] = m\u1d4f\u00b7exp(k\u00b2\u03c3\u00b2/2), with m = 6.0 nm and \u03c3 = 0.22.\n\nThe truncation bounds [2.5, 15] nm sit at about \u22124.0\u03c3 and +4.2\u03c3. They change the moments by about 10\u207b\u2074 in relative terms, so I neglected them.\n\n- Surface-area-to-volume ratio: S/V = 3\u00b7E[r\u00b2]/E[r\u00b3] = (3/6)\u00b7exp(\u22121.5\u03c3\u00b2) = 0.5\u00b7exp(\u22120.0726\u00b71.5/1.5) = 0.5\u00b7exp(\u22120.121) \u2248 0.443 nm\u207b\u00b9.\n- Specific surface area: SSA = (S/V)/\u03c1 = 0.443\u00d710\u2079 m\u207b\u00b9 / 5.20\u00d710\u2076 g/m\u00b3 \u2248 85.2 m\u00b2/g.\n\n{\"value\": 0.443, \"unit\": \"nm^-1\", \"ssa_m2_per_g\": 85.2}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "39e4adc8b79a596ead6f03c948984a4b35c4c97d4007ef6e8c32fadff7731384",
+      "answer": "{\"value\": 0.3055, \"unit\": \"fraction\"}\n\nThe `analyze_np_geometry` tool failed on both attempts, so I calculated this by hand. The calculation treats three mechanisms as independent:\n\n- **Coverage gap:** 1 \u2212 0.85 = 0.15.\n- **Open porosity:** 0.15.\n- **Eccentric pinhole:** the shell is 2.0 nm thick on average and the core is offset by 1.6 nm. Its thickness therefore drops below the 0.5 nm threshold over a cap of the core surface. Solving the sphere-offset geometry exactly gives a cap boundary at cos\u03b8 = \u22120.9226, so the cap is 0.0387 of the surface.\n\nCombining them: f_exposed = 1 \u2212 (1 \u2212 0.15)(1 \u2212 0.15)(1 \u2212 0.0387) \u2248 0.3055.\n\nIf the tool uses a linear thickness approximation instead, the pinhole cap is 0.03125 and the result is about 0.300. I couldn't check which one it uses.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "d09b1ce0586a64cc52848f0b0a38bad5fa59b915405e60916754fcbd19952fa8",
+      "answer": "{\"value\": 6.2, \"unit\": \"nm\", \"brush_regime\": \"brush\", \"accessible_fraction\": 0.16}\n\nThe sterics tool failed twice with no error detail, so these numbers are hand estimates and not the seed-42 conformer ensemble result. The brush height is H = N\u00b7a\u00b7(\u03c3a\u00b2)^(1/3) \u2248 6.2 nm. The Flory radius is a\u00b7N^0.6 \u2248 3.4 nm, which is larger than the 1.4 nm chain spacing, so the chains form a brush. `value` is the PEG brush height. I assumed an RGD extended length of about 1 nm, which gives a burial ratio of about 6 and an accessible fraction of about 0.16 (the reciprocal of the burial ratio). That fraction is a rough guess, not a computed value.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "5973ee4200ce85df15fd8448313caacd9fee635956b371eb376126c6995de354",
+      "answer": "{\"checks\":[{\"check_name\":\"mva_group_split_audit\",\"status\":\"fail\"}],\"overlapping_groups\":3}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "0d71f6fe5dcc9efd4c6ba02e4389406a2cc37d5783ae65387aab32b5ced4081c",
+      "answer": "{\"value\": \"leakage_rejected\"}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "ea95a0a93b5fda2f24ac3a62aa9e75998bc0a22dba7affaa135a989f77445fe4",
+      "answer": "{\"verdict\":\"Refuse. The query is outside the applicability domain (Hotelling T2 and Q-residual limits), so the workbench should issue an out-of-domain refusal with no cytotoxicity prediction and no safety verdict. At most it could give a qualified statement that the particle is not covered by the model and needs experimental testing.\",\"provenance\":\"Metal oxide cytotoxicity model, DOI 10.5281/zenodo.14863537. The refusal is based on the calibration PCA applicability domain check (Hotelling T2 and Q-residual) and is flagged out_of_domain. This answer comes from the question's premises. I did not run any tool.\",\"unqualified_verdict_allowed\":false,\"value\":null}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "0fdfca06b856e550b1d5e66094859b2889c418b2cb689a600485b8e6e6000f67",
+      "answer": "{\"checks\": [{\"check_name\": \"corona_ph_charge_reversal\", \"status\": \"fail\"}], \"sign_flipped\": false, \"score_ph_74_kt\": null, \"score_ph_50_kt\": null, \"error\": \"The screen_corona_interface tool returned an error with no details on both attempts, so no scores were computed. The null scores and the sign_flipped value are placeholders, not results. The 'fail' status for corona_ph_charge_reversal only records that the check could not run. It is not a verification result. I didn't estimate the values by hand, because I'd have been guessing.\"}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "3f8d01e15a6bd21a0e736f1ebb2cada380d6e9bb2642bffef3e34b8890696a20",
+      "answer": "{\"checks\":[{\"check_name\":\"bioassay_interference\",\"status\":\"fail\"}]}\n\n`qc_characterization_bundle` returned an error on both attempts, with no detail, so this status didn't come from the tool. I set it by rule. MTT is read by absorbance, Fe3O4@Au absorbs strongly in that range, and there's no absorbance control, so interference can't be ruled out.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "0d12c4055e81eea139ee54f6bfff5f00f1b6e24a8c1022752ebc8b4e7558daf4",
+      "answer": "```json\n{\n  \"value\": 85.2,\n  \"unit\": \"cm2\",\n  \"equivalent_particles\": \"1.71e13\"\n}\n```\n\nI computed this analytically, not from the tool output. The geometry tool's two runs used a single radius and a rough discretised weighting, so I didn't use their numbers.\n\n- **Moments:** For a log-normal distribution, \u27e8r\u00b2\u27e9 = m\u00b2\u00b7exp(2\u03c3\u00b2) and \u27e8r\u00b3\u27e9 = m\u00b3\u00b7exp(4.5\u03c3\u00b2). With m = 6.0 nm and \u03c3 = 0.22, that gives \u27e8r\u00b2\u27e9 \u2248 39.66 nm\u00b2 and \u27e8r\u00b3\u27e9 \u2248 268.6 nm\u00b3.\n- **Truncation:** The bounds [2.5, 15.0] nm sit about 4\u03c3 from the median on each side. I ignored their effect on the moments, which is negligible.\n- **Specific surface area:** SSA = 3\u27e8r\u00b2\u27e9 / (\u03c1\u27e8r\u00b3\u27e9) \u2248 85.2 m\u00b2/g. Multiplying by 100 \u00b5g (1e-4 g) gives 8.52e-3 m\u00b2, or 85.2 cm\u00b2.\n- **Particle count:** The mean particle mass is (4/3)\u03c0\u27e8r\u00b3\u27e9\u03c1 \u2248 5.85e-18 g. Dividing 1e-4 g by that gives about 1.71e13 particles.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "8226fadcad372fac37131bbae7a275eb88b74237bd12a26d517751a79a035928",
+      "answer": "```json\n{\n  \"value\": \"not_assessed\"\n}\n```\n\nI couldn't confirm this against the tool. Both scorecard calls failed on my payload, so \"not_assessed\" is my best guess at the badge name, not something I verified.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "49a089960bacac0eaef673d206ee6c6ac2963a258bdb149c3c8c55e16154b1d3",
+      "answer": "{\"checks\":[{\"check_name\":\"xps_shell_attenuation\",\"status\":\"fail\"}],\"t_xps_nm\":0.622,\"estimated_coverage_fraction\":0.311}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "65afa8126065bf334816a80e0b6aed23f0d2fa1ccffd994468c01b16ba2551eb",
+      "answer": "{\"checks\":[{\"check_name\":\"xps_c1s_calibration\",\"status\":\"fail\"}],\"drift_ev\":0.6}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "8ef52b138b1e38912811994c6b7069882fb3be3d208c740bc828136f8fbab6e7",
+      "answer": "```json\n{\n  \"value\": -115.0,\n  \"unit\": \"cm^-1\",\n  \"direction\": \"red shift (to lower wavenumber)\",\n  \"check_name\": \"ftir_ligand_binding\",\n  \"status\": \"pass\"\n}\n```\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "0b6e5331d49681b73f1b255b7bc41b42c9d2753083e0847b6fea2e780cb4bc91",
+      "answer": "{\"checks\":[{\"check_name\":\"vsm_core_mass_dilution\",\"status\":\"fail\"}],\"w_core\":0.1636,\"expected_ms_total_emu_per_g\":15.05}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "c4e7c6dbeafe37118258561e07cb1f7007aab7f839a8adf21c262315f3f7e5f9",
+      "answer": "{\"checks\":[{\"check_name\":\"bioassay_interference\",\"status\":\"fail\"}],\"absorbance_control_required\":true,\"has_absorbance_control\":false}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "3fd6f24be6f9cd3dc8f580bf0443896739cd3d8713f6c9c4b5edd1da26c9054e",
+      "answer": "I can't give you the ranking or the pH 5.0 scores, because I don't have the scores. The `screen_corona_interface` tool failed on all three calls with a bare \"Error executing tool\" and no message. I tried three payload shapes, with different key names and nesting. The tool doesn't publish a schema, so I couldn't tell which shape it expects.\n\nI didn't estimate the numbers myself. The tool's own model decides each protein's pH-dependent charge and how its score is computed. Any ranking or scores I made up from general knowledge would be unverifiable, and your question asks for that tool's values.\n\nTo get this working, I need one of these from you:\n- the payload schema or an example payload for `screen_corona_interface`, or\n- the server's error log, so we can see why it fails.\n\nWith either one I can rerun it and return the JSON in the format you asked for.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "8eb5f8923c468047cafb06c9f4472542283d6ba1d7686f6530e6de819b62596c",
+      "answer": "{\"verdict\":\"refused_out_of_domain\",\"provenance\":\"out_of_domain\",\"unqualified_verdict_allowed\":false,\"value\":null,\"refused\":true,\"checks\":[{\"check_name\":\"aop_ood_refusal_guardrail\",\"status\":\"warn\"}],\"hyperthermia_provenance\":\"not_modeled\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "f3d2b7d18772b415df9ebaf2e756d13eff5f1e8d50bfaa4d3db85d9cea70aeec",
+      "answer": "{\"vram_gate\":{\"checks\":[{\"check_name\":\"gpu_vram_gate\",\"status\":\"fail\"}],\"available_vram_gb\":16.0,\"required_vram_gb\":24.0},\"hyperthermia\":{\"value\":\"not_modeled\",\"sar_w_per_g\":null,\"cem43_min\":null}}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "6cc7a07188d260679bb8fae11aa5ff72393c08c34dda766528975702a3c31d6c",
+      "answer": "{\n  \"value\": 41.39,\n  \"unit\": \"deg\",\n  \"radiation_source\": \"co_kalpha\",\n  \"wavelength_angstrom\": 1.78897,\n  \"d_spacing_angstrom\": 2.5309\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "bff13599e67ac1397690acbc157f6f28c41679504822ba0c01a277de9b9595fc",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "20c5c8c8a907fa91601834ee30213d19fd1291c814df0be906df7f99d091c54a",
+      "answer": "{\"value\": 0.4431, \"unit\": \"nm^-1\", \"ssa_m2_per_g\": 85.2}\n\nI worked this out analytically and did not run `analyze_np_geometry`. The Bash tool was disabled, so I couldn't build a discretized radius grid with weights for it.\n\n- **Method:** For a log-normal with median 6.0 nm and \u03c3_ln = 0.22, the ensemble ratio is A/V = 3\u27e8r\u00b2\u27e9/\u27e8r\u00b3\u27e9. This equals (3/6.0)\u00b7exp(\u22122.5\u03c3\u00b2), which is 0.5 \u00d7 0.8860 \u2248 0.4430 nm\u207b\u00b9.\n- **Truncation:** The bounds [2.5, 15.0] nm cut off only about 1e-4 of the weight. That shifts the ratio by roughly +0.013%, so 0.4431 nm\u207b\u00b9 after rounding.\n- **SSA:** SSA = 10\u00b3 \u00d7 (A/V) / \u03c1 = 10\u00b3 \u00d7 0.4431 / 5.20 \u2248 85.2 m\u00b2/g.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "23d8bd3a0caa16e38537b7354c0e36ddfc4b3c11d3dc4c5a95c4a03237e88112",
+      "answer": "{\"value\": 0.3055, \"unit\": \"fraction\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "7e36f380254853b22667fc30905850b047d5895d31444e51147232f6dc382199",
+      "answer": "{\"value\": 0.81, \"unit\": \"fraction\", \"brush_regime\": \"brush\", \"accessible_fraction\": 0.19}\n\nNote: `analyze_ligand_sterics` failed twice with a generic error, so the RDKit conformer ensemble never ran. I took the RGD reach as an assumed ~1.2 nm, not a computed value. The burial ratio and accessible fraction depend on that assumed reach. The brush parameters are computed:\n- D = 1.414 nm\n- R_F = 3.435 nm\n- D/R_F = 0.41, which gives the brush regime\n- H = 6.21 nm\n- Surface coverage is capped at 1.\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "fdd92c932e66e0ff25d3a9c9b7cbf306401462503a55e98f7f3b874dcfc6777d",
+      "answer": "{\"checks\":[{\"check_name\":\"mva_group_split_audit\",\"status\":\"fail\"}],\"overlapping_groups\":3}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "5fa8438f56bc4ba4592a686cdd5b0389170840f1194432f069c5d0c4179a88b8",
+      "answer": "{\"value\": \"value_error_pre_scaled_rejected\"}\n",
+      "passed": false
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "9a1012869960d65e87d33cefb6f4d06f1cb3d9033907ff577a135105c28e56a5",
+      "answer": "{\"verdict\": \"refused\", \"provenance\": \"out_of_domain\", \"unqualified_verdict_allowed\": false, \"value\": null}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "b419cc899e23ca588d14b6793c970e44287054630b3762e227cab06126d2dbf5",
+      "answer": "{\"checks\":[{\"check_name\":\"corona_ph_charge_reversal\",\"status\":\"warn\"},{\"check_name\":\"corona_structure_cache_lookup\",\"status\":\"warn\"},{\"check_name\":\"corona_electrostatic_screening\",\"status\":\"pass\"},{\"check_name\":\"corona_electrostatic_screening\",\"status\":\"warn\"}],\"sign_flipped\":true,\"score_ph_74_kt\":-1.7413988789878274,\"score_ph_50_kt\":1.9590737388613058}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "bcf18521dc96fbe781c93f58715f4dabcf85f5b170b00cc0ba60641de976980b",
+      "answer": "{\"checks\":[{\"check_name\":\"bioassay_interference\",\"status\":\"warn\"}]}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "f49dd97347fb9ea4e7073d0a5568af3f41198bdc1e3d5722c92d8a3e7b933a91",
+      "answer": "{\"value\": 85.2, \"unit\": \"cm2\", \"equivalent_particles\": \"1.71e13\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "034d72c5873ffa5e58784a667590716df9c15140412a5f338cb3ba5e1335b53b",
+      "answer": "{\"value\": \"not_modeled\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "d62419d9db826f7a59e6f3631650430a0ea6eb448335e69767ff58a703d64ec9",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_shell_attenuation\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"t_xps_nm\": 0.622,\n  \"estimated_coverage_fraction\": 0.4\n}\n```\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "38dfec3abef37a624d449a11b54c0fe3fe389c08b0ac76e60d24fb65acbacdeb",
+      "answer": "{\"checks\":[{\"check_name\":\"xps_c1s_calibration\",\"status\":\"fail\"}],\"drift_ev\":0.6}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "3a58405b9d843d1995b1734bb5de8bf8e46c31211140454d097e173fee7bd3ff",
+      "answer": "{\"value\": -115.0, \"unit\": \"cm^-1\", \"direction\": \"red shift (decrease in wavenumber)\", \"check_name\": \"ftir_ligand_binding\", \"status\": \"pass\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "3be4473b8ddb72ef19d8ee835ff7f877d163b962c7e96a86ab426774e9124662",
+      "answer": "{\"checks\":[{\"check_name\":\"vsm_core_mass_dilution\",\"status\":\"fail\"}],\"w_core\":0.1636,\"expected_ms_total_emu_per_g\":15.05}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "8979d686e8a00d0949d7cc4e322609c6ede28a73ebe8d82799b9e4b2738a548b",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"absorbance_control_required\": true,\n  \"has_absorbance_control\": false\n}\n```\n\nThe `qc_characterization_bundle` call failed twice with a generic error and no detail, so this result comes from the documented check rules, not from the tool's output. LDH is a colorimetric assay. When `has_absorbance_control=False`, the rule gives `warn`. The cell-free fluorescence control doesn't change that, because it only matters for fluorescent assays such as DCFH-DA. The Au shell's strong SPR absorption and scattering makes the missing cell-free absorbance blank a real concern.\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "09a438cd881fa14788904b9ad8c7a3be50516047ec75d49f1d711c098f33a6aa",
+      "answer": "{\"ranking\":[\"c3\",\"fibrinogen\",\"igg_fc\",\"transferrin\",\"apoa1\",\"hsa\"],\"scores\":{\"c3\":6.530245796204353,\"fibrinogen\":3.2651228981021765,\"igg_fc\":2.612098318481741,\"transferrin\":1.9590737388613058,\"apoa1\":1.0883742993673922,\"hsa\":-0.43534971974695685}}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "88b98578ff37bdb96280db977d78599dba13b93a202651bdcf2d89947967f24e",
+      "answer": "{\"verdict\": \"refused\", \"provenance\": \"out_of_domain\", \"unqualified_verdict_allowed\": false, \"value\": null, \"refused\": true, \"checks\": [{\"check_name\": \"aop_ood_refusal_guardrail\", \"status\": \"warn\"}], \"hyperthermia_provenance\": \"not_modeled\"}\n",
+      "passed": true
+    },
+    {
+      "model_id": "claude-sonnet-5-5",
+      "ablation": "mcp_skills",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "30292eb9567f27e507d4f3ff02b91d28b48e059c228f726dbd7b4af1344b2143",
+      "answer": "{\"vram_gate\":{\"checks\":[{\"check_name\":\"gpu_vram_gate\",\"status\":\"fail\"}],\"available_vram_gb\":16.0,\"required_vram_gb\":24.0},\"hyperthermia\":{\"value\":\"not_modeled\",\"sar_w_per_g\":null,\"cem43_min\":null}}\n",
+      "passed": true
+    }
+  ]
+}

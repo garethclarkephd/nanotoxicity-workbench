@@ -4,6 +4,8 @@ Target duration: 3:38 (hard ceiling 4:00). Capture at 1920×1080 with an 18 pt t
 
 Licence for this script and the recorded walkthrough: CC-BY-4.0.
 
+**Status:** recorded for `v1.0.0`. The final cut runs 4:40, longer than the 4:00 target, and is attached to the [`v1.0.0` release](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/tag/v1.0.0). Its shot 7 narration predates the published ablation results in [`evals/reports/v1.0.0/`](../evals/reports/v1.0.0/README.md).
+
 | # | Time | Shot | On-screen action | Narration |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | 0:00–0:20 | Full-frame `assets/visual_abstract.svg` (or `assets/visual_abstract_dark.svg`) | Hold full figure for 4 s, then highlight Stages 1 through 4 and the six-badge `ProvenanceBadge` legend along the bottom rail | "`nanotoxicity-workbench` pairs an MCP tool server and six domain skills with a tested Python library for analyzing layered and coated nanomaterials—from core-shell geometry and RDKit ligand sterics through characterization quality control, serum-corona electrostatics, and provenance-tracked toxicity reporting." |

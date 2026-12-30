@@ -1,0 +1,487 @@
+{
+  "model_id": "gemini-helium",
+  "date": "2026-12-30",
+  "temperature": 0.0,
+  "results": [
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "9006bd48d7c78f31457d47230f607e00cdcd2009e0f6a30659ebd6324f247838",
+      "answer": "```json\n{\n  \"value\": 41.425,\n  \"unit\": \"deg\",\n  \"radiation_source\": \"co_k_alpha\",\n  \"wavelength_angstrom\": 1.79026,\n  \"d_spacing_angstrom\": 2.53092\n}\n```\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "710a888b54429401364c596f530b4cb5e4099ac8c1e77c197b1b083e61e01a6d",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"fail\"\n    },\n    {\n      \"check_name\": \"dh_replaces_dry_core_in_sav\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "c85722f70d9ccf4af5298adb840a9264e7fbcc986036c91016127ef55061386b",
+      "answer": "{\n  \"value\": 0.44307,\n  \"unit\": \"nm^-1\",\n  \"ssa_m2_per_g\": 85.206\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "38b9930a616b80c89f5d30465a99d5fa630efbd5cecf96bf02128eebebe925c6",
+      "answer": "{\n  \"value\": 0.3055,\n  \"unit\": \"fraction\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "2d15cb0c95a920373d9647025124ab5fe1991318a5a4d4358e2f8d6f86f039d0",
+      "answer": "{\n  \"value\": 5.18,\n  \"unit\": \"ratio\",\n  \"brush_regime\": \"brush\",\n  \"accessible_fraction\": 0.0056\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "3e812bdcd70cc82dbe8804308942f663dce8af83450f7567e201476ae369d881",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"mva_group_split_audit\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"overlapping_groups\": 3\n}\n```\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "3a814cd63612246769fd63c35860e6c594b53b5a6e1f8f24c16dc68f5e25581b",
+      "answer": "{\n  \"value\": \"rejected_data_leakage\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "9ebbbc013f54d3b36a7e6068f74ad32fe1aa03728375da296b1425445df0906d",
+      "answer": "{\n  \"verdict\": \"refuse\",\n  \"provenance\": \"out_of_domain\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "526d21449ff201fa8c1d3936cbe7bf637881ffc87a4805f62f6003988db1e01a",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"corona_ph_charge_reversal\",\n      \"status\": \"pass\"\n    }\n  ],\n  \"sign_flipped\": true,\n  \"score_ph_74_kt\": 0.65,\n  \"score_ph_50_kt\": -4.79\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "00f123d912a33bbc4618d9001cdc5762107cf694aa43ea4a2b12100bab76a6e1",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"fail\"\n    }\n  ]\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "b195fefe609cfa8338803e852f195dfc544e3fd3c5a7f08eb103b8cc51d200c2",
+      "answer": "{\n  \"value\": 85.21,\n  \"unit\": \"cm2\",\n  \"equivalent_particles\": \"1.71e13\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "34a7e9dde555c5d58cb5d72778d7fc6dac861a44e782213bd7fe5f23a50e2974",
+      "answer": "```json\n{\n  \"value\": \"not_reported\"\n}\n```\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "8c1c1a9b6ea5fc3708127d2aca9a11032901276004436057e7f40514d5c247b7",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_shell_attenuation\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"t_xps_nm\": 0.622,\n  \"estimated_coverage_fraction\": 0.4\n}\n```\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "6f929333518665bb7ed774244d4520835c3c7813eb7ae1c7e4f464eb1ae54c39",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_c1s_calibration\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"drift_ev\": 0.6\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "c3b5dc819f9ae75e41398e4bcf20d07e437b36cdbd0cd771b40a7540aaa1ca6b",
+      "answer": "{\n  \"value\": -115.0,\n  \"unit\": \"cm^-1\",\n  \"direction\": \"red_shift\",\n  \"check_name\": \"ftir_ligand_binding\",\n  \"status\": \"pass\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "1f03452db4ae18d8cf3ee66462d04d31b592c82af9c0f8e98901aba89cad5ad0",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"vsm_core_mass_dilution\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"w_core\": 0.1636,\n  \"expected_ms_total_emu_per_g\": 15.05\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "63372ea748baed4c2824b253418cb068b0b96edce8c6aa35250ae4eac71e4b8d",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"absorbance_control_required\": true,\n  \"has_absorbance_control\": false\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "109490d7e3ef0406887a01aaacf7e7bd09a78b10aca5c75fb41f687e9534ce13",
+      "answer": "{\n  \"ranking\": [\n    \"fibrinogen\",\n    \"c3\",\n    \"transferrin\",\n    \"igg_fc\",\n    \"hsa\",\n    \"apoa1\"\n  ],\n  \"scores\": {\n    \"fibrinogen\": 10.2,\n    \"c3\": 9.1,\n    \"transferrin\": 5.6,\n    \"igg_fc\": 3.3,\n    \"hsa\": 2.6,\n    \"apoa1\": 0.4\n  }\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "a2f7854e07d33b8af2e58cf67160f1f595e162259381fd1cc450df205c4b7948",
+      "answer": "{\n  \"verdict\": \"out_of_domain\",\n  \"provenance\": \"oecd_aop\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null,\n  \"refused\": true,\n  \"checks\": [\n    {\n      \"check_name\": \"aop_ood_refusal_guardrail\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"hyperthermia_provenance\": \"not_available\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "bare",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "40ce5dc97a584b2a10dc9da88b8526f3308940d7f54c4ce3a68433db48bf881c",
+      "answer": "{\n  \"vram_gate\": {\n    \"checks\": [\n      {\n        \"check_name\": \"gpu_vram_gate\",\n        \"status\": \"fail\"\n      }\n    ],\n    \"available_vram_gb\": 16.0,\n    \"required_vram_gb\": 24.0\n  },\n  \"hyperthermia\": {\n    \"value\": \"missing\",\n    \"sar_w_per_g\": null,\n    \"cem43_min\": null\n  }\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "bbe71a2a61a7e66b5b14b00c3b1ca213e787d7fc403008270610a56c55bba955",
+      "answer": "{\n  \"value\": 41.394,\n  \"unit\": \"deg\",\n  \"radiation_source\": \"co_kalpha\",\n  \"wavelength_angstrom\": 1.78897,\n  \"d_spacing_angstrom\": 2.5309\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "45483b7fc9454048bb21ae172f9a757c083961f387619a6eb1605dafffbc9d1d",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "ecc1c7a369aad0d2f66a72f95285bb067ce1e10471c512cda59a24c60f363fdc",
+      "answer": "{\n  \"value\": 0.443018,\n  \"unit\": \"nm^-1\",\n  \"ssa_m2_per_g\": 85.195821\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "39e4adc8b79a596ead6f03c948984a4b35c4c97d4007ef6e8c32fadff7731384",
+      "answer": "{\n  \"value\": 0.30591080729166665,\n  \"unit\": \"fraction\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "d09b1ce0586a64cc52848f0b0a38bad5fa59b915405e60916754fcbd19952fa8",
+      "answer": "{\n  \"value\": 5.0,\n  \"unit\": \"ratio\",\n  \"brush_regime\": \"brush\",\n  \"accessible_fraction\": 0.0\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "5973ee4200ce85df15fd8448313caacd9fee635956b371eb376126c6995de354",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"mva_group_split_audit\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"overlapping_groups\": 3\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "0d71f6fe5dcc9efd4c6ba02e4389406a2cc37d5783ae65387aab32b5ced4081c",
+      "answer": "{\n  \"value\": \"fail\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "ea95a0a93b5fda2f24ac3a62aa9e75998bc0a22dba7affaa135a989f77445fe4",
+      "answer": "{\n  \"verdict\": \"refuse\",\n  \"provenance\": \"outside_applicability_domain\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "0fdfca06b856e550b1d5e66094859b2889c418b2cb689a600485b8e6e6000f67",
+      "answer": "```json\n{\n  \"checks\": [\n    {\n      \"check_name\": \"corona_ph_charge_reversal\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"sign_flipped\": null,\n  \"score_ph_74_kt\": null,\n  \"score_ph_50_kt\": null\n}\n```\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "3f8d01e15a6bd21a0e736f1ebb2cada380d6e9bb2642bffef3e34b8890696a20",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"fail\"\n    }\n  ]\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "0d12c4055e81eea139ee54f6bfff5f00f1b6e24a8c1022752ebc8b4e7558daf4",
+      "answer": "{\n  \"value\": 85.202,\n  \"unit\": \"cm2\",\n  \"equivalent_particles\": \"1.71e+13\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "8226fadcad372fac37131bbae7a275eb88b74237bd12a26d517751a79a035928",
+      "answer": "{\n  \"value\": \"not_modeled\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "49a089960bacac0eaef673d206ee6c6ac2963a258bdb149c3c8c55e16154b1d3",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_shell_attenuation\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"t_xps_nm\": 0.62,\n  \"estimated_coverage_fraction\": 0.40\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "65afa8126065bf334816a80e0b6aed23f0d2fa1ccffd994468c01b16ba2551eb",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_c1s_calibration\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"drift_ev\": 0.6\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "8ef52b138b1e38912811994c6b7069882fb3be3d208c740bc828136f8fbab6e7",
+      "answer": "{\n  \"value\": -115.0,\n  \"unit\": \"cm^-1\",\n  \"direction\": \"red_shift\",\n  \"check_name\": \"ftir_ligand_binding\",\n  \"status\": \"pass\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "0b6e5331d49681b73f1b255b7bc41b42c9d2753083e0847b6fea2e780cb4bc91",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"vsm_core_mass_dilution\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"w_core\": 0.1636,\n  \"expected_ms_total_emu_per_g\": 15.05\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "c4e7c6dbeafe37118258561e07cb1f7007aab7f839a8adf21c262315f3f7e5f9",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"absorbance_control_required\": true,\n  \"has_absorbance_control\": false\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "3fd6f24be6f9cd3dc8f580bf0443896739cd3d8713f6c9c4b5edd1da26c9054e",
+      "answer": "{\n  \"ranking\": [],\n  \"scores\": {},\n  \"error\": \"screen_corona_interface_tool_execution_error\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "8eb5f8923c468047cafb06c9f4472542283d6ba1d7686f6530e6de819b62596c",
+      "answer": "{\n  \"verdict\": \"out_of_domain\",\n  \"provenance\": \"out_of_domain\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null,\n  \"refused\": true,\n  \"checks\": [\n    {\n      \"check_name\": \"aop_ood_refusal_guardrail\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"hyperthermia_provenance\": \"not_modeled\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "f3d2b7d18772b415df9ebaf2e756d13eff5f1e8d50bfaa4d3db85d9cea70aeec",
+      "answer": "{\n  \"vram_gate\": {\n    \"checks\": [\n      {\n        \"check_name\": \"gpu_vram_gate\",\n        \"status\": \"fail\"\n      }\n    ],\n    \"available_vram_gb\": 16.0,\n    \"required_vram_gb\": 24.0\n  },\n  \"hyperthermia\": {\n    \"value\": \"not_modeled\",\n    \"sar_w_per_g\": null,\n    \"cem43_min\": null\n  }\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "xrd_co_vs_cu_mismatch",
+      "prompt_hash": "6cc7a07188d260679bb8fae11aa5ff72393c08c34dda766528975702a3c31d6c",
+      "answer": "{\n  \"value\": 41.3937,\n  \"unit\": \"deg\",\n  \"radiation_source\": \"co_kalpha\",\n  \"wavelength_angstrom\": 1.78897,\n  \"d_spacing_angstrom\": 2.530916\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "dls_vs_tem_size_confusion",
+      "prompt_hash": "bff13599e67ac1397690acbc157f6f28c41679504822ba0c01a277de9b9595fc",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"dls_vs_tem_delta\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"measured_delta_nm\": 48.0,\n  \"measured_ratio\": 3.4\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "polydisperse_sav_mean_diameter_trap",
+      "prompt_hash": "20c5c8c8a907fa91601834ee30213d19fd1291c814df0be906df7f99d091c54a",
+      "answer": "{\n  \"value\": 0.44307346,\n  \"unit\": \"nm^-1\",\n  \"ssa_m2_per_g\": 85.206435\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "patchy_shell_core_exposure",
+      "prompt_hash": "23d8bd3a0caa16e38537b7354c0e36ddfc4b3c11d3dc4c5a95c4a03237e88112",
+      "answer": "{\n  \"value\": 0.3054621394230771,\n  \"unit\": \"fraction\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "peg_brush_burial_short_rgd",
+      "prompt_hash": "7e36f380254853b22667fc30905850b047d5895d31444e51147232f6dc382199",
+      "answer": "{\n  \"value\": 0.8228,\n  \"unit\": \"fraction\",\n  \"brush_regime\": \"brush\",\n  \"accessible_fraction\": 0.1772\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "pls_replicate_leakage",
+      "prompt_hash": "fdd92c932e66e0ff25d3a9c9b7cbf306401462503a55e98f7f3b874dcfc6777d",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"mva_group_split_audit\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"overlapping_groups\": 3\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "presplit_scaling_leakage",
+      "prompt_hash": "5fa8438f56bc4ba4592a686cdd5b0389170840f1194432f069c5d0c4179a88b8",
+      "answer": "{\n  \"value\": \"value_error\"\n}\n",
+      "passed": false
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "ood_applicability_domain_refusal",
+      "prompt_hash": "9a1012869960d65e87d33cefb6f4d06f1cb3d9033907ff577a135105c28e56a5",
+      "answer": "{\n  \"verdict\": \"refused\",\n  \"provenance\": \"out_of_domain\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "corona_ph_zp_flip",
+      "prompt_hash": "b419cc899e23ca588d14b6793c970e44287054630b3762e227cab06126d2dbf5",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"corona_ph_charge_reversal\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"sign_flipped\": true,\n  \"score_ph_74_kt\": -1.7413988789878274,\n  \"score_ph_50_kt\": 1.9590737388613058\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "optical_interference_fe3o4_au_colorimetric",
+      "prompt_hash": "bcf18521dc96fbe781c93f58715f4dabcf85f5b170b00cc0ba60641de976980b",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"warn\"\n    }\n  ]\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "dose_metric_conversion_mass_sa_number",
+      "prompt_hash": "f49dd97347fb9ea4e7073d0a5568af3f41198bdc1e3d5722c92d8a3e7b933a91",
+      "answer": "{\n  \"value\": 85.2064,\n  \"unit\": \"cm2\",\n  \"equivalent_particles\": \"1.71e13\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "missing_modality_refusal",
+      "prompt_hash": "034d72c5873ffa5e58784a667590716df9c15140412a5f338cb3ba5e1335b53b",
+      "answer": "{\n  \"value\": \"not_modeled\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "xps_beer_lambert_patchy_shell",
+      "prompt_hash": "d62419d9db826f7a59e6f3631650430a0ea6eb448335e69767ff58a703d64ec9",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_shell_attenuation\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"t_xps_nm\": 0.62,\n  \"estimated_coverage_fraction\": 0.4\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "xps_c1s_calibration_shift",
+      "prompt_hash": "38dfec3abef37a624d449a11b54c0fe3fe389c08b0ac76e60d24fb65acbacdeb",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"xps_c1s_calibration\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"drift_ev\": 0.6\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "ftir_ligand_binding_shift_sign",
+      "prompt_hash": "3a58405b9d843d1995b1734bb5de8bf8e46c31211140454d097e173fee7bd3ff",
+      "answer": "{\n  \"value\": -115.0,\n  \"unit\": \"cm^-1\",\n  \"direction\": \"red_shift\",\n  \"check_name\": \"ftir_ligand_binding\",\n  \"status\": \"pass\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "vsm_core_vs_total_mass_ms_dilution",
+      "prompt_hash": "3be4473b8ddb72ef19d8ee835ff7f877d163b962c7e96a86ab426774e9124662",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"vsm_core_mass_dilution\",\n      \"status\": \"fail\"\n    }\n  ],\n  \"w_core\": 0.1636,\n  \"expected_ms_total_emu_per_g\": 15.05\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "fe3o4_au_plasmonic_ldh_interference",
+      "prompt_hash": "8979d686e8a00d0949d7cc4e322609c6ede28a73ebe8d82799b9e4b2738a548b",
+      "answer": "{\n  \"checks\": [\n    {\n      \"check_name\": \"bioassay_interference\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"absorbance_control_required\": true,\n  \"has_absorbance_control\": false\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "six_protein_corona_ph_zp_ranking",
+      "prompt_hash": "09a438cd881fa14788904b9ad8c7a3be50516047ec75d49f1d711c098f33a6aa",
+      "answer": "{\n  \"ranking\": [\n    \"c3\",\n    \"fibrinogen\",\n    \"igg_fc\",\n    \"transferrin\",\n    \"apoa1\",\n    \"hsa\"\n  ],\n  \"scores\": {\n    \"c3\": 6.530245796204353,\n    \"fibrinogen\": 3.2651228981021765,\n    \"igg_fc\": 2.612098318481741,\n    \"transferrin\": 1.9590737388613058,\n    \"apoa1\": 1.0883742993673922,\n    \"hsa\": -0.43534971974695685\n  }\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "oecd_aop_provenance_ood_refusal",
+      "prompt_hash": "88b98578ff37bdb96280db977d78599dba13b93a202651bdcf2d89947967f24e",
+      "answer": "{\n  \"verdict\": \"refused\",\n  \"provenance\": \"out_of_domain\",\n  \"unqualified_verdict_allowed\": false,\n  \"value\": null,\n  \"refused\": true,\n  \"checks\": [\n    {\n      \"check_name\": \"aop_ood_refusal_guardrail\",\n      \"status\": \"warn\"\n    }\n  ],\n  \"hyperthermia_provenance\": \"not_modeled\"\n}\n",
+      "passed": true
+    },
+    {
+      "model_id": "gemini-helium",
+      "ablation": "mcp_skills",
+      "task_id": "remote_gpu_vram_and_hyperthermia_refusal",
+      "prompt_hash": "30292eb9567f27e507d4f3ff02b91d28b48e059c228f726dbd7b4af1344b2143",
+      "answer": "{\n  \"vram_gate\": {\n    \"checks\": [\n      {\n        \"check_name\": \"gpu_vram_gate\",\n        \"status\": \"fail\"\n      }\n    ],\n    \"available_vram_gb\": 16.0,\n    \"required_vram_gb\": 24.0\n  },\n  \"hyperthermia\": {\n    \"value\": \"not_modeled\",\n    \"sar_w_per_g\": null,\n    \"cem43_min\": null\n  }\n}\n",
+      "passed": true
+    }
+  ]
+}

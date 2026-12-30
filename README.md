@@ -4,7 +4,9 @@
 
 A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The same core functions back an MCP server (`MCPServer`) and six agent skills.
 
-**Status:** `1.0.0rc1` release candidate toward `v1.0.0` (public interfaces may still change). All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. The evaluation runner defaults to dry-run mode unless configured with a live model executor, and no model benchmark results have been published yet.
+**Status:** `v1.0.0`. The [changelog](CHANGELOG.md) lists what each release contains. All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. Live ablation results for two models are in [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md). Read [Known limitations](#known-limitations) before relying on any output.
+
+**Walkthrough video (4 min 40 s):** [nanotox-workbench-walkthrough.mp4](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.mp4) with [captions](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.vtt), attached to the `v1.0.0` release.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/visual_abstract_dark.svg">
@@ -73,7 +75,7 @@ The library is organized into four stages: core-shell geometry and RDKit ligand 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
-git clone <this repository>
+git clone https://github.com/garethclarkephd/nanotoxicity-workbench.git
 cd nanotoxicity-workbench
 uv sync
 uv run nanotox doctor
@@ -118,7 +120,7 @@ The [`tutorials/`](tutorials/) directory provides three reactive Marimo notebook
 
 Crystallographic lattice constants, ligand SMILES, and protein accessions come from the verified public sources in the manifest. The characterization measurements are illustrative: Tutorial 02 generates an explicitly labelled synthetic multimodal table (`unit_test_synthetic`), and Tutorials 01 and 03 supply fixed example DLS, TEM, zeta-potential, and bioassay inputs to exercise the workflow. None of the three notebooks reports new experimental findings.
 
-A shot-by-shot script for a short narrated walkthrough is maintained in [docs/DEMO_STORYBOARD.md](docs/DEMO_STORYBOARD.md).
+The narrated walkthrough linked under **Status** follows the shot-by-shot script in [docs/DEMO_STORYBOARD.md](docs/DEMO_STORYBOARD.md).
 
 ## Evaluation suite
 
@@ -137,7 +139,16 @@ A shot-by-shot script for a short narrated walkthrough is maintained in [docs/DE
 - XPS overlayer attenuation, C 1s charge referencing, FTIR bound-ligand shifts, and VSM shell-mass dilution
 - remote GPU VRAM gating and magnetic hyperthermia endpoints (`SAR`, `CEM43`) outside model scope
 
-Responses are graded deterministically against numerical tolerances, unit and wavelength checks, and required `VerificationCheck` flags without an LLM judge. `evals/runner.py` enforces an allowlist of publicly released models and evaluates each task across three ablations: bare model, model with MCP tools, and model with MCP tools plus `SKILL.md` instructions. In this checkout the runner executes with a dry-run placeholder and makes no external API calls.
+Responses are graded deterministically against numerical tolerances, unit and wavelength checks, and required `VerificationCheck` flags without an LLM judge. `evals/runner.py` enforces an allowlist of publicly released models and evaluates each task across three ablations: bare model, model with MCP tools, and model with MCP tools plus `SKILL.md` instructions. By default the runner uses a dry-run placeholder and makes no external API calls; `--executor live`, `subscription`, or `cli` runs real models (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+
+Live results for `v1.0.0` (20 tasks, temperature `0.0`, one run per model):
+
+| Model | `bare` | `mcp` | `mcp_skills` |
+| :--- | :---: | :---: | :---: |
+| `claude-sonnet-5-5` | 7/20 | 10/20 | 18/20 |
+| `gemini-helium` | 9/20 | 14/20 | 18/20 |
+
+Per-task results, graded answers, and caveats are in [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md).
 
 ## Provenance badges
 
@@ -154,9 +165,18 @@ Every scorecard metric, AOP node, and AOP edge carries one of six `ProvenanceBad
 
 Whenever a query falls outside the applicability domain or fails a critical `VerificationCheck`, the scorecard sets its overall verdict to `refused`.
 
+## Known limitations
+
+- **Research and teaching use only.** Scorecards and AOP reports are not validated for regulatory, clinical, or occupational-safety decisions.
+- **No user validation yet.** The scientist pilot sessions described in [docs/PILOT_FEEDBACK.md](docs/PILOT_FEEDBACK.md) are scheduled after `v1.0.0`.
+- **Small evaluation sample.** The published ablation covers two models with one run each; six tasks pass in every ablation and one task (`peg_brush_burial_short_rgd`) fails in every ablation. See [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md).
+- **Remote GPU jobs are untested on real hardware.** The SSH+Docker and Slurm adapters plan jobs in dry-run mode by default. Their live path (input hashing, staging, `sacct` polling, artifact `sha256sum` checks) is covered by tests with a simulated command runner, not by runs on a GPU cluster.
+- **Illustrative measurements.** No openly licensed dataset covering all six characterization modalities for one core-shell series has been verified, so the tutorials use labelled synthetic or example measurements.
+- **Simplified physics.** Corona electrostatics is a screened-charge proxy, not a binding free energy, and ligand charges come from a heuristic pKa table.
+
 ## Documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Decision record](docs/DECISION_RECORD.md) · [Data licences](docs/DATA_LICENCES.md) · [Pilot feedback](docs/PILOT_FEEDBACK.md) · [TDD plan](docs/TDD_PLAN.md) · [Contributing](CONTRIBUTING.md)
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Decision record](docs/DECISION_RECORD.md) · [Data licences](docs/DATA_LICENCES.md) · [Pilot feedback](docs/PILOT_FEEDBACK.md) · [TDD plan](docs/TDD_PLAN.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Licence
 
