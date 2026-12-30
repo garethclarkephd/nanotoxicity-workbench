@@ -193,7 +193,7 @@ def tooling_gaps(ctx: Context) -> Result:
     workflow = ctx.read(WORKFLOW)
     tracked = set(ctx.tracked())
     gaps = []
-    if not re.search(r"mypy|pyright|ty\b", pyproject + workflow):
+    if not re.search(r"\b(?:mypy|pyright|ty)\b", pyproject + workflow):
         gaps.append("no type checker configured or run, in a Pydantic-heavy codebase")
     if not re.search(r"cov|coverage", pyproject + workflow):
         gaps.append("no coverage measurement or gate")
