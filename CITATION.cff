@@ -6,7 +6,7 @@ version: "1.0.0rc1"
 license:
   - Apache-2.0
   - CC-BY-4.0
-repository-code: "https://github.com/nanogareth/nanotoxicity-workbench"
+repository-code: "https://github.com/garethclarkephd/nanotoxicity-workbench"
 authors:
   - family-names: Clarke
     given-names: Gareth
