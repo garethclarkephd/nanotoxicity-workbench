@@ -892,3 +892,48 @@ def test_subscription_cli_executor_isolates_claude_and_agy_across_ablations():
     assert agy_skills["has_agy_mcp"]
     assert agy_skills["agy_skill_count"] == 6
     assert "np-geometry-heterogeneity" in agy_skills["agents_md"]
+
+
+def test_checkpoint_resume_and_parallel_workers(tmp_path):
+    import sys
+
+    tasks = _write_tasks(tmp_path)
+    out = tmp_path / "ckpt_out"
+    # First run with 2 workers via CLI executor (creates .checkpoint.jsonl + final .json/.md).
+    rc = runner.main(
+        [
+            "--models",
+            "claude-sonnet-5-6",
+            "--tasks",
+            str(tasks),
+            "--output-dir",
+            str(out),
+            "--executor",
+            "cli",
+            "--cli-cmd",
+            json.dumps([sys.executable, "-c", 'print(\'{"value": "ok"}\')']),
+            "--max-workers",
+            "2",
+        ]
+    )
+    assert rc == 0
+    ckpts = list(out.glob("*.checkpoint.jsonl"))
+    assert len(ckpts) == 1
+    assert len(ckpts[0].read_text(encoding="utf-8").splitlines()) == len(TASKS) * 3
+
+    # Second run against a failing CLI command must reuse all cached checkpoint rows without re-invoking.
+    rc2 = runner.main(
+        [
+            "--models",
+            "claude-sonnet-5-6",
+            "--tasks",
+            str(tasks),
+            "--output-dir",
+            str(out),
+            "--executor",
+            "cli",
+            "--cli-cmd",
+            json.dumps([sys.executable, "-c", "import sys; sys.exit(1)"]),
+        ]
+    )
+    assert rc2 == 0

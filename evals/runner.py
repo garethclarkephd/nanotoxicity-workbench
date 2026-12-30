@@ -7,12 +7,15 @@ is an injectable ``executor``; the default is a dry-run that returns a placehold
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
 import re
 import shlex
 import sys
+import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from pathlib import Path
@@ -388,6 +391,116 @@ def _resolve_executor(
     raise ValueError(f"unknown executor mode: {executor_mode!r} (expected one of {EXECUTOR_MODES})")
 
 
+def _load_checkpoint_rows(checkpoint_path: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    cached: dict[tuple[str, str], dict[str, Any]] = {}
+    if not checkpoint_path.is_file():
+        return cached
+    for line in checkpoint_path.read_text(encoding="utf-8").splitlines():
+        raw = line.strip()
+        if not raw:
+            continue
+        try:
+            row = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if (
+            isinstance(row, dict)
+            and isinstance(row.get("ablation"), str)
+            and isinstance(row.get("task_id"), str)
+        ):
+            cached[(row["ablation"], row["task_id"])] = row
+    return cached
+
+
+def _run_model_eval(
+    model_id: str,
+    tasks: Sequence[dict[str, Any]],
+    *,
+    active_executor: Executor,
+    use_structured_prompt: bool,
+    temperature: float,
+    today: str,
+    out: Path,
+    max_workers: int,
+    io_lock: threading.Lock,
+) -> dict[str, Any]:
+    stem = f"{model_id}_{today}"
+    checkpoint_path = out / f"{stem}.checkpoint.jsonl"
+    cached_rows = _load_checkpoint_rows(checkpoint_path) if use_structured_prompt else {}
+    work_items: list[tuple[int, str, dict[str, Any]]] = []
+    ordered_rows: list[dict[str, Any] | None] = []
+    for ablation in ABLATIONS:
+        for task in tasks:
+            key = (ablation, str(task["id"]))
+            expected_hash = prompt_hash(task["prompt"], ablation)
+            cached = cached_rows.get(key)
+            if cached is not None and cached.get("prompt_hash") == expected_hash:
+                ordered_rows.append(cached)
+            else:
+                idx = len(ordered_rows)
+                ordered_rows.append(None)
+                work_items.append((idx, ablation, task))
+
+    total_model_items = len(ordered_rows)
+    completed_box = [total_model_items - len(work_items)]
+
+    def _eval_one(item: tuple[int, str, dict[str, Any]]) -> tuple[int, dict[str, Any], float]:
+        idx, ablation, task = item
+        dispatched_prompt = format_task_prompt(task) if use_structured_prompt else task["prompt"]
+        t0 = time.perf_counter()
+        answer = active_executor(model_id, ablation, dispatched_prompt, temperature)
+        elapsed = time.perf_counter() - t0
+        row = {
+            "model_id": model_id,
+            "ablation": ablation,
+            "task_id": task["id"],
+            "prompt_hash": prompt_hash(task["prompt"], ablation),
+            "answer": answer,
+            "passed": grade(task, answer),
+        }
+        return idx, row, elapsed
+
+    def _record_done(idx: int, row: dict[str, Any], elapsed: float) -> None:
+        with io_lock:
+            ordered_rows[idx] = row
+            completed_box[0] += 1
+            done_count = completed_box[0]
+            if use_structured_prompt:
+                out.mkdir(parents=True, exist_ok=True)
+                with checkpoint_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row) + "\n")
+                verdict = "PASS" if row["passed"] else "FAIL"
+                print(
+                    f"[{done_count}/{total_model_items}] {row['model_id']} | "
+                    f"{row['ablation']} | {row['task_id']} -> {verdict} ({elapsed:.1f}s)",
+                    file=sys.stderr,
+                    flush=True,
+                )
+
+    if max_workers == 1 or len(work_items) <= 1:
+        for item in work_items:
+            idx, row, elapsed = _eval_one(item)
+            _record_done(idx, row, elapsed)
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = [pool.submit(_eval_one, item) for item in work_items]
+            for fut in concurrent.futures.as_completed(futures):
+                idx, row, elapsed = fut.result()
+                _record_done(idx, row, elapsed)
+
+    rows = [r for r in ordered_rows if r is not None]
+    report = {
+        "model_id": model_id,
+        "date": today,
+        "temperature": temperature,
+        "results": rows,
+    }
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{stem}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (out / f"{stem}.md").write_text(_render_markdown(report), encoding="utf-8")
+    return report
+
+
 def run_eval(
     model_ids: Sequence[str],
     *,
@@ -397,10 +510,13 @@ def run_eval(
     executor_mode: str = "dry-run",
     cli_cmd: Sequence[str] | None = None,
     timeout_s: float | None = None,
+    max_workers: int = 1,
     temperature: float = DEFAULT_TEMPERATURE,
     public_models_path: Path | str = PUBLIC_MODELS_PATH,
 ) -> dict:
     """Run every model x ablation x task; write reports only after validation."""
+    if max_workers < 1:
+        raise ValueError("max_workers must be >= 1")
     allowlist = load_public_models(public_models_path)
     validate_models(model_ids, allowlist)
     effective_timeout = (
@@ -426,33 +542,21 @@ def run_eval(
             executors.build_ablation_context(ablation)
     today = date.today().isoformat()
     out = Path(output_dir)
-    reports = []
-    for model_id in model_ids:
-        rows = []
-        for ablation in ABLATIONS:
-            for task in tasks:
-                dispatched_prompt = (
-                    format_task_prompt(task) if use_structured_prompt else task["prompt"]
-                )
-                answer = active_executor(model_id, ablation, dispatched_prompt, temperature)
-                rows.append(
-                    {
-                        "model_id": model_id,
-                        "ablation": ablation,
-                        "task_id": task["id"],
-                        "prompt_hash": prompt_hash(task["prompt"], ablation),
-                        "answer": answer,
-                        "passed": grade(task, answer),
-                    }
-                )
-        reports.append(
-            {"model_id": model_id, "date": today, "temperature": temperature, "results": rows}
+    io_lock = threading.Lock()
+    reports = [
+        _run_model_eval(
+            model_id,
+            tasks,
+            active_executor=active_executor,
+            use_structured_prompt=use_structured_prompt,
+            temperature=temperature,
+            today=today,
+            out=out,
+            max_workers=max_workers,
+            io_lock=io_lock,
         )
-    out.mkdir(parents=True, exist_ok=True)
-    for report in reports:
-        stem = f"{report['model_id']}_{today}"
-        (out / f"{stem}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
-        (out / f"{stem}.md").write_text(_render_markdown(report), encoding="utf-8")
+        for model_id in model_ids
+    ]
     return {
         "date": today,
         "temperature": temperature,
@@ -469,9 +573,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--executor", choices=EXECUTOR_MODES, default="dry-run")
     p.add_argument("--cli-cmd", default=None)
     p.add_argument("--timeout-s", type=float, default=None)
+    p.add_argument("--max-workers", type=int, default=1)
     args = p.parse_args(argv)
     if args.cli_cmd is not None and args.executor != "cli":
         p.error("--cli-cmd is only valid with --executor cli")
+    if args.max_workers < 1:
+        p.error("--max-workers must be >= 1")
     try:
         cli_cmd = _parse_cli_cmd(args.cli_cmd) if args.cli_cmd is not None else None
     except ValueError as exc:  # JSONDecodeError subclasses ValueError
@@ -485,6 +592,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         executor_mode=args.executor,
         cli_cmd=cli_cmd,
         timeout_s=args.timeout_s,
+        max_workers=args.max_workers,
         temperature=args.temperature,
     )
     return 0
