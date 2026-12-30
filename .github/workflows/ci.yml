@@ -63,7 +63,9 @@ jobs:
           (
             cd "${RUNNER_TEMP:-/tmp}"
             uv run --no-project --with "$WHEEL_PATH" python -c "from nanotox_workbench.toxicity.aop import build_oecd_aop_graph, load_aop_wiki_refs; cat = load_aop_wiki_refs(); assert cat.verified_on; g = build_oecd_aop_graph(); assert len(g.nodes) == 15; assert g.pathway_refs['fenton_ros_cytotoxicity']"
-            uv run --no-project --with "$WHEEL_PATH" nanotox fetch --all --manifest "${RUNNER_TEMP:-/tmp}/nonexistent.yaml" >/dev/null 2>&1; test $? -eq 2
+            rc=0
+            uv run --no-project --with "$WHEEL_PATH" nanotox fetch --all --manifest "${RUNNER_TEMP:-/tmp}/nonexistent.yaml" >/dev/null 2>&1 || rc=$?
+            test "$rc" -eq 2
           )
 
       - name: Hygiene scan
