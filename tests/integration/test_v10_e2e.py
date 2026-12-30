@@ -139,7 +139,9 @@ def test_dual_fixtures_v10_pipeline_e2e(
     assert math.isfinite(dose_cm2) and dose_cm2 > 0.0
 
     # 2. Ligand sterics & burial
-    ligand_results = tuple(analyze_ligand_spec(lig, n_conformers=4, seed=42) for lig in spec.ligands)
+    ligand_results = tuple(
+        analyze_ligand_spec(lig, n_conformers=4, seed=42) for lig in spec.ligands
+    )
     brush = max(ligand_results, key=lambda res: res.flory_regime.estimated_brush_height_nm)
     target = min(
         [res for res in ligand_results if res is not brush],
@@ -636,7 +638,9 @@ def test_all_ten_mcp_tools_registered_and_callable_on_fixtures(tmp_path: Path) -
 
 def test_tutorial_02_import_run_and_export(tmp_path: Path) -> None:
     """Tutorial 02 imports cleanly, exports HTML + ipynb, and executes headlessly."""
-    spec = importlib.util.spec_from_file_location("tutorial_02_multimodal_txrd_mva", TUTORIAL_02_PATH)
+    spec = importlib.util.spec_from_file_location(
+        "tutorial_02_multimodal_txrd_mva", TUTORIAL_02_PATH
+    )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

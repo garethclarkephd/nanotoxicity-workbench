@@ -404,3 +404,89 @@ def test_schema_rejects_unmodeled_values_extra_fields_and_bad_edges() -> None:
                 ),
             ),
         )
+
+
+def _n(node_id: str, pathway: str = "p1", label: str | None = None) -> AOPNode:
+    return AOPNode(
+        node_id=node_id,
+        label=label or node_id,
+        stage=AOPStage.KE,
+        pathway=pathway,
+        provenance=ProvenanceBadge.NOT_MODELED,
+    )
+
+
+def _e(src: str, dst: str) -> AOPEdge:
+    return AOPEdge(
+        source_id=src,
+        target_id=dst,
+        relationship="leads_to",
+        provenance=ProvenanceBadge.NOT_MODELED,
+    )
+
+
+@pytest.mark.parametrize(
+    "pairs",
+    [[("a", "b"), ("b", "a")], [("a", "b"), ("b", "c"), ("c", "a")]],
+)
+def test_graph_rejects_cycles_but_accepts_diamond(pairs: list[tuple[str, str]]) -> None:
+    nodes = tuple(_n(i) for i in "abc")
+    with pytest.raises(ValidationError, match="cycle"):
+        AOPGraph(sample_id="s", nodes=nodes, edges=tuple(_e(s, d) for s, d in pairs))
+    diamond = [("a", "b"), ("a", "c"), ("b", "d"), ("c", "d")]
+    ok = AOPGraph(
+        sample_id="s",
+        nodes=tuple(_n(i) for i in "abcd"),
+        edges=tuple(_e(s, d) for s, d in diamond),
+    )
+    assert len(ok.edges) == 4
+
+
+def test_schema_rejects_reserved_ids_and_inconsistent_refusal() -> None:
+    with pytest.raises(ValidationError, match="reserved"):
+        _n("end")
+    with pytest.raises(ValidationError, match="reserved"):
+        _n("a", pathway="subgraph")
+    with pytest.raises(ValidationError):
+        AOPNode(
+            node_id="a",
+            label="a",
+            stage=AOPStage.KE,
+            pathway="p1",
+            provenance=ProvenanceBadge.OUT_OF_DOMAIN,
+            value=1.0,
+        )
+    with pytest.raises(ValidationError, match="agree"):
+        AOPGraph(sample_id="s", nodes=(_n("a"),), edges=(), out_of_domain=True)
+    with pytest.raises(ValidationError, match="refusal_reason"):
+        AOPGraph(sample_id="s", nodes=(_n("a"),), edges=(), out_of_domain=True, refused=True)
+
+
+def test_renderers_escape_hostile_strings() -> None:
+    hostile = 'a|b\nc <img src=x onerror=1> ]" `x` --> d'
+    graph = AOPGraph(sample_id="s", nodes=(_n("a", label=hostile),), edges=())
+    md = render_aop_markdown(graph)
+    row = next(ln for ln in md.splitlines() if ln.startswith("| `a` |"))
+    assert "<img" not in row
+    assert row.replace(chr(92) + "|", "").count("|") == 8
+    mm = render_aop_mermaid(graph)
+    assert "<img" not in mm
+    assert "subgraph pw_p1" in mm
+
+
+def test_ood_check_matching_is_token_based_and_edges_never_measured() -> None:
+    chk = VerificationCheck(
+        check_name="blood_compat",
+        status=CheckStatus.FAIL,
+        mechanism="synthetic",
+        trigger_condition="synthetic",
+        scientific_rationale="synthetic",
+        measured_vs_threshold="x",
+    )
+    graph = build_oecd_aop_graph(qc_checks=[chk])
+    assert graph.refused is False
+    for node in graph.nodes:
+        if node.status_note == "no_metric_for_node":
+            assert node.provenance is ProvenanceBadge.NOT_MODELED
+    for edge in graph.edges:
+        assert edge.provenance is not ProvenanceBadge.MEASURED

@@ -202,9 +202,7 @@ def test_xrd_wavelength_consistency_rejects_unphysical_inputs() -> None:
             41.39, RadiationSource.CO_KALPHA, reference_d_spacing_angstrom=-1.0
         )
     with pytest.raises(ValueError, match="tolerance"):
-        check_xrd_wavelength_consistency(
-            41.39, RadiationSource.CO_KALPHA, tolerance_angstrom=0.0
-        )
+        check_xrd_wavelength_consistency(41.39, RadiationSource.CO_KALPHA, tolerance_angstrom=0.0)
     with pytest.raises(ValueError, match="wavelength"):
         bragg_d_spacing_angstrom(40.0, 0.0)
 

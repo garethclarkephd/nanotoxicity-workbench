@@ -11,7 +11,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-_spec = importlib.util.spec_from_file_location("eval_runner_under_test", ROOT / "evals" / "runner.py")
+_spec = importlib.util.spec_from_file_location(
+    "eval_runner_under_test", ROOT / "evals" / "runner.py"
+)
 runner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(runner)
 
@@ -74,9 +76,7 @@ def test_mixed_list_rejected_entirely(tmp_path):
     good = runner.load_public_models()[0]["id"]
     out = tmp_path / "reports"
     with pytest.raises(runner.ModelNotAllowedError):
-        runner.run_eval(
-            [good, "unlisted-model"], tasks_path=_write_tasks(tmp_path), output_dir=out
-        )
+        runner.run_eval([good, "unlisted-model"], tasks_path=_write_tasks(tmp_path), output_dir=out)
     assert not out.exists()
 
 

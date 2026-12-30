@@ -310,9 +310,7 @@ def test_full_six_protein_serum_corona_panel_and_manifest_alignment() -> None:
     assert SERUM_CORONA_PROTEINS["igg_fc"].uniprot_id == "P01857"
     assert SERUM_CORONA_PROTEINS["igg_fc"].pdb_id == "3AVE"
 
-    manifest_path = (
-        Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
-    )
+    manifest_path = Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
     manifest_raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     by_id = {entry["source_id"]: entry for entry in manifest_raw["sources"]}
 

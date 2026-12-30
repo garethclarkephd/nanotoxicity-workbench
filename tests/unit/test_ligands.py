@@ -23,9 +23,7 @@ from nanotox_workbench.schemas.verification import ProvenanceBadge
 
 def _load_manifest_smiles() -> dict[str, str]:
     """Load verified PubChem ligand SMILES from data/manifests/v01_sources.yaml."""
-    manifest_path = (
-        Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
-    )
+    manifest_path = Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
     raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     return {
         entry["source_id"]: entry["smiles"]
@@ -73,7 +71,9 @@ def test_peg_grafting_sweep_transitions_mushroom_to_brush() -> None:
         FloryRegime.BRUSH,
     ]
     assert results[0].flory_radius_nm == pytest.approx(expected_rf, rel=1e-6)
-    assert results[0].anchor_spacing_nm > results[1].anchor_spacing_nm > results[2].anchor_spacing_nm
+    assert (
+        results[0].anchor_spacing_nm > results[1].anchor_spacing_nm > results[2].anchor_spacing_nm
+    )
     assert results[0].ratio_d_over_rf == pytest.approx(2.0, rel=1e-6)
     assert results[1].ratio_d_over_rf == pytest.approx(1.0, rel=1e-6)
     assert results[2].ratio_d_over_rf == pytest.approx(0.5, rel=1e-6)
@@ -137,12 +137,8 @@ def test_buried_short_peptide_has_lower_accessible_fraction_than_exposed_linker(
 
 def test_deterministic_seed_reproducibility() -> None:
     """Two runs with the same seed must produce identical conformer and SASA outputs."""
-    run1: ConformerAnalysisResult = analyze_ligand_conformers(
-        PEG8_SMILES, n_conformers=6, seed=42
-    )
-    run2: ConformerAnalysisResult = analyze_ligand_conformers(
-        PEG8_SMILES, n_conformers=6, seed=42
-    )
+    run1: ConformerAnalysisResult = analyze_ligand_conformers(PEG8_SMILES, n_conformers=6, seed=42)
+    run2: ConformerAnalysisResult = analyze_ligand_conformers(PEG8_SMILES, n_conformers=6, seed=42)
     assert run1 == run2
     assert run1.force_field == "MMFF94s"
     assert run1.n_conformers_generated == 6
@@ -179,9 +175,7 @@ def test_reactive_sasa_partitioning_and_accessibility_scaling() -> None:
         exposed.total_sasa_a2, rel=1e-6
     )
     assert exposed.total_sasa_nm2 == pytest.approx(exposed.total_sasa_a2 / 100.0, rel=1e-6)
-    assert buried.reactive_atom_sasa_nm2 == pytest.approx(
-        exposed.reactive_atom_sasa_nm2, rel=1e-6
-    )
+    assert buried.reactive_atom_sasa_nm2 == pytest.approx(exposed.reactive_atom_sasa_nm2, rel=1e-6)
     assert buried.accessible_reactive_sasa_nm2 == pytest.approx(
         exposed.accessible_reactive_sasa_nm2 * 0.25, rel=1e-6
     )
@@ -225,9 +219,10 @@ def test_peg8_longer_than_peg4_and_ligand_spec_reuse() -> None:
     mpeg8_spec = spec.ligands[1]
     result = analyze_ligand_spec(mpeg8_spec, n_conformers=4, seed=11)
     assert result.ligand.name == mpeg8_spec.name
-    assert result.conformers.canonical_smiles == analyze_ligand_conformers(
-        MPEG8_SMILES, n_conformers=1, seed=11
-    ).canonical_smiles
+    assert (
+        result.conformers.canonical_smiles
+        == analyze_ligand_conformers(MPEG8_SMILES, n_conformers=1, seed=11).canonical_smiles
+    )
     assert result.flory_regime.grafting_density_per_nm2 == pytest.approx(
         mpeg8_spec.grafting_density_per_nm2
     )
@@ -270,9 +265,7 @@ def test_analyze_ligand_spec_converts_rg_to_flory_radius() -> None:
     expected_rf = math.sqrt(6.0) * result.conformers.radius_of_gyration_nm.mean_nm
     assert result.flory_regime.flory_radius_nm == pytest.approx(expected_rf, rel=1e-6)
 
-    overridden = analyze_ligand_spec(
-        mpeg8_spec, n_conformers=4, seed=11, flory_radius_nm=3.2
-    )
+    overridden = analyze_ligand_spec(mpeg8_spec, n_conformers=4, seed=11, flory_radius_nm=3.2)
     assert overridden.flory_regime.flory_radius_nm == pytest.approx(3.2, rel=1e-6)
 
 

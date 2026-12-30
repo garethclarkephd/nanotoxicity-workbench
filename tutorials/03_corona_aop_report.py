@@ -103,9 +103,7 @@ def export_notebook(
             cell_ids = {cell_data.cell_id for cell_data in cell_data_list}
             if cell_ids == set(graph.cells):
                 sorted_ids = dataflow.topological_sort(graph, graph.cells.keys())
-                cell_data_list = [
-                    internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids
-                ]
+                cell_data_list = [internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids]
         except (CycleError, MultipleDefinitionError):
             pass
 
@@ -507,18 +505,12 @@ def _(
     )
 
     # Aggregate 6-protein corona screening into scorecard payload
-    _all_corona_checks = [
-        chk
-        for res in corona_results.values()
-        for chk in res.verification_checks
-    ]
+    _all_corona_checks = [chk for res in corona_results.values() for chk in res.verification_checks]
     _max_ph74_score = max(
-        res.electrostatics.physiological_ph_74.interaction_score
-        for res in corona_results.values()
+        res.electrostatics.physiological_ph_74.interaction_score for res in corona_results.values()
     )
     _max_ph50_score = max(
-        res.electrostatics.lysosomal_ph_50.interaction_score
-        for res in corona_results.values()
+        res.electrostatics.lysosomal_ph_50.interaction_score for res in corona_results.values()
     )
     _corona_payload = {
         "debye_length_nm": corona_results["hsa"].electrostatics.physiological_ph_74.debye_length_nm,

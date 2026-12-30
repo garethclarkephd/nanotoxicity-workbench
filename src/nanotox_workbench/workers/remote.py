@@ -951,9 +951,7 @@ class SSHDockerWorkerAdapter:
             gpu_info=gpu_info,
             status=status,
         )
-        badge = (
-            ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
-        )
+        badge = ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
         return RemoteDispatchResult(
             request=request,
             spec=spec,
@@ -1137,10 +1135,7 @@ class SlurmWorkerAdapter:
                 "",
                 f"# tool_name: {request.tool_name}",
                 f"# min_vram_gb: {request.min_vram_gb:.1f}",
-                *(
-                    f"# input_sha256[{name}]: {digest}"
-                    for name, digest in sorted_inputs.items()
-                ),
+                *(f"# input_sha256[{name}]: {digest}" for name, digest in sorted_inputs.items()),
                 "",
                 "set -euo pipefail",
                 f"mkdir -p {shlex.quote(remote_input_dir)} {shlex.quote(remote_output_dir)}",
@@ -1269,9 +1264,7 @@ class SlurmWorkerAdapter:
             gpu_info=gpu_info,
             status=status,
         )
-        badge = (
-            ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
-        )
+        badge = ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
         return RemoteDispatchResult(
             request=request,
             spec=spec,

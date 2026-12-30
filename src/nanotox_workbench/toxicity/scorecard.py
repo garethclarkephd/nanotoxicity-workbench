@@ -888,9 +888,7 @@ def _build_corona_endpoint(
 
     raw_badge = corona_result.get("provenance") or corona_result.get("provenance_badge")
     badge = (
-        ProvenanceBadge(raw_badge)
-        if raw_badge is not None
-        else ProvenanceBadge.MECHANISTIC_MODEL
+        ProvenanceBadge(raw_badge) if raw_badge is not None else ProvenanceBadge.MECHANISTIC_MODEL
     )
     corona_checks = _extract_corona_checks(corona_result)
 
@@ -1287,9 +1285,7 @@ def build_endpoint_scorecard(
             seen_checks.add(chk)
             unique_checks.append(chk)
 
-    ad_check_failed = any(
-        c.status is CheckStatus.FAIL and _is_ad_check(c) for c in unique_checks
-    )
+    ad_check_failed = any(c.status is CheckStatus.FAIL and _is_ad_check(c) for c in unique_checks)
     ad_result_ood = resolved_ad is not None and (
         resolved_ad.n_ood > 0
         or any(resolved_ad.ood_flags)
@@ -1340,9 +1336,7 @@ def build_endpoint_scorecard(
             measured_hemolysis_percent,
         )
     ) or bool(qc_checks)
-    char_qc_badge = (
-        ProvenanceBadge.MEASURED if has_char_qc else ProvenanceBadge.NOT_MODELED
-    )
+    char_qc_badge = ProvenanceBadge.MEASURED if has_char_qc else ProvenanceBadge.NOT_MODELED
 
     modality_provenance: dict[str, ProvenanceBadge] = {
         "geometry": geometry_badge,
@@ -1408,9 +1402,7 @@ def build_endpoint_scorecard(
     elif not qualified_endpoints:
         verdict = SafetyVerdict.INSUFFICIENT_DATA
         unqualified_allowed = False
-        verdict_reason = (
-            "No qualified modalities were provided; all endpoints are not_modeled."
-        )
+        verdict_reason = "No qualified modalities were provided; all endpoints are not_modeled."
         guardrail_status = CheckStatus.WARN
         guardrail_measured = (
             f"verdict=insufficient_data, missing_modalities={len(missing_modalities)}"
@@ -1429,9 +1421,7 @@ def build_endpoint_scorecard(
             if missing_modalities
             else ""
         )
-        warn_note = (
-            f" {len(warn_checks)} QC/MVA warning(s) recorded." if warn_checks else ""
-        )
+        warn_note = f" {len(warn_checks)} QC/MVA warning(s) recorded." if warn_checks else ""
         verdict_reason = (
             f"Qualified verdict '{verdict.value}' across {len(qualified_endpoints)} "
             f"modeled endpoint(s).{warn_note}{caveat}"

@@ -139,7 +139,9 @@ def audit_replicate_leakage(
     overlapping_samples = sorted(train_idx_set & test_idx_set)
 
     missing_indices = [
-        i for i in sorted(train_idx_set | test_idx_set) if _is_missing_group_id(replicate_group_ids[i])
+        i
+        for i in sorted(train_idx_set | test_idx_set)
+        if _is_missing_group_id(replicate_group_ids[i])
     ]
     train_groups = {
         str(replicate_group_ids[i]).strip()
@@ -678,9 +680,7 @@ def evaluate_applicability_domain(
     else:
         x_q = np.asarray(X_query, dtype=float)
         if x_q.ndim != 2 or x_q.shape[0] < 1 or x_q.shape[1] != x_tr.shape[1]:
-            msg = (
-                f"X_query must be 2D with shape (m, {x_tr.shape[1]}), got {x_q.shape}"
-            )
+            msg = f"X_query must be 2D with shape (m, {x_tr.shape[1]}), got {x_q.shape}"
             raise ValueError(msg)
         if not np.all(np.isfinite(x_q)):
             msg = "X_query must contain only finite values"
@@ -721,9 +721,7 @@ def evaluate_applicability_domain(
 
     # Hotelling T2 prediction limit for new observations at significance alpha.
     f_crit = float(stats.f.ppf(1.0 - alpha, n_comp, n_train - n_comp))
-    t2_limit = float(
-        (n_comp * (n_train**2 - 1) / (n_train * (n_train - n_comp))) * f_crit
-    )
+    t2_limit = float((n_comp * (n_train**2 - 1) / (n_train * (n_train - n_comp))) * f_crit)
     q_limit = _compute_q_limit(all_eigs, n_comp, alpha, cal_q)
 
     ood_t2_flags = [bool(val > t2_limit) for val in qry_t2]

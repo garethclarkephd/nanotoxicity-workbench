@@ -13,8 +13,59 @@ NonEmptyStr = Annotated[str, StringConstraints(min_length=1, strip_whitespace=Tr
 NodeId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
 
 _UNMODELED_BADGES: frozenset[ProvenanceBadge] = frozenset(
-    {ProvenanceBadge.NOT_MODELED, ProvenanceBadge.UNAVAILABLE}
+    {
+        ProvenanceBadge.NOT_MODELED,
+        ProvenanceBadge.UNAVAILABLE,
+        ProvenanceBadge.OUT_OF_DOMAIN,
+    }
 )
+
+# Identifiers that would terminate or hijack Mermaid syntax when used as ids.
+_MERMAID_RESERVED: frozenset[str] = frozenset(
+    {
+        "end",
+        "graph",
+        "subgraph",
+        "flowchart",
+        "class",
+        "classdef",
+        "style",
+        "click",
+        "linkstyle",
+        "default",
+        "direction",
+    }
+)
+
+
+def _find_cycle(node_ids: set[str], edge_pairs: set[tuple[str, str]]) -> list[str] | None:
+    """Return one directed cycle as a node-id path, or ``None`` if the graph is a DAG."""
+    adjacency: dict[str, list[str]] = {n: [] for n in sorted(node_ids)}
+    for src, dst in sorted(edge_pairs):
+        adjacency[src].append(dst)
+    state: dict[str, int] = {}  # 1 = on stack, 2 = done
+    stack: list[str] = []
+
+    def visit(node: str) -> list[str] | None:
+        state[node] = 1
+        stack.append(node)
+        for nxt in adjacency[node]:
+            if state.get(nxt) == 1:
+                return [*stack[stack.index(nxt) :], nxt]
+            if nxt not in state:
+                found = visit(nxt)
+                if found is not None:
+                    return found
+        stack.pop()
+        state[node] = 2
+        return None
+
+    for start in adjacency:
+        if start not in state:
+            found = visit(start)
+            if found is not None:
+                return found
+    return None
 
 
 class AOPStage(StrEnum):
@@ -33,7 +84,7 @@ class AOPNode(BaseModel):
     node_id: NodeId
     label: NonEmptyStr
     stage: AOPStage
-    pathway: NonEmptyStr
+    pathway: NodeId
     provenance: ProvenanceBadge
     endpoint: str | None = None
     metric_name: str | None = None
@@ -45,6 +96,10 @@ class AOPNode(BaseModel):
 
     @model_validator(mode="after")
     def _validate_unmodeled_fields(self) -> AOPNode:
+        for ident in (self.node_id, self.pathway):
+            if ident in _MERMAID_RESERVED:
+                msg = f"identifier {ident!r} is a reserved Mermaid keyword"
+                raise ValueError(msg)
         if self.provenance in _UNMODELED_BADGES:
             if self.value is not None:
                 msg = (
@@ -122,6 +177,18 @@ class AOPGraph(BaseModel):
                 msg = f"duplicate AOP edge: {edge.source_id!r}->{edge.target_id!r}"
                 raise ValueError(msg)
             edge_pairs.add(pair)
+
+        cycle = _find_cycle(node_ids, edge_pairs)
+        if cycle is not None:
+            msg = f"AOP graph contains a cycle: {'->'.join(cycle)}"
+            raise ValueError(msg)
+
+        if self.refused != self.out_of_domain:
+            msg = "refused and out_of_domain must agree"
+            raise ValueError(msg)
+        if self.refused and not (self.refusal_reason and self.refusal_reason.strip()):
+            msg = "a refused graph requires a non-empty refusal_reason"
+            raise ValueError(msg)
         return self
 
 

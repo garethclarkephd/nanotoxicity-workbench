@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 
 from nanotox_workbench.mva import ApplicabilityDomainResult
@@ -46,7 +47,7 @@ def _is_ad_check(check: VerificationCheck) -> bool:
     return (
         name == "applicability_domain_hotelling_t2"
         or "applicability_domain" in name
-        or "ood" in name
+        or "ood" in re.split(r"[^a-z0-9]+", name)
     )
 
 
@@ -137,6 +138,23 @@ def _node_from_metric(
             evidence_summary=evidence_summary,
         )
 
+    if metric is None and fallback_provenance not in _UNMODELED_BADGES:
+        # A modelled badge with no value behind it would read as evidence.
+        return AOPNode(
+            node_id=node_id,
+            label=label,
+            stage=stage,
+            pathway=pathway,
+            provenance=ProvenanceBadge.NOT_MODELED,
+            endpoint=endpoint,
+            metric_name=None,
+            value=None,
+            unit=None,
+            confidence=None,
+            evidence_summary=evidence_summary,
+            status_note="no_metric_for_node",
+        )
+
     return AOPNode(
         node_id=node_id,
         label=label,
@@ -188,6 +206,9 @@ def _edge_between(
         prov = ProvenanceBadge.NOT_MODELED
     else:
         prov = _weaker_provenance(src.provenance, dst.provenance)
+        if prov is ProvenanceBadge.MEASURED:
+            # A KER is a literature-asserted relationship, never itself "measured".
+            prov = ProvenanceBadge.MECHANISTIC_MODEL
 
     return AOPEdge(
         source_id=source_id,
@@ -717,13 +738,39 @@ def build_oecd_aop_graph(
 
 def _format_node_value(node: AOPNode) -> str:
     if node.value is None:
-        return "None"
+        return node.provenance.value
     unit_suffix = f" {node.unit}" if node.unit else ""
     return f"{node.value:.4g}{unit_suffix}"
 
 
 def _mermaid_escape(text: str) -> str:
-    return text.replace('"', "'").replace("\r", " ").replace("\n", " ").strip()
+    out = text.replace('"', "'").replace("\r", " ").replace("\n", " ")
+    for ch, ent in (
+        ("#", "#35;"),
+        ("&", "#38;"),
+        ("<", "#lt;"),
+        (">", "#gt;"),
+        ("`", "#96;"),
+        ("[", "#91;"),
+        ("]", "#93;"),
+        ("|", "#124;"),
+    ):
+        out = out.replace(ch, ent)
+    return out.strip()
+
+
+def _md_escape(text: object) -> str:
+    """Make arbitrary text safe inside one Markdown table cell or blockquote line."""
+    out = " ".join(str(text).split())
+    for ch, repl in (
+        ("&", "&amp;"),
+        ("<", "&lt;"),
+        (">", "&gt;"),
+        ("|", "\\|"),
+        ("`", "\\`"),
+    ):
+        out = out.replace(ch, repl)
+    return out
 
 
 def render_aop_markdown(graph: AOPGraph) -> str:
@@ -734,7 +781,7 @@ def render_aop_markdown(graph: AOPGraph) -> str:
     ]
 
     if graph.out_of_domain or graph.refused:
-        reason = graph.refusal_reason or "Input lies outside the applicability domain."
+        reason = _md_escape(graph.refusal_reason or "Input lies outside the applicability domain.")
         lines.extend(
             [
                 "> [!WARNING]",
@@ -756,10 +803,11 @@ def render_aop_markdown(graph: AOPGraph) -> str:
     )
     for node in graph.nodes:
         note_parts = [p for p in (node.status_note, node.endpoint) if p]
-        note = "; ".join(note_parts) if note_parts else "-"
+        note = _md_escape("; ".join(note_parts)) if note_parts else "-"
         lines.append(
             f"| `{node.node_id}` | {node.stage.value} | `{node.pathway}` | "
-            f"{node.label} | {_format_node_value(node)} | `{node.provenance.value}` | {note} |"
+            f"{_md_escape(node.label)} | {_md_escape(_format_node_value(node))} | "
+            f"`{node.provenance.value}` | {note} |"
         )
 
     lines.extend(
@@ -772,9 +820,9 @@ def render_aop_markdown(graph: AOPGraph) -> str:
         ]
     )
     for edge in graph.edges:
-        note = edge.mechanism_note or "-"
+        note = _md_escape(edge.mechanism_note) if edge.mechanism_note else "-"
         lines.append(
-            f"| `{edge.source_id}` | `{edge.relationship}` | `{edge.target_id}` | "
+            f"| `{edge.source_id}` | `{_md_escape(edge.relationship)}` | `{edge.target_id}` | "
             f"`{edge.provenance.value}` | {note} |"
         )
 
@@ -790,7 +838,8 @@ def render_aop_markdown(graph: AOPGraph) -> str:
         )
         for chk in graph.checks:
             lines.append(
-                f"| `{chk.check_name}` | `{chk.status.value}` | {chk.measured_vs_threshold} |"
+                f"| {_md_escape(chk.check_name)} | `{chk.status.value}` | "
+                f"{_md_escape(chk.measured_vs_threshold)} |"
             )
 
     lines.extend(
@@ -817,17 +866,19 @@ def render_aop_mermaid(graph: AOPGraph) -> str:
 
     for pathway, pathway_nodes in by_pathway.items():
         title = _mermaid_escape(_PATHWAY_TITLES.get(pathway, pathway))
-        lines.append(f'    subgraph {pathway}["{title}"]')
+        # Prefix so a subgraph id can never collide with a node id.
+        lines.append(f'    subgraph pw_{pathway}["{title}"]')
         for node in pathway_nodes:
             val_part = f" ({_format_node_value(node)})" if node.value is not None else ""
-            label = _mermaid_escape(
-                f"{node.label}{val_part} [{node.stage.value} | {node.provenance.value}]"
+            label = (
+                f"{_mermaid_escape(node.label + val_part)} "
+                f"[{node.stage.value} | {node.provenance.value}]"
             )
             lines.append(f'        {node.node_id}["{label}"]')
         lines.append("    end")
 
     for edge in graph.edges:
-        edge_label = _mermaid_escape(f"{edge.relationship} [{edge.provenance.value}]")
+        edge_label = f"{_mermaid_escape(edge.relationship)} [{edge.provenance.value}]"
         lines.append(f'    {edge.source_id} -->|"{edge_label}"| {edge.target_id}')
 
     not_modeled_ids = [n.node_id for n in graph.nodes if n.provenance in _UNMODELED_BADGES]

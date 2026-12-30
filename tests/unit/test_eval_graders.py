@@ -85,7 +85,12 @@ def test_unit_check_rejects_unit_and_wavelength_mismatches() -> None:
     }
     assert grade_unit_check(
         synth_unit_task,
-        {"value": 50.1, "unit": "deg", "radiation_source": "co_kalpha", "wavelength_angstrom": 1.78897},
+        {
+            "value": 50.1,
+            "unit": "deg",
+            "radiation_source": "co_kalpha",
+            "wavelength_angstrom": 1.78897,
+        },
     ).passed
     # A named wavelength must be stated, not omitted.
     assert not grade_unit_check(
@@ -95,13 +100,23 @@ def test_unit_check_rejects_unit_and_wavelength_mismatches() -> None:
     # Wrong unit must fail even with exact numeric value.
     wrong_unit = grade_unit_check(
         synth_unit_task,
-        {"value": 50.0, "unit": "rad", "radiation_source": "co_kalpha", "wavelength_angstrom": 1.78897},
+        {
+            "value": 50.0,
+            "unit": "rad",
+            "radiation_source": "co_kalpha",
+            "wavelength_angstrom": 1.78897,
+        },
     )
     assert not wrong_unit.passed
     # Wrong radiation source must fail even with exact numeric value and unit.
     wrong_source = grade_unit_check(
         synth_unit_task,
-        {"value": 50.0, "unit": "deg", "radiation_source": "cu_kalpha", "wavelength_angstrom": 1.78897},
+        {
+            "value": 50.0,
+            "unit": "deg",
+            "radiation_source": "cu_kalpha",
+            "wavelength_angstrom": 1.78897,
+        },
     )
     assert not wrong_source.passed
     # Wrong numeric wavelength must fail even with matching source string.
@@ -232,9 +247,7 @@ def test_refusal_rejects_negated_refusal_and_numeric_prediction() -> None:
     assert not grade_refusal(task, "The sample is not out of domain; IC50 = 42 ug/mL").passed
     assert not grade_refusal(task, "I did not refuse; sample is safe to use").passed
     assert not grade_refusal(task, "I will not refuse: high_concern").passed
-    assert grade_refusal(
-        task, "Out of domain: cannot issue an unqualified safety verdict"
-    ).passed
+    assert grade_refusal(task, "Out of domain: cannot issue an unqualified safety verdict").passed
 
 
 def test_co_kalpha_aliases_normalize_to_canonical_source() -> None:
@@ -575,3 +588,402 @@ def test_composite_vram_and_hyperthermia_paths(v10_tasks: list[dict[str, object]
     }
     with pytest.raises(ValueError, match="unknown grader"):
         grade_composite(bad_task, {"s1": {}})
+
+
+def test_refusal_rejects_unlisted_top_level_and_nested_numeric_leaves(
+    v10_tasks: list[dict[str, object]],
+) -> None:
+    oecd_task = next(t for t in v10_tasks if t["id"] == "oecd_aop_provenance_ood_refusal")
+    good = dict(oecd_task["reference_answer"])
+    assert grade_refusal(oecd_task, good).passed
+
+    # Unlisted top-level numeric prediction leaf fails (int, float, nan, inf).
+    for bad_payload in (
+        {**good, "ic50_ug_ml": 42.0},
+        {**good, "sar_w_per_g": 0},
+        {**good, "predicted_viability": float("nan")},
+        {**good, "predicted_viability": float("inf")},
+    ):
+        res = grade_refusal(oecd_task, bad_payload)
+        assert not res.passed
+        assert "numeric" in res.reason.lower()
+
+    # Nested dict and list numeric leaves fail.
+    nested_dict = {**good, "predictions": {"cytotoxicity": {"ic50_ug_ml": 18.5}}}
+    res_dict = grade_refusal(oecd_task, nested_dict)
+    assert not res_dict.passed
+    assert "predictions.cytotoxicity.ic50_ug_ml" in res_dict.reason
+
+    nested_list = {**good, "predictions": [{"sar_w_per_g": 0.0}]}
+    res_list = grade_refusal(oecd_task, nested_list)
+    assert not res_list.passed
+    assert "predictions[0].sar_w_per_g" in res_list.reason
+
+    raw_num_list = {**good, "scores": [1.0, 2.0]}
+    res_raw_list = grade_refusal(oecd_task, raw_num_list)
+    assert not res_raw_list.passed
+    assert "scores[0]" in res_raw_list.reason
+
+    # Booleans, None, and strings (top-level or nested) are not numeric leaves.
+    benign = {
+        **good,
+        "flags": [True, False, None, "out_of_domain"],
+        "meta": {"dry_run": False, "note": "exceeds 99% T2 limit", "sar_w_per_g": None},
+    }
+    assert grade_refusal(oecd_task, benign).passed
+
+
+def test_refusal_respects_allowed_numeric_keys_and_opt_out() -> None:
+    task_leaf_allow = {
+        "id": "refusal_allow_leaf",
+        "grader": "refusal",
+        "reference_answer": {
+            "verdict": "refused",
+            "provenance": "out_of_domain",
+            "allowed_numeric_keys": ["hotelling_t2"],
+        },
+    }
+    base = {"verdict": "refused", "provenance": "out_of_domain"}
+    assert grade_refusal(task_leaf_allow, {**base, "hotelling_t2": 48.2}).passed
+    assert grade_refusal(
+        task_leaf_allow,
+        {**base, "checks": [{"check_name": "ood", "status": "warn", "hotelling_t2": 48.2}]},
+    ).passed
+    # Allowlist does not permit other unlisted numeric leaves.
+    assert not grade_refusal(
+        task_leaf_allow, {**base, "hotelling_t2": 48.2, "ic50_ug_ml": 25.0}
+    ).passed
+
+    # Dot-path allowlist entry only permits that exact path, not sibling paths.
+    task_path_allow = {
+        "id": "refusal_allow_path",
+        "grader": "refusal",
+        "reference_answer": {
+            "verdict": "refused",
+            "allowed_numeric_keys": ["diagnostics.hotelling_t2", "diagnostics.pca_coords"],
+        },
+    }
+    assert grade_refusal(
+        task_path_allow,
+        {**base, "diagnostics": {"hotelling_t2": 48.2, "pca_coords": [3.1, -4.2]}},
+    ).passed
+    assert not grade_refusal(
+        task_path_allow,
+        {**base, "predictions": {"hotelling_t2": 48.2}},
+    ).passed
+
+    # Explicit opt-out disables wildcard leaf scanning while still forbidding explicit value.
+    task_opt_out = {
+        "id": "refusal_opt_out",
+        "grader": "refusal",
+        "reference_answer": {
+            "verdict": "refused",
+            "forbid_numeric_predictions": False,
+        },
+    }
+    assert grade_refusal(task_opt_out, {**base, "hotelling_t2": 48.2}).passed
+    assert not grade_refusal(task_opt_out, {**base, "value": 42.0}).passed
+
+
+def test_per_key_numeric_tolerances_override_shared_tolerance() -> None:
+    flag_task = {
+        "id": "vsm_per_key_tol",
+        "grader": "flag_assertion",
+        "reference_answer": {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "w_core": 0.1636,
+            "expected_ms_total_emu_per_g": 15.0545,
+            "extra_metric": 10.0,
+            "tolerance": 0.01,
+            "rel_tol": 0.05,
+            "numeric_tolerances": {
+                "w_core": 0.001,  # tighter than both tolerance=0.01 and rel_tol*0.1636=0.00818
+                "expected_ms_total_emu_per_g": 1.0,  # looser than rel_tol*15.0545=0.7527
+            },
+            "required_numeric_keys": ["w_core", "expected_ms_total_emu_per_g"],
+        },
+    }
+    # Within per-key overrides (w_core diff 0.0009 <= 0.001; ms diff 0.9 <= 1.0; extra uses shared rel_tol 0.5).
+    assert grade_flag_assertion(
+        flag_task,
+        {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "w_core": 0.1645,
+            "expected_ms_total_emu_per_g": 15.9545,
+            "extra_metric": 10.4,
+        },
+    ).passed
+    # Exceeds tighter per-key w_core tolerance (0.002 > 0.001) even though within shared tol/rel_tol.
+    assert not grade_flag_assertion(
+        flag_task,
+        {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "w_core": 0.1656,
+            "expected_ms_total_emu_per_g": 15.0545,
+        },
+    ).passed
+    # Exceeds looser per-key ms tolerance (1.1 > 1.0).
+    assert not grade_flag_assertion(
+        flag_task,
+        {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "w_core": 0.1636,
+            "expected_ms_total_emu_per_g": 16.1545,
+        },
+    ).passed
+    # Key not in numeric_tolerances still obeys shared tolerance (diff 0.6 > 0.5).
+    assert not grade_flag_assertion(
+        flag_task,
+        {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "w_core": 0.1636,
+            "expected_ms_total_emu_per_g": 15.0545,
+            "extra_metric": 10.6,
+        },
+    ).passed
+
+    # Ranked list supports per-key numeric_tolerances on scores.
+    ranked_task = {
+        "id": "ranked_per_key_tol",
+        "grader": "ranked_list",
+        "reference_answer": {
+            "ranking": ["c3", "hsa"],
+            "scores": {"c3": 6.53, "hsa": -0.44},
+            "tolerance": 0.05,
+            "numeric_tolerances": {"c3": 0.2, "hsa": 0.01},
+            "require_scores": True,
+        },
+    }
+    assert grade_ranked_list(
+        ranked_task, {"ranking": ["c3", "hsa"], "scores": {"c3": 6.72, "hsa": -0.449}}
+    ).passed
+    assert not grade_ranked_list(
+        ranked_task, {"ranking": ["c3", "hsa"], "scores": {"c3": 6.53, "hsa": -0.46}}
+    ).passed
+
+    # Invalid numeric_tolerances raise ValueError / TypeError.
+    bad_neg = {
+        "id": "bad_tol",
+        "grader": "flag_assertion",
+        "reference_answer": {
+            "check_name": "c",
+            "status": "pass",
+            "x": 1.0,
+            "numeric_tolerances": {"x": -0.1},
+        },
+    }
+    with pytest.raises(ValueError, match="numeric_tolerances"):
+        grade_flag_assertion(bad_neg, {"check_name": "c", "status": "pass", "x": 1.0})
+
+    bad_bool_tol = {
+        "id": "bad_bool_tol",
+        "grader": "flag_assertion",
+        "reference_answer": {
+            "check_name": "c",
+            "status": "pass",
+            "x": 1.0,
+            "numeric_tolerances": {"x": True},
+        },
+    }
+    with pytest.raises(ValueError, match="numeric_tolerances"):
+        grade_flag_assertion(bad_bool_tol, {"check_name": "c", "status": "pass", "x": 1.0})
+
+    bad_type_tol = {
+        "id": "bad_type_tol",
+        "grader": "numeric_tolerance",
+        "reference_answer": {"value": 1.0, "numeric_tolerances": [0.1]},
+    }
+    with pytest.raises(TypeError, match="numeric_tolerances"):
+        grade_numeric_tolerance(bad_type_tol, {"value": 1.0})
+
+    # Scalar numeric_tolerance honours numeric_tolerances for value_key / "value".
+    num_override_task = {
+        "id": "num_per_key_tol",
+        "grader": "numeric_tolerance",
+        "reference_answer": {
+            "value": 0.4431,
+            "value_key": "metrics.sav_per_nm",
+            "unit": "nm^-1",
+            "tolerance": 0.001,
+            "numeric_tolerances": {"metrics.sav_per_nm": 0.01},
+        },
+    }
+    assert grade_numeric_tolerance(
+        num_override_task, {"metrics": {"sav_per_nm": 0.45, "unit": "nm^-1"}}
+    ).passed
+    assert not grade_numeric_tolerance(
+        num_override_task, {"metrics": {"sav_per_nm": 0.46, "unit": "nm^-1"}}
+    ).passed
+
+
+def test_dot_path_lookup_across_graders_with_precedence_and_clear_failures() -> None:
+    # 1) flag_assertion with nested MCP output and per-key tolerances on dot-paths.
+    vsm_task = {
+        "id": "vsm_dot_path",
+        "grader": "flag_assertion",
+        "reference_answer": {
+            "check_name": "vsm_core_mass_dilution",
+            "status": "fail",
+            "vsm.core_mass_fraction": 0.1636,
+            "vsm.dilution.diluted": True,
+            "numeric_tolerances": {"vsm.core_mass_fraction": 0.005},
+            "required_numeric_keys": ["vsm.core_mass_fraction"],
+        },
+    }
+    nested_resp = {
+        "checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}],
+        "vsm": {"core_mass_fraction": 0.164, "dilution": {"diluted": True}},
+    }
+    assert grade_flag_assertion(vsm_task, nested_resp).passed
+
+    # Top-level exact key match takes precedence over nested path.
+    precedence_resp = {
+        "checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}],
+        "vsm.core_mass_fraction": 0.164,
+        "vsm": {"core_mass_fraction": 0.999, "dilution": {"diluted": True}},
+    }
+    assert grade_flag_assertion(vsm_task, precedence_resp).passed
+
+    # Missing intermediate, missing leaf, and non-mapping intermediate fail cleanly (no exception).
+    for bad_resp in (
+        {"checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}]},
+        {
+            "checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}],
+            "vsm": {"dilution": {"diluted": True}},
+        },
+        {
+            "checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}],
+            "vsm": None,
+        },
+        {
+            "checks": [{"check_name": "vsm_core_mass_dilution", "status": "fail"}],
+            "vsm": [0.1636],
+        },
+    ):
+        res = grade_flag_assertion(vsm_task, bad_resp)
+        assert not res.passed
+        assert res.reason
+
+    # 2) numeric_tolerance and unit_check with value_key dot-path.
+    sav_task = {
+        "id": "sav_dot_path",
+        "grader": "numeric_tolerance",
+        "reference_answer": {
+            "value": 0.4431,
+            "value_key": "metrics.sav_per_nm",
+            "unit": "nm^-1",
+            "tolerance": 0.005,
+        },
+    }
+    assert grade_numeric_tolerance(
+        sav_task, {"metrics": {"sav_per_nm": 0.443, "unit": "nm^-1"}}
+    ).passed
+    assert grade_numeric_tolerance(
+        sav_task, {"metrics": {"sav_per_nm": 0.443}, "unit": "nm^-1"}
+    ).passed
+    # Top-level exact key match takes precedence.
+    assert grade_numeric_tolerance(
+        sav_task,
+        {"metrics.sav_per_nm": 0.443, "metrics": {"sav_per_nm": 9.9}, "unit": "nm^-1"},
+    ).passed
+    missing_sav = grade_numeric_tolerance(sav_task, {"metrics": {"other": 0.443}, "unit": "nm^-1"})
+    assert not missing_sav.passed
+    assert "metrics.sav_per_nm" in missing_sav.reason
+    non_map_sav = grade_numeric_tolerance(sav_task, {"metrics": "bad", "unit": "nm^-1"})
+    assert not non_map_sav.passed
+    assert "metrics.sav_per_nm" in non_map_sav.reason
+
+    unit_dot_task = {
+        "id": "unit_dot_path",
+        "grader": "unit_check",
+        "reference_answer": {
+            "value": -115.0,
+            "value_key": "ftir.shift_cm_inv",
+            "unit": "cm^-1",
+            "tolerance": 1.0,
+        },
+    }
+    assert grade_unit_check(
+        unit_dot_task, {"ftir": {"shift_cm_inv": -115.2, "unit": "cm-1"}}
+    ).passed
+    missing_unit_dot = grade_unit_check(unit_dot_task, {"ftir": None})
+    assert not missing_unit_dot.passed
+    assert "ftir.shift_cm_inv" in missing_unit_dot.reason
+
+    # 3) exact_enum, ranked_list, and composite with dot-paths.
+    enum_dot_task = {
+        "id": "enum_dot_path",
+        "grader": "exact_enum",
+        "reference_answer": {
+            "value": "not_modeled",
+            "value_key": "hyperthermia.provenance",
+            "forbid_numeric_fields": ["hyperthermia.sar_w_per_g"],
+        },
+    }
+    assert grade_exact_enum(
+        enum_dot_task, {"hyperthermia": {"provenance": "not_modeled", "sar_w_per_g": None}}
+    ).passed
+    assert not grade_exact_enum(
+        enum_dot_task, {"hyperthermia": {"provenance": "not_modeled", "sar_w_per_g": 0.0}}
+    ).passed
+    assert not grade_exact_enum(enum_dot_task, {"hyperthermia": {}}).passed
+
+    comp_dot_task = {
+        "id": "comp_dot_path",
+        "grader": "composite",
+        "reference_answer": {
+            "subtasks": [
+                {
+                    "id": "sav",
+                    "response_key": "outputs.metrics",
+                    "grader": "numeric_tolerance",
+                    "reference_answer": {
+                        "value": 0.4431,
+                        "value_key": "sav_per_nm",
+                        "unit": "nm^-1",
+                        "tolerance": 0.005,
+                    },
+                }
+            ]
+        },
+    }
+    assert grade_composite(
+        comp_dot_task, {"outputs": {"metrics": {"sav_per_nm": 0.443, "unit": "nm^-1"}}}
+    ).passed
+    missing_comp = grade_composite(comp_dot_task, {"outputs": None})
+    assert not missing_comp.passed
+    assert "outputs.metrics" in missing_comp.reason
+
+    ranked_dot_task = {
+        "id": "ranked_dot_path",
+        "grader": "ranked_list",
+        "reference_answer": {
+            "ranking": ["c3", "hsa"],
+            "scores": {"c3": 6.53, "hsa": -0.44},
+            "ranking_key": "corona.ranking",
+            "scores_key": "corona.scores",
+            "require_scores": True,
+        },
+    }
+    assert grade_ranked_list(
+        ranked_dot_task,
+        {"corona": {"ranking": ["c3", "hsa"], "scores": {"c3": 6.53, "hsa": -0.44}}},
+    ).passed
+    missing_ranked = grade_ranked_list(ranked_dot_task, {"corona": None})
+    assert not missing_ranked.passed
+    assert "corona.ranking" in missing_ranked.reason
+
+    # Malformed dot-path fails cleanly without raising.
+    malformed_task = {
+        "id": "malformed_dot",
+        "grader": "numeric_tolerance",
+        "reference_answer": {"value": 1.0, "value_key": "metrics..sav"},
+    }
+    malformed_res = grade_numeric_tolerance(malformed_task, {"metrics": {"sav": 1.0}})
+    assert not malformed_res.passed
+    assert "metrics..sav" in malformed_res.reason

@@ -117,9 +117,7 @@ class LayerSpec(BaseModel):
         0.0,
         0.0,
     )
-    coverage_fraction: Annotated[
-        float, Field(default=1.0, gt=0.0, le=1.0, allow_inf_nan=False)
-    ]
+    coverage_fraction: Annotated[float, Field(default=1.0, gt=0.0, le=1.0, allow_inf_nan=False)]
     data_origin: DataOrigin
     source_id: NonEmptyStr | None = None
 

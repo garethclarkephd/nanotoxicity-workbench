@@ -348,11 +348,7 @@ def _validate_safe_identifier(identifier: str) -> str:
         msg = f"identifier must be a string, got {type(identifier).__name__}"
         raise TypeError(msg)
     cleaned = identifier.strip()
-    if (
-        cleaned in ("", ".")
-        or ".." in cleaned
-        or any(char in cleaned for char in "/\\:")
-    ):
+    if cleaned in ("", ".") or ".." in cleaned or any(char in cleaned for char in "/\\:"):
         msg = f"unsafe or empty identifier: {identifier!r}"
         raise ValueError(msg)
     return cleaned
@@ -368,9 +364,7 @@ def _sha256_file(path: Path) -> str:
 
 def _resolve_protein_reference(
     identifier: str,
-) -> tuple[
-    CoronaProteinReference | None, Literal["afdb", "pdb"], CoronaChainReference | None
-]:
+) -> tuple[CoronaProteinReference | None, Literal["afdb", "pdb"], CoronaChainReference | None]:
     cleaned = _validate_safe_identifier(identifier)
     hit = _PROTEIN_ALIAS_INDEX.get(cleaned.lower())
     if hit is not None:
@@ -525,9 +519,7 @@ def lookup_structure_cache(
         )
     )
     pdb_id = (
-        ref.pdb_id
-        if ref is not None
-        else (cleaned.upper() if inferred_kind == "pdb" else None)
+        ref.pdb_id if ref is not None else (cleaned.upper() if inferred_kind == "pdb" else None)
     )
 
     if root.is_dir():
@@ -623,8 +615,7 @@ def lookup_structure_cache(
         data_origin=ref.data_origin if ref is not None else None,
         verification_check=miss_check,
         message=(
-            f"Structure for {cleaned!r} is not available in local cache; "
-            "network fetch is disabled."
+            f"Structure for {cleaned!r} is not available in local cache; network fetch is disabled."
         ),
     )
 
@@ -655,9 +646,7 @@ def compute_debye_length_nm(
 
     ionic_strength_si = strength * _MOL_PER_L_TO_MOL_PER_M3
     numerator = eps_r * VACUUM_PERMITTIVITY_F_PER_M * BOLTZMANN_CONSTANT_J_PER_K * temp_k
-    denominator = (
-        2.0 * AVOGADRO_CONSTANT_PER_MOL * (ELEMENTARY_CHARGE_C**2) * ionic_strength_si
-    )
+    denominator = 2.0 * AVOGADRO_CONSTANT_PER_MOL * (ELEMENTARY_CHARGE_C**2) * ionic_strength_si
     debye_length_m = math.sqrt(numerator / denominator)
     return float(debye_length_m * _METERS_TO_NM)
 

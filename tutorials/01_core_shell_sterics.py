@@ -97,9 +97,7 @@ def export_notebook(
             cell_ids = {cell_data.cell_id for cell_data in cell_data_list}
             if cell_ids == set(graph.cells):
                 sorted_ids = dataflow.topological_sort(graph, graph.cells.keys())
-                cell_data_list = [
-                    internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids
-                ]
+                cell_data_list = [internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids]
         except (CycleError, MultipleDefinitionError):
             pass
 
@@ -676,9 +674,7 @@ def _(manifest):
         alpha=0.05,
     )
 
-    _vip_md = ", ".join(
-        f"`{name}={score:.2f}`" for name, score in pls_result.vip_scores.items()
-    )
+    _vip_md = ", ".join(f"`{name}={score:.2f}`" for name, score in pls_result.vip_scores.items())
 
     mo.md(
         f"""

@@ -631,9 +631,7 @@ def compute_reactive_sasa(
     radii = [float(ptable.GetRvdw(atom.GetAtomicNum())) for atom in mol_3d.GetAtoms()]
     sasa_opts = rdFreeSASA.SASAOpts()
     sasa_opts.probeRadius = probe
-    total_sasa_a2 = float(
-        rdFreeSASA.CalcSASA(mol_3d, radii, confIdx=best_cid, opts=sasa_opts)
-    )
+    total_sasa_a2 = float(rdFreeSASA.CalcSASA(mol_3d, radii, confIdx=best_cid, opts=sasa_opts))
 
     reactive_heavy: set[int] = set()
     if reactive_smarts is None:
@@ -734,11 +732,7 @@ def charge_estimate(smiles: str, ph: float = 7.4) -> ChargeEstimateResult:
             )
 
     non_ionisable_charge = float(
-        sum(
-            atom.GetFormalCharge()
-            for atom in mol.GetAtoms()
-            if atom.GetIdx() not in claimed_atoms
-        )
+        sum(atom.GetFormalCharge() for atom in mol.GetAtoms() if atom.GetIdx() not in claimed_atoms)
     )
     estimated_charge = ionisable_total + non_ionisable_charge
 

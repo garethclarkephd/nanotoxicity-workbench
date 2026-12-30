@@ -441,9 +441,7 @@ def read_fair_bundle(
         rows = pq.read_table(table_path).to_pylist()
         loaded_tables[modality] = _deserialize_records(modality, model_cls, rows)
 
-    qc_checks = [
-        VerificationCheck.model_validate(item) for item in manifest.get("qc_checks", [])
-    ]
+    qc_checks = [VerificationCheck.model_validate(item) for item in manifest.get("qc_checks", [])]
     bundle = CharacterizationBundle(
         bundle_id=manifest["bundle_id"],
         data_origin=origin,

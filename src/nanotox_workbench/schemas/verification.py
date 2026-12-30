@@ -41,15 +41,9 @@ class VerificationCheck(BaseModel):
     check_name: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
     status: CheckStatus
     mechanism: Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
-    trigger_condition: Annotated[
-        str, StringConstraints(min_length=1, strip_whitespace=True)
-    ]
-    scientific_rationale: Annotated[
-        str, StringConstraints(min_length=1, strip_whitespace=True)
-    ]
-    measured_vs_threshold: Annotated[
-        str, StringConstraints(min_length=1, strip_whitespace=True)
-    ]
+    trigger_condition: Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
+    scientific_rationale: Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
+    measured_vs_threshold: Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 
 
 _QUALIFIED_BADGES: frozenset[ProvenanceBadge] = frozenset(

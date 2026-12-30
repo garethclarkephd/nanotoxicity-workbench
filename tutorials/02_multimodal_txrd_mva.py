@@ -103,9 +103,7 @@ def export_notebook(
             cell_ids = {cell_data.cell_id for cell_data in cell_data_list}
             if cell_ids == set(graph.cells):
                 sorted_ids = dataflow.topological_sort(graph, graph.cells.keys())
-                cell_data_list = [
-                    internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids
-                ]
+                cell_data_list = [internal_app.cell_manager.cell_data_at(cid) for cid in sorted_ids]
         except (CycleError, MultipleDefinitionError):
             pass
 

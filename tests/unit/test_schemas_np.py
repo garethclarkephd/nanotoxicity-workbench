@@ -134,9 +134,7 @@ def test_real_public_spec_rejects_synthetic_layer() -> None:
 
 def test_fe3o4_sio2_peg_rgd_fixture_roundtrip_and_rdkit_smiles() -> None:
     """Benchmark fixture must round-trip, match manifest PubChem SMILES, and parse in RDKit."""
-    manifest_path = (
-        Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
-    )
+    manifest_path = Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
     manifest_raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     pubchem_smiles = {
         entry["source_id"]: entry["smiles"]
@@ -162,9 +160,7 @@ def test_fe3o4_sio2_peg_rgd_fixture_roundtrip_and_rdkit_smiles() -> None:
 
 def test_fe3o4_au_thiol_peg_fixture_roundtrip_and_rdkit_smiles() -> None:
     """Fe3O4@Au@thiol-PEG fixture must round-trip, match manifest SMILES, and validate in RDKit."""
-    manifest_path = (
-        Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
-    )
+    manifest_path = Path(__file__).resolve().parents[2] / "data" / "manifests" / "v01_sources.yaml"
     manifest_raw = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
     manifest_ids = {entry["source_id"] for entry in manifest_raw["sources"]}
     pubchem_smiles = {
