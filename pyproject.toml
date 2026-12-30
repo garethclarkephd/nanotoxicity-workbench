@@ -21,6 +21,7 @@ dependencies = [
     "shap",
     "statsmodels",
     "marimo",
+    "nbformat>=5.10",
     "mcp",
     "matplotlib",
     "plotly",
