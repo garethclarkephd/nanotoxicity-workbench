@@ -4,17 +4,17 @@ Reusable facilitator protocol, per-session log template, and pre-`v1.0.0` triage
 
 ---
 
-## 1. Purpose, Scope & Anonymisation Policy
+## 1. Purpose, Scope & Anonymization Policy
 
 ### Purpose & Scope
-Validate that domain researchers can install `nanotoxicity-workbench` from a clean checkout, reach a verified `nanotox doctor` health check in **under 5 minutes**, complete Tutorials `01`–`03` without hand-holding, and audit the scientific accuracy and epistemic humility of `VerificationCheck` flags, provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`), MCP tools, and agent skills before tagging `v1.0.0`.
+Confirm that domain researchers can install `nanotoxicity-workbench` from a clean checkout, pass `nanotox doctor` in **under 5 minutes**, complete Tutorials `01`–`03` unassisted, and verify that `VerificationCheck` flags, provenance badges (`measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`), MCP tools, and agent skills are scientifically sound and appropriately cautious before tagging `v1.0.0`.
 
-### Consent & Anonymisation Note
-- Participation is voluntary; participants may skip questions or stop at any point.
-- **Zero PII in version control:** Do not record personal names, email addresses, institutional affiliations, usernames, machine hostnames, or local filesystem paths in this document or linked issues.
-- Assign each scientist a sequential anonymous identifier (`P01`–`P05`).
-- Do not commit unpublished or proprietary raw laboratory datasets; record only high-level modality descriptions and instrument conventions needed to reproduce friction on public fixtures.
-- Feedback logged here is distributed under the repository documentation licence (`CC-BY-4.0`) to support transparent `v1.0.0` release readiness.
+### Consent & Anonymization Note
+- Participation is voluntary; participants may skip any question or stop at any time.
+- **No PII in version control:** Do not record names, email addresses, affiliations, usernames, hostnames, or local filesystem paths in this file or linked issues.
+- Assign each scientist an anonymous sequential ID (`P01`–`P05`).
+- Do not commit unpublished or proprietary raw lab datasets; record only high-level modality descriptions and instrument conventions needed to reproduce issues on public fixtures.
+- Feedback logged here is licensed under the repository documentation licence (`CC-BY-4.0`) to support transparent `v1.0.0` release review.
 
 ---
 
@@ -57,10 +57,10 @@ uv run marimo run tutorials/03_corona_aop_report.py
 Invite the participant to pose 1–2 questions from their own research workflow (or inspect compatibility with an anonymised schema of their own lab data) using the CLI, Python API, or MCP skills, and log tool-call successes vs. failures and repeat-usage intent.
 
 ### Facilitation Rules
-- **Observe silently:** Let the participant read docs, run commands, and interpret warnings independently. Ask them to think aloud.
-- **5-minute stall threshold:** **Do not intervene or offer hints unless the participant has been stalled on the exact same issue for `> 5 min`** (or encounters an unrecoverable hardware/network outage).
-- **Record every stall point:** Log the elapsed time, step/tutorial cell, exact command or tool invocation, error output, what the participant tried, and whether the `> 5 min` rescue rule was triggered.
-- **Probe scientific calibration:** Explicitly ask whether any `VerificationCheck` rationale or agent/skill narrative overstated certainty, blurred mechanistic estimates with measured values, or missed standard domain caveats.
+- **Observe silently:** Let the participant read the docs, run commands, and interpret warnings on their own while thinking aloud.
+- **5-minute stall rule:** Do not offer hints unless the participant has been stuck on the exact same issue for `> 5 min` (or hits a hardware/network outage).
+- **Log every stall:** Record elapsed time, step or tutorial cell, exact command or tool call, error text, what the participant tried, and whether the `> 5 min` rescue rule fired.
+- **Check calibration:** Explicitly ask whether any `VerificationCheck` rationale or skill response overstated certainty, mixed mechanistic estimates with measured data, or missed standard domain caveats.
 
 ---
 
@@ -166,7 +166,7 @@ Invite the participant to pose 1–2 questions from their own research workflow 
 
 ## 7. Pre-`v1.0.0` High-Impact Friction Items Triage
 
-All `high` severity items (and recurring `medium` items affecting onboarding, scientific validity, or provenance calibration) must be resolved or explicitly dispositioned before tagging `v1.0.0`.
+All `high`-severity items—and recurring `medium` items affecting onboarding, scientific validity, or provenance accuracy—must be resolved or explicitly dispositioned before tagging `v1.0.0`.
 
 | Item | Frequency (`n / N` pilots) | Severity (`critical/high/med/low`) | Fix PR | Status |
 | :--- | :--- | :--- | :--- | :--- |

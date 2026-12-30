@@ -2,10 +2,12 @@
 
 Tracks the phased build from architecture lock through **v0.1 (thin vertical spine)**, **v1.0 (full 6-skill workbench)**, scientist pilot validation, and Phase 2 extensions.
 
+> **Current checkout (`0.2.0` RC):** The core library, all 6 skills, 10 MCP tools, 20 evaluation tasks, and 3 Marimo/Jupyter tutorials are in place. Live dataset downloads (replacing `sha256: pending_fetch` markers), non-dry-run evaluation runs, the recorded demo video, and the scientist pilot sessions remain open.
+
 ---
 
 ## Milestone M0 — Foundation, Lean Tooling & Modular Real-Data Audit
-**Goal:** Lock fast-installing tooling and verify **modular, licence-clean public datasets** before writing modelling demos.
+**Goal:** Lock fast-installing tooling and verify **modular, licence-clean public datasets** before writing modeling demos.
 
 - [ ] Initialize `uv` Python 3.12 workspace (`pyproject.toml` with lean core + `[extras]`/`[arrays]` optional groups, Apache-2.0 `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `ruff`, `pytest`, Windows & Linux CI).
 - [ ] Audit and record exact licences, DOIs, checksums, and fetch policies in `docs/DATA_LICENCES.md` using **modular real-data fixtures per capability** (never blocking on a single monolithic paper):
@@ -65,14 +67,14 @@ Tracks the phased build from architecture lock through **v0.1 (thin vertical spi
 ---
 
 ## Milestone M3 — Scientist Pilot Feedback & `v1.0.0` Public Release
-**Goal:** Real-world researcher validation, measurable onboarding metrics, and clean `v1.0.0` open-source release under Apache-2.0.
+**Goal:** Validate with domain researchers, measure onboarding friction, and publish `v1.0.0` under the dual licence (Apache-2.0 code; CC-BY-4.0 docs, tutorials, figures, and eval tasks).
 
 - [ ] Run **3–5 scientist pilot sessions** using the checklist below; log onboarding metrics, friction points, and shipped fixes in `docs/PILOT_FEEDBACK.md`.
-- [ ] Address high-impact friction items from the pilot before tagging `v1.0.0`.
-- [ ] Pre-release audit for `v1.0.0` (Apache-2.0):
-  - Confirm `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` are complete.
-  - Scan for local paths, credentials, unreleased model IDs, and unverified data artefacts.
-  - Confirm GitHub Actions CI passes on Windows & Linux and publish tagged `v1.0.0` release.
+- [ ] Resolve high-impact friction items before tagging `v1.0.0`.
+- [ ] Pre-release audit for `v1.0.0`:
+  - Confirm `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` are complete and all `pending_fetch` checksums are pinned.
+  - Scan for local paths, credentials, unreleased model IDs, and unverified data artifacts.
+  - Confirm GitHub Actions CI passes on Windows & Linux and publish the tagged `v1.0.0` release.
 
 ### 3–5 Scientist Pilot Feedback Checklist (Template)
 - [ ] Participant background (e.g., nanochemistry, chemometrics, toxicology, computational bio)

@@ -1,22 +1,23 @@
 # Architecture & Data Licence Plan: Nanotoxicity Workbench
 
-**Package:** `nanotox_workbench` (Python 3.12 via `uv`)  
-**Antigravity plugin:** `nanotoxicity-workbench`  
-**Licence:** Apache-2.0
+**Package:** `nanotox_workbench` (Python 3.12+ via `uv`)  
+**Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`)  
+**Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)  
+**Status note:** Current checkout is `0.2.0` RC (10 MCP tools, 6 skills, 20 eval tasks, and 3 tutorials are implemented). Live remote GPU execution, non-dry-run eval runs, and `sha256` pinning for `pending_fetch` manifest entries remain open.
 
 ---
 
 ## 1. Layered System Architecture & Core Spine
 
-Every interface—Antigravity skills, MCP server, CLI (`nanotox doctor`), Marimo/Jupyter notebooks, evaluation harness, and future web UI—sits on one **pure, tested Python core** organized around a single 4-stage scientific spine:
+Every interface—agent skills, MCP server, CLI (`nanotox doctor`), Marimo/Jupyter notebooks, evaluation harness, and any future web UI—builds on one **tested Python core** arranged in four stages:
 
 `Geometry & RDKit Sterics` → `Multimodal QC & Leakage-Safe MVA` → `AFDB / Corona Interface` → `Provenance-Badged Verdict`
 
-Heavy GPU computation runs through isolated sidecar worker contracts so the core stays lightweight, fast to install (`< 5 min` time-to-first-verified-output), and CI-testable on CPU.
+Heavy GPU work stays behind isolated worker contracts so the core installs fast (`< 5 min` to first verified output) and runs CI on CPU.
 
 ```mermaid
 flowchart TD
-    A["Antigravity Agent / Skills (4 in v0.1, 6 in v1.0)"] --> M["FastMCP Server (mcp/)"]
+    A["Agent / Skills (4 in v0.1, 6 in v1.0)"] --> M["FastMCP Server (src/nanotox_workbench/mcp_server.py)"]
     CLI["CLI & Clean-Machine Verifier (nanotox doctor)"] --> C
     N["Marimo & Jupyter Tutorials (tutorials/)"] --> C["Core Engine (src/nanotox_workbench)"]
     E["Hard Eval Harness (evals/)"] --> M
@@ -157,10 +158,10 @@ Datasets are sourced **modularly per capability** (so XRD reference patterns, na
 | :--- | :---: | :--- | :--- |
 | **DLS & Zeta Potential** | v0.1 | Solvent, viscosity, refractive index, temperature, pH, ionic strength, scattering angle, cumulant vs. NNLS | $D_h$, PDI, intensity/volume/number warning flags, $\zeta$ (mV), colloidal stability & Debye screening check |
 | **TEM / (HR)TEM** | v0.1 | Accelerating voltage, pixel calibration (nm/px), stained vs. unstained, $N$ particles counted | Dry core $d_{\text{TEM}}$, shell thickness $t_{\text{shell}}$, eccentricity/aspect ratio, polydispersity index, **$D_h$ vs. $d_{\text{TEM}}$ hydration/aggregation delta** |
-| **XRD / TXRD (Co Kα)** | v0.1 | **Radiation source (`Co Kα` $\lambda = 1.78897\ \text{\AA}$ vs. `Cu Kα` $\lambda = 1.5406\ \text{\AA}$ explicitly mandatory)**, $2\theta$ range, step size, temperature ramp (TXRD) | $d$-spacing conversion (prevents Co/Cu $2\theta$ mismatch), phase matching (e.g., $\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au), Scherrer crystallite size (with instrumental broadening flag), thermal lattice expansion / phase transition |
+| **XRD / TXRD (Co Kα)** | v0.1 | **Radiation source (`Co Kα` $\lambda = 1.78897\ \text{\AA}$ vs. `Cu Kα` $\lambda = 1.5406\ \text{\AA}$ required)**, $2\theta$ range, step size, temperature ramp (TXRD) | $d$-spacing conversion (prevents Co/Cu $2\theta$ mismatch), phase matching (e.g., $\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au), Scherrer crystallite size (with instrumental broadening flag), thermal lattice expansion / phase transition |
 | **Bioassay / ROS** | v0.1 | Cell line, media/serum %, assay type (MTT/LDH/ATP/DCFH-DA/hemolysis), dose metric (mass, SA, particle #), exposure time, **biological vs. technical replicate IDs**, optical interference controls | Normalized viability curves, `IC50`/`EC50` with CI, ROS fold-change, NP absorbance/fluorescence interference flags, **replicate grouping preserved for MVA splits** |
 | **XPS / FTIR** | v1.0 | Binding-energy calibration (e.g., C 1s 284.8 eV), pass energy, sampling depth; FTIR mode (ATR/KBr), resolution, background | Surface elemental ratios (core-vs-shell attenuation for thickness/patchiness cross-check), oxidation state ($\text{Fe}^{2+}/\text{Fe}^{3+}$), functional-group peak assignments & free-vs-bound ligand shifts |
-| **VSM** | v1.0 | Temperature, max field (T), mass normalization basis (total NP vs. magnetic core mass) | $M_s$, $M_r$, coercivity $H_c$, superparamagnetic fraction, core-mass correction (shell dilution check!) |
+| **VSM** | v1.0 | Temperature, max field (T), mass normalization basis (total NP vs. magnetic core mass) | $M_s$, $M_r$, coercivity $H_c$, superparamagnetic fraction, core-mass correction (shell-dilution check) |
 
 **Phase 2 reserved extension slots** (typed placeholder stubs / schema registry keys only, no fake loaders in v1): `nta`, `sem`, `hrs`, `tpm`, `hplc`, `flow_cytometry`, `confocal_zstack`, `mri`, `magnetic_hyperthermia`, and vendor-native binary parsers.
 
@@ -198,7 +199,7 @@ Structured JSON/Markdown/HTML reporting maps upstream molecular initiating event
 
 To support local development workstations (8 GB VRAM), secondary dev/eval machines, and a **dedicated lab GPU server (24–80 GB VRAM)** cleanly:
 
-- **Lean core env (`pyproject.toml`, `uv`, Python 3.12):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp` (FastMCP), `matplotlib`/`plotly`, `pytest`, `ruff`. Runs fast on CPU everywhere with zero `numba`/native-compiler build surprises during first-time setup.
+- **Lean core env (`pyproject.toml`, `uv`, Python 3.12+):** `pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp` (FastMCP), `matplotlib`/`plotly`, `pytest`, `ruff`. Installs fast on CPU without `numba` build issues during initial setup.
 - **Optional extras (`pyproject.toml`):**
   - `[extras]` — `umap-learn` (exploratory embeddings).
   - `[arrays]` — `zarr`, `h5py` (multi-dimensional raw spectra/imaging storage).
@@ -258,6 +259,6 @@ Created and locked in **Milestone M0** before any dataset is committed or used i
 
 ## 7. Open-Source Release & Repository Hygiene
 
-- Repository ships under **Apache-2.0** with `LICENSE`, `NOTICE` (third-party attributions), and `docs/DATA_LICENCES.md`.
-- Zero hardcoded machine paths, credentials, scratch notes, or unverified third-party data files in git history.
-- Passing CI (`ruff`, `pytest`, schema validation, and secret/path scan) verified across Windows and Linux.
+- Dual licence: **Apache-2.0** for code (`LICENSE`), **CC-BY-4.0** for documentation, tutorials, figures, and evaluation task definitions. Third-party attributions live in `NOTICE` and `docs/DATA_LICENCES.md`.
+- No hardcoded local paths, credentials, scratch notes, or unverified third-party data files in git history.
+- CI (`ruff`, `pytest`, schema validation, and secret/path scans) targets both Windows and Linux.

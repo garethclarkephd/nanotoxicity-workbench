@@ -9,9 +9,9 @@ This document defines the wave-by-wave, test-driven implementation graph for `na
 ## 1. Orchestration Topology & Rules
 
 ### 1.1 Hierarchy & Concurrency
-- **Root Roadmap Session:** invokes one **Phase Coordinator** per milestone/phase, validates human checkpoints (after **M0** and **M1**), and consumes only terse phase handback codes.
-- **Phase Coordinator (`T0_COORD`, lower-tier model):** plans the concrete wave dispatch within its assigned phase, spawns scoped leaf workers in parallel (**cap: 4 concurrent workers per wave**, balanced across available model families/profiles), runs the phase merge gate, creates one clean commit per passing wave/phase, and replies tersely to the root session.
-- **Leaf Implementation Workers (`T1_FAST`, `T2_STD`, `T3_DEEP`):** own a strictly scoped set of files/functions, execute scoped TDD, **never spawn sub-workers**, and **never push or amend git history**.
+- **Root Roadmap Session:** launches one **Phase Coordinator** per milestone/phase, checks human gates (after **M0** and **M1**), and consumes only compact phase status codes.
+- **Phase Coordinator (`T0_COORD`, lower-tier model):** schedules waves within its phase, runs scoped leaf workers in parallel (**cap: 4 concurrent workers per wave**, balanced across available model families/profiles), runs the merge gate, creates one clean commit per passing wave/phase, and sends a brief summary back to the root session.
+- **Leaf Implementation Workers (`T1_FAST`, `T2_STD`, `T3_DEEP`):** own a disjoint set of files/functions, run scoped TDD, **never spawn sub-workers**, and **never push or amend git history**.
 
 ### 1.2 Abstract Model Tiers & Escalation
 
@@ -41,9 +41,9 @@ This document defines the wave-by-wave, test-driven implementation graph for `na
    - `uv run pytest -q` (full regression across the milestone's unit + integration tests)
    - Lightweight **cross-provider audit** (implementer family ≠ reviewer family) **only** on high-risk scientific/MVA/eval invariants marked `[AUDIT]` below.
 
-### 1.5 Terse Handback Contract
+### 1.5 Status Handback Contract
 
-Every leaf worker and Phase Coordinator ends with a single-line status code (`<= 120` tokens total, no narrative padding). Phase Coordinators may also emit the matching structured JSON payload when invoked with an output schema.
+Every leaf worker and Phase Coordinator ends with a single-line status code (`<= 120` tokens total, no extra prose). Phase Coordinators may also emit the matching JSON payload when invoked with an output schema.
 
 | Code | Format | Meaning |
 | :--- | :--- | :--- |
@@ -81,7 +81,7 @@ Every leaf worker and Phase Coordinator ends with a single-line status code (`<=
 | :--- | :---: | :--- | :--- | :--- |
 | **`M0-W1-A`** | `T1_FAST` | `pyproject.toml`, `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `src/nanotox_workbench/__init__.py` | `uv` Python 3.12 lean core + `[extras]`/`[arrays]`, Apache-2.0 files, package version & CLI entrypoint `nanotox` | Skip unit tests (`uv sync` + `ruff` check at gate) |
 | **`M0-W1-B`** | `T1_FAST` | `.github/workflows/ci.yml` | Windows & Linux CI matrix (`uv sync`, `ruff check .`, `pytest -q`, hygiene/secret regex scan) | Skip unit tests (YAML syntax check) |
-| **`M0-W1-C`** | `T2_STD` | `docs/DATA_LICENCES.md`, `data/manifests/v01_sources.yaml` | Audit & pin modular public v0.1 datasets (COD/RRUFF $\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au/$\text{SiO}_2$ XRD, NanoPharos/eNanoMapper/CC-BY nanotox CSV, AFDB/PDB HSA/transferrin/C3, RDKit PEG/APTES/RGD SMILES) with exact URLs, DOIs, licences, and redistribution flags | Skip unit tests (manifest schema validated in W2) |
+| **`M0-W1-C`** | `T2_STD` | `docs/DATA_LICENCES.md`, `data/manifests/v01_sources.yaml` | Audit & pin modular public v0.1 datasets (COD/RRUFF $\text{Fe}_3\text{O}_4$/$\gamma\text{-Fe}_2\text{O}_3$/Au/$\text{SiO}_2$ XRD—RRUFF later excluded on licence grounds, see [DATA_LICENCES.md](DATA_LICENCES.md); NanoPharos/eNanoMapper/CC-BY nanotox CSV; AFDB/PDB HSA/transferrin/C3; RDKit PEG/APTES/RGD SMILES) with exact URLs, DOIs, licences, and redistribution flags | Skip unit tests (manifest schema validated in W2) |
 | **`M0-W1-D`** | `T1_FAST` | `src/nanotox_workbench/schemas/verification.py`, `tests/unit/test_verification.py` | Pydantic v2 `VerificationCheck` (`check_name`, `status`, `mechanism`, `trigger_condition`, `scientific_rationale`, `measured_vs_threshold`) & `ProvenanceBadge` enums/helpers | Minimal unit test on status serialization & required fields |
 
 ### M0 Wave 2 (Sequential after W1, 2 parallel workers)

@@ -1,20 +1,22 @@
 # Decision Record: Nanotoxicity Workbench
 
-**Status:** Architecture locked (pre-scaffold)  
+**Status:** Pre-scaffold decision log (`2026-12-29`); current checkout is `0.2.0` RC  
 **Date:** 2026-12-29  
-**Licence:** Apache-2.0
+**Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)
+
+> *Note:* This document captures the design decisions made before scaffolding began. A few labels were tightened during implementation (for example, the finalized provenance badges are `measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, and `not_modeled`, and the MCP server lives at `src/nanotox_workbench/mcp_server.py`).
 
 ---
 
 ## 1. Purpose & Core Scientific Problem
 
-Build an agent-native, multiscale **nanotoxicity workbench** for predicting, investigating, and explaining biological responses to layered, coated, and bio-functionalized compound nanomaterials—accounting explicitly for nanoscale confounders that break naive bulk-chemistry predictions:
+Build an agent-native, multiscale **nanotoxicity workbench** for evaluating biological responses to layered, coated, and bio-functionalized nanomaterials—accounting directly for the nanoscale confounders that break naive bulk-chemistry predictions:
 
-- **Surface-area-to-volume (SA/V) scaling** and polydispersity (more reactive surface atoms/molecules exposed per mole).
-- **Nanoparticle size and morphology**, including uniform vs. heterogeneous/patchy/eccentric layers and shell porosity.
-- **Layer thickness and defect/exposed-core fraction**, governing dissolution/ion release, Fenton/ROS reactivity, and optical/magnetic coupling.
-- **Steric hindrance and grafting regime** (mushroom vs. brush conformation, ligand cone angle, solvent-accessible reactive surface area), controlling whether bio-functional moieties remain bioavailable or become buried.
-- **Multimodal characterization confounding**, where bulk/colloidal/structural measurements (e.g., DLS hydrodynamic diameter vs. TEM core diameter, Co Kα vs. Cu Kα XRD 2θ angles, surface XPS vs. bulk composition) diverge unless analyzed jointly.
+- **Surface-area-to-volume (SA/V) scaling and polydispersity:** more reactive surface atoms or sites exposed per mole.
+- **Size and morphology:** uniform versus patchy, eccentric, or porous shells.
+- **Shell thickness and exposed-core fraction:** controls dissolution, ion release, Fenton/ROS reactivity, and optical or magnetic coupling.
+- **Steric hindrance and grafting regime:** mushroom versus brush conformation, ligand cone angle, and solvent-accessible reactive surface area (rSASA) govern whether targeting moieties stay accessible or get buried.
+- **Multimodal characterization mismatches:** bulk, colloidal, and structural readouts (DLS hydrodynamic diameter vs. TEM core diameter, Co Kα vs. Cu Kα XRD $2\theta$, surface XPS vs. bulk composition) diverge unless checked together.
 
 ---
 
@@ -29,7 +31,7 @@ Build an agent-native, multiscale **nanotoxicity workbench** for predicting, inv
 | **Multiscale physics fidelity (v1)** | Coupled multiscale: (1) fast parametric core-shell/polydispersity/heterogeneity geometry engine (`SA/V`, thickness, eccentricity, patchiness, exposed-core fraction), (2) RDKit ligand conformers (Flory mushroom/brush PEG regime, cone angle, steric burial, reactive SASA), (3) ZP-aware electrostatics, (4) AFDB/Boltz/Chai corona structure interface + docking + optional OpenMM relaxation delta-RMSD worker contract | Scales to high-throughput screening/MVA while grounding representative candidates in explicit 3D structure. |
 | **Characterization scope (v1 vs. Phase 2)** | **Core 6 modalities in v1** with deep FAIR Pydantic + Parquet/HDF5/Zarr/JSON-LD schemas & real-data loaders: **DLS/ZP, TEM, XRD/TXRD (Co Kα), XPS/FTIR, VSM, bioassay/ROS**. Extension slots reserved for the remaining **10 modalities** in Phase 2: NTA, SEM, HRS, TPM, HPLC, Flow Cytometry, Z-stack confocal, MRI, magnetic hyperthermia, plus vendor-native raw parsers. | Depth with real data and QC beats shallow stubs across 16 instruments while keeping the FAIR bundle ready to extend cleanly. |
 | **Data integrity & modular sourcing** | **Licence-verified public datasets only** in showcases, tutorials, and evaluations (zero invented/synthetic data in scientific results or evals), sourced **modularly per capability** (e.g., COD/RRUFF XRD patterns, NanoPharos/eNanoMapper/CC-BY nanotox tables, AFDB/PDB structures, RDKit-verified SMILES) rather than requiring one monolithic multi-instrument paper. Synthetic generators exist **strictly for unit/schema tests**. | Ensures every tutorial and benchmark rests on real, auditable open data while preventing M0 from stalling on a single hard-to-find 6-modality publication. |
-| **Biological endpoints & regulatory layer** | Core endpoint panel + **OECD Adverse Outcome Pathway (AOP)** graph: Fenton/ion-release ROS, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona unfolding & complement/immune risk, colloidal stability/aggregation, and hyperthermia safety (`SAR`/`CEM43` schema slot). Every output carries **provenance & confidence flags** (`mechanistic` / `empirical` / `calibrated` / `out-of-domain`). | Balances mechanistic insight, screening scorecards, and regulatory framing while preventing false precision. |
+| **Biological endpoints & regulatory layer** | Core endpoint panel + **OECD Adverse Outcome Pathway (AOP)** graph: Fenton/ion-release ROS, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona unfolding & complement/immune risk, colloidal stability/aggregation, and hyperthermia safety (`SAR`/`CEM43` schema slot). Every output carries a provenance badge (finalized as `measured`, `mechanistic_model`, `calibrated_ml`, `out_of_domain`, `not_modeled`). | Balances mechanistic insight, screening scorecards, and regulatory framing while preventing false precision. |
 | **MVA & predictive modeling** | Interpretable multi-block MVA & hybrid ML: per-modality QC/feature extraction → PCA / PLS / OPLS-DA / UMAP → multi-block fusion (in-silico descriptors + characterization vectors) → uncertainty-aware GBDT/RF with SHAP attribution, group/batch-safe CV, and applicability-domain checks. | Aligns with chemometrics best practice and exposes realistic failure modes (replicate leakage, overfitting, OOD extrapolation) for the evaluation suite. |
 | **Compute & hardware topology** | Target a **dedicated lab GPU server (24–80 GB VRAM)** for full AlphaFold/Boltz/Chai/OpenMM runs via pluggable remote worker contracts. Use **CPU/AFDB-cache/tiny fixtures** on an 8 GB VRAM local workstation during development, plus a secondary dev/eval laptop for cross-machine verification. | Respects the 8 GB VRAM ceiling on local workstations while keeping real lab-GPU execution first-class. |
 | **Python runtime & lean packaging** | **`uv`-managed Python 3.12** lean core (`pydantic`, `numpy`, `scipy`, `pandas`, `pyarrow`, `rdkit`, `scikit-learn`, `shap`, `statsmodels`, `marimo`, `mcp`, `matplotlib`/`plotly`) + optional extras (`umap-learn`, `zarr`/`h5py`) + isolated sidecar workers (`folding`, `openmm`, `ml-gpu`) + `nanotox doctor` clean-machine verifier. | Python 3.12 provides reliable prebuilt wheels across RDKit and scientific Python; moving `numba`-dependent `umap-learn` and array backends (`zarr`/`h5py`) to optional extras keeps `< 5 min` onboarding reliable on Windows and Linux. |
@@ -50,7 +52,7 @@ Build an agent-native, multiscale **nanotoxicity workbench** for predicting, inv
 | **Composable agent-native format** | Packaged as an Antigravity plugin with 6 `SKILL.md` skills, typed FastMCP tools, pure tested Python core, and reproducible workflows. | **Risk:** Skills becoming vague prose. **Mitigation:** Every skill binds to tested deterministic tool calls and failure-mode checks verified by `evals/`. |
 | **Hard science evaluations** | 15–25 adversarial/failure-mode tasks where frontier LLMs plausibly err, run across 2–3 models × 3 ablations (`bare` vs. `+MCP` vs. `+MCP+skills`). | **Risk:** Tasks being too easy (high pass rate on bare LLM). **Mitigation:** Calibrate tasks empirically and drop or harden trivial items. |
 | **Teaching material + researcher validation** | 3 Marimo tutorials (+ `.ipynb` + interactive HTML exports), architecture visuals, and a structured 3–5 scientist pilot checklist recording friction and fixes. | **Risk:** Over-scoping before reaching a usable release. **Mitigation:** Ship M0–M3 as a complete working vertical slice before Phase 2 UI/MD/remaining-modality work. |
-| **Clean-room open-source hygiene** | Apache-2.0 licence, explicit third-party licence & attribution manifest, and automated CI checks for secrets, local paths, and schema validity. | **Risk:** Committing unverified datasets or machine-specific paths. **Mitigation:** Enforce checksummed manifests and pre-release repository scans. |
+| **Clean-room open-source hygiene** | Dual licence (Apache-2.0 code + CC-BY-4.0 docs/tutorials/figures/eval tasks), explicit third-party attribution manifest, and CI checks for secrets, local paths, and schema validity. | **Risk:** Committing unverified datasets or machine-specific paths. **Mitigation:** Enforce checksummed manifests and pre-release repository scans. |
 
 ---
 
