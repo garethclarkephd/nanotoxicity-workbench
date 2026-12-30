@@ -1,0 +1,18 @@
+{
+  "name": "nanotoxicity-workbench",
+  "version": "0.0.1",
+  "license": "Apache-2.0",
+  "description": "Provenance-aware nanoparticle geometry, ligand sterics, characterization QC, leakage-safe multivariate modelling, corona screening and toxicity scorecards exposed as MCP tools.",
+  "server": {
+    "command": "uv",
+    "args": ["run", "python", "-m", "nanotox_workbench.mcp_server"]
+  },
+  "tools": [
+    "analyze_np_geometry",
+    "analyze_ligand_sterics",
+    "qc_characterization_bundle",
+    "run_leakage_safe_mva",
+    "screen_corona_interface",
+    "generate_toxicity_scorecard"
+  ]
+}
