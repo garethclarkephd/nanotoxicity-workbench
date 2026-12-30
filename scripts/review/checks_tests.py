@@ -60,13 +60,14 @@ def suite_deterministic(ctx: Context) -> Result:
         rc, out, err = run(argv, cwd=ctx.repo, timeout=3600)
         summaries.append((rc, _summary_line(out + err)))
     evidence = [f"run {i + 1}: exit {rc}, {summary}" for i, (rc, summary) in enumerate(summaries)]
-    if summaries[0] != summaries[1]:
+    comparable = [(rc, re.sub(r"\s+in\s+\d+(?:\.\d+)?s\b.*$", "", s)) for rc, s in summaries]
+    if comparable[0] != comparable[1]:
         return Result(
             FAIL,
             "the two runs disagree — an unseeded RDKit embedding, permutation test or dict "
             "ordering is leaking into the results",
         ).with_evidence(*evidence)
-    if summaries[0][0] != 0:
+    if comparable[0][0] != 0:
         return Result(FAIL, "both runs failed identically").with_evidence(*evidence)
     return Result(PASS, "identical outcome twice").with_evidence(*evidence)
 
