@@ -6,7 +6,10 @@ A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, mul
 
 **Status:** `0.2.0` release candidate toward `v1.0.0` (public interfaces may still change). All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. The evaluation runner defaults to dry-run mode unless configured with a live model executor, and no model benchmark results have been published yet.
 
-![Visual abstract: the four-stage multiscale spine](assets/visual_abstract.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/visual_abstract_dark.svg">
+  <img alt="Visual abstract of Nanotoxicity Workbench tracing a schematic Fe3O4@SiO2@PEG-RGD nanoparticle across four stages: (1) geometry and RDKit ligand sterics showing an eccentric patchy silica shell exposing the dark magnetite core and a tall PEG brush burying shorter RGD tips (mechanistic_model); (2) multimodal QC and multivariate analysis showing Cu K-alpha (35.4 deg) versus Co K-alpha (41.4 deg) Fe3O4 (311) XRD peaks at d = 2.532 A and grouped replicate dots inside a dashed PCA applicability-domain ellipse (measured and calibrated_ml); (3) protein-corona interface comparing pH 7.4 and pH 5.0 where HSA (pI 4.7) stays negative at both pH while other serum proteins flip positive at pH 5.0 (mechanistic_model), with a dashed side branch to the dry-run GPU planner; and (4) toxicity verdict linking Fenton/ROS, lipid peroxidation, and cytotoxicity through an applicability-domain gate to a provenance-badged scorecard or an out_of_domain REFUSED stop, all supported by a continuous VerificationCheck guardrail rail and a six-badge ProvenanceBadge legend." src="assets/visual_abstract.svg">
+</picture>
 
 Nanotoxicity studies combine structural, colloidal, spectroscopic, and biological measurements whose assumptions routinely conflict if checked in isolation. `nanotoxicity-workbench` couples nanoscale descriptor calculations with deterministic consistency checks and cross-validated chemometrics, carrying provenance metadata through to an endpoint scorecard and an adverse outcome pathway (AOP) report. Built-in checks target recurring analysis errors:
 
@@ -31,7 +34,7 @@ uv sync
 uv run nanotox doctor
 ```
 
-`nanotox doctor` verifies Python 3.12+, embeds a test conformer with RDKit ETKDGv3, and confirms that the data manifest parses cleanly (pass `--json` for machine-readable output). It does not verify cached file checksums or probe MCP server registration.
+`nanotox doctor` verifies Python 3.12+, confirms that the MCP server registers all 10 tools without eagerly importing the scientific stacks, embeds a test conformer with RDKit ETKDGv3, parses the data manifest, and reports how many cached structure files pass their checksums (an empty `data/cache/` still passes; pass `--json` for machine-readable output). `nanotox doctor --compile-bytecode` precompiles `nanotox_workbench`, `mcp`, and `pydantic` to shorten the first start, and `nanotox fetch --source <id>` (or `--all`) downloads manifest sources into the cache with sha256 verification.
 
 Run the first interactive Marimo tutorial:
 

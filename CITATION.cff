@@ -1,0 +1,28 @@
+cff-version: "1.2.0"
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "nanotoxicity-workbench"
+version: "0.2.0"
+license: Apache-2.0
+repository-code: "https://github.com/nanogareth/nanotoxicity-workbench"
+authors:
+  - family-names: Clarke
+    given-names: Gareth
+abstract: >-
+  Python workbench, CLI, and Model Context Protocol (MCP) server for multiscale
+  nanotoxicity characterization, including core-shell nanoparticle geometry and
+  steric ligand descriptor modeling, multimodal physicochemical and bioassay
+  quality control, leakage-safe multivariate analysis, protein corona
+  electrostatics, and provenance-tracked Adverse Outcome Pathway (AOP)
+  reporting.
+keywords:
+  - nanotoxicity
+  - nanoparticles
+  - core-shell
+  - steric-descriptors
+  - multimodal-qc
+  - multivariate-analysis
+  - protein-corona
+  - adverse-outcome-pathway
+  - provenance
+  - model-context-protocol

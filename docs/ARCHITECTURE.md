@@ -76,7 +76,7 @@ nanotoxicity-workbench/
 │   │   ├── characterization.py     # Core 6 modalities + Phase 2 extension slots
 │   │   ├── verification.py         # Structured VerificationCheck & ProvenanceBadge
 │   │   └── aop.py                  # AOP graph nodes and edges (OECD framework)
-│   ├── cli.py                      # `nanotox doctor` installation smoke check
+│   ├── cli.py                      # `nanotox doctor` / `nanotox fetch` CLI
 │   ├── geometry/                   # SA/V, polydispersity moments, patchiness/eccentricity
 │   ├── ligands/                    # RDKit conformers, Flory Rg/D, cone angle, reactive SASA
 │   ├── corona/                     # Electrostatics, AFDB/PDB cache client, worker contracts
@@ -203,7 +203,7 @@ To run comfortably on standard laptops and 8 GB VRAM workstations while supporti
 - **Optional dependency groups (`pyproject.toml`):**
   - `[extras]` — `umap-learn` for exploratory nonlinear embeddings.
   - `[arrays]` — `zarr` and `h5py` for multidimensional spectral or imaging arrays.
-- **Installation check (`nanotox doctor`):** verifies Python 3.12+, embeds a single conformer via RDKit ETKDGv3, and parses the YAML data manifest. It does not validate cached dataset checksums or start the MCP server. Clean-checkout target from `uv sync` to passing output is under 5 minutes.
+- **Installation check (`nanotox doctor`):** verifies Python 3.12+, checks that the MCP server registers its 10 tools without eagerly importing the heavy scientific stacks, embeds a single conformer via RDKit ETKDGv3, parses the YAML data manifest, and reports cached structure files that pass their checksums (an empty cache passes). `--compile-bytecode` precompiles dependencies, and `nanotox fetch` downloads manifest sources with sha256 verification. Clean-checkout target from `uv sync` to passing output is under 5 minutes.
 - **Worker contract (`workers/spec.py`):** Pydantic `WorkerRequest` (tool identifier, input SHA-256 hashes, `min_vram_gb`, wall-time limit, and backend `cache` | `local_subprocess` | `ssh_docker` | `slurm`) paired with `WorkerResult` (artifact paths, digests, logs, runtime, and device metadata).
 - **Sidecar worker environments (isolated from the base package):**
   - `envs/folding` — Boltz / Chai / AlphaFold on a 24–80 GB GPU host. `workers/remote.py` constructs deterministic SSH+Docker commands or Slurm batch scripts with `dry_run=True` by default, making no network or scheduler calls. Tutorials and evaluations read coordinates from the local AFDB/PDB cache instead.

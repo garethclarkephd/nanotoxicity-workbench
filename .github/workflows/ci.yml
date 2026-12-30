@@ -1,4 +1,4 @@
-# CI: lint, test and hygiene checks on Windows and Linux.
+# CI: lint, format, doctor, test, tutorial export and hygiene checks on Windows and Linux.
 # Hygiene scan skips .github/ for path needles only, because this file names
 # the needles it searches for. Trailer needle is split so it never self-matches.
 name: ci
@@ -42,17 +42,17 @@ jobs:
       - name: Lint
         run: uv run ruff check .
 
+      - name: Format check
+        run: uv run ruff format --check .
+
+      - name: Doctor
+        run: uv run nanotox doctor --json
+
       - name: Test
-        run: |
-          # pytest exit code 5 ("no tests collected") is tolerated only while
-          # no tests/ directory exists yet. Any other failure stays a failure.
-          rc=0
-          uv run pytest -q || rc=$?
-          if [ "$rc" -eq 5 ] && [ ! -d tests ]; then
-            echo "pytest: no tests collected and no tests/ directory yet; tolerated"
-            exit 0
-          fi
-          exit "$rc"
+        run: uv run pytest -q
+
+      - name: Tutorial HTML export smoke
+        run: uv run marimo export html tutorials/01_core_shell_sterics.py -o "${RUNNER_TEMP:-/tmp}/01_core_shell_sterics.html"
 
       - name: Hygiene scan
         run: |
