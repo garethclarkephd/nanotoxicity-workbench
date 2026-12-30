@@ -3,7 +3,7 @@
 **Machine-readable manifest:** [`data/manifests/v01_sources.yaml`](../data/manifests/v01_sources.yaml)  
 **Last audited:** `2026-12-30`
 
-> **Open-source research & provenance policy:** This workbench is built for open-source scientific research under the **Apache-2.0** licence. Because Apache-2.0 permits unrestricted downstream reuse, all datasets pinned for repository redistribution or tutorials/evals must carry compatible open licences (`CC0-1.0`, `CC-BY-4.0`, or public domain) without non-commercial (`NC`) or redistribution prohibitions. All datasets used in `tutorials/` and `evals/` **must** carry `data_origin: real_public` (`real_vs_synthetic: real_public`); synthetic fixtures (`unit_test_synthetic`) are strictly confined to `tests/unit/` and must never appear in tutorials, benchmark evaluations, or public reports.
+> **Open-source research & provenance policy:** Code in this workbench is licensed under **Apache-2.0**, and documentation, tutorials, figures, and evaluation task definitions are licensed under **CC-BY-4.0** (see [`NOTICE`](../NOTICE)). Because both licences permit unrestricted downstream reuse with attribution, all datasets pinned for repository redistribution or tutorials/evals must carry compatible open licences (`CC0-1.0`, `CC-BY-4.0`, or public domain) without non-commercial (`NC`) or redistribution prohibitions. All datasets used in `tutorials/` and `evals/` **must** carry `data_origin: real_public` (`real_vs_synthetic: real_public`); synthetic fixtures (`unit_test_synthetic`) are strictly confined to `tests/unit/` and must never appear in tutorials, benchmark evaluations, or public reports.
 
 ---
 

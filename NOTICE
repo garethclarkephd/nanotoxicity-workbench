@@ -1,7 +1,14 @@
 Nanotoxicity Workbench (nanotoxicity-workbench)
 Copyright 2026 Nanotoxicity Workbench Contributors
 
-This product is licensed under the Apache License, Version 2.0 (Apache-2.0).
+Code in this repository (src/, tests/, evals/graders/, evals/runner.py, scripts/)
+is licensed under the Apache License, Version 2.0 (Apache-2.0).
 See the LICENSE file in the root of this repository for the full license text.
 
-Third-party dataset attributions are recorded in docs/DATA_LICENCES.md (added in M0-W1-C).
+Documentation, tutorials, figures, and benchmark task definitions (docs/,
+tutorials/, assets/, evals/tasks/) are licensed under the Creative Commons
+Attribution 4.0 International License (CC-BY-4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Third-party dataset licences and required attributions are recorded in
+docs/DATA_LICENCES.md.
