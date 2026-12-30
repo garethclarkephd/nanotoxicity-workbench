@@ -117,7 +117,9 @@ $report | ConvertTo-Json -Depth 6 | Set-Content -Path $reportPath -Encoding utf8
 
 Write-Host ""
 Write-Host "Report : $reportPath" -ForegroundColor Cyan
-$total = ($steps.Values | Measure-Object -Property seconds -Sum).Sum
+# PS 5.1 will not read a property off an OrderedDictionary's values, so sum by hand.
+$total = 0.0
+foreach ($entry in $steps.GetEnumerator()) { $total += [double]$entry.Value.seconds }
 Write-Host ("Total  : {0}s across {1} steps" -f [math]::Round($total, 1), $steps.Count)
 $failed = @($steps.GetEnumerator() | Where-Object { $null -ne $_.Value.exit_code -and $_.Value.exit_code -ne 0 })
 if ($failed.Count -gt 0) {
