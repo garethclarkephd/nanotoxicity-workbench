@@ -9,15 +9,15 @@ This document defines the wave-by-wave, test-driven implementation graph for `na
 ## 1. Orchestration Topology & Rules
 
 ### 1.1 Hierarchy & Concurrency
-- **Root Roadmap Session:** launches one **Phase Coordinator** per milestone/phase, checks human gates (after **M0** and **M1**), and consumes only compact phase status codes.
-- **Phase Coordinator (`T0_COORD`, lower-tier model):** schedules waves within its phase, runs scoped leaf workers in parallel (**cap: 4 concurrent workers per wave**, balanced across available model families/profiles), runs the merge gate, creates one clean commit per passing wave/phase, and sends a brief summary back to the root session.
+- **Root Roadmap Session:** launches one **Phase Coordinator** per milestone/session, checks human gates (after **M0**, **M1**, **M3 Session A visual review**, and before **`v1.0.0` tag/push**), and consumes only compact status codes.
+- **Phase Coordinator (`T0_COORD`, mid-tier model):** selects adequately scoped leaf tiers, schedules waves within its session, runs scoped leaf workers in parallel (**cap: 4 concurrent workers per wave**, balanced across available model families/profiles), runs the merge gate, creates one clean commit per passing wave/session, and sends a terse status code back to the root session.
 - **Leaf Implementation Workers (`T1_FAST`, `T2_STD`, `T3_DEEP`):** own a disjoint set of files/functions, run scoped TDD, **never spawn sub-workers**, and **never push or amend git history**.
 
 ### 1.2 Abstract Model Tiers & Escalation
 
 | Tier | Role | Typical Scope | Escalation |
 | :--- | :--- | :--- | :--- |
-| **`T0_COORD`** | Phase Coordinator | Wave scheduling, disjoint-file dispatch, merge-gate execution, terse rollup | Escalate to `T2_STD` only on merge conflict or repeated wave failure |
+| **`T0_COORD`** | Phase Coordinator (mid-tier) | Wave scheduling, tier selection, disjoint-file dispatch, merge-gate execution, terse rollup | Escalate to `T3_DEEP` only on merge conflict or repeated wave failure |
 | **`T1_FAST`** | Fast Worker | Boilerplate scaffolding, static manifests, simple schemas, CLI plumbing, doc/config updates | Escalate to `T2_STD` after 2 failed TDD cycles |
 | **`T2_STD`** | Standard Worker | Core Python modules, FAIR I/O, MCP tools, `SKILL.md` skills, Marimo tutorial | Escalate to `T3_DEEP` after 2 failed TDD cycles |
 | **`T3_DEEP`** | Deep Scientific Worker | Non-trivial nanoscale physics, RDKit conformer/steric geometry, Co Kα/Cu Kα XRD & leakage-safe MVA/AD math, adversarial eval tasks & deterministic graders | Escalate to parent (`BLK_SPEC` / `FAIL_TDD`) after 2 failed cycles |
@@ -160,7 +160,38 @@ Expanded into atomic file assignments by the M2 Phase Coordinator (`T0_COORD`) a
 
 ---
 
-## 5. Milestone M3 — Pilot Validation & `v1.0.0` Release (Wave-Level)
+## 5. Milestone M3 — Remaining Phase 1 Critical Gaps, Pilot Validation & `v1.0.0` Release
 
-- **M3 Wave 1:** `docs/PILOT_FEEDBACK.md` tracking 3–5 researcher pilots (`install drop-off`, `time-to-first-verified-output`, `tool-call failure rate`, `repeat usage`) + targeted bug-fix PRs (`T0_COORD` + `T2_STD`).
-- **M3 Wave 2:** Full pre-release audit (`LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `docs/DATA_LICENCES.md`, model-allowlist & secret/path scan, Windows & Linux CI green) → tag `v1.0.0`.
+M0–M2 core modules, 6 skills, 10 MCP tools, 20 hardened eval tasks, 27 live-pinned sources, lazy MCP/AOP startup (`53fbd77`, `2206504`), and the repo-wide prose and metadata reconciliation (`803fdb7`) are landed. Three mid-tier Phase Coordinator sessions (`M3-C1`–`M3-C3`, `T0_COORD`) close the remaining critical Phase 1 gaps before scientist pilots and `v1.0.0` tagging.
+
+### 5.1 Session A (`M3-C1`, `T0_COORD`) — Visual Assets, CLI Parity & Release Scaffolding
+
+**Human checkpoint:** **PAUSE after Session A** to inspect rendered light/dark visual abstract PNGs and `assets/icon.svg`.
+
+| Task ID | Tier | Owned Files | Scope & New Functions | Scoped TDD Requirement |
+| :--- | :---: | :--- | :--- | :--- |
+| **`M3-A1-A`** `[AUDIT]` | `T3_DEEP` | `assets/visual_abstract.svg`, `assets/visual_abstract_dark.svg`, `assets/icon.svg`, `README.md` (`<picture>` embed + alt text only) | Redesign graphical abstract per cross-provider review: neutral stage cards decoupled from Okabe-Ito provenance badges (all 6 badges with distinct shapes), WCAG AA (`>= 4.5:1`), continuous schematic `Fe3O4@SiO2@PEG-RGD` (patchy shell + buried RGD -> Cu `35.4°` / Co `41.4°` XRD -> pH `7.4` / `5.0` corona showing HSA staying negative -> Fenton/ROS AOP + OOD refusal gate), continuous `VerificationCheck` rail, 1-line software footer, light/dark SVGs, matching core-shell `icon.svg` | Skip Python unit tests; verify via Inkscape 192 DPI PNG renders (`.local/`) + cross-provider multimodal visual `[AUDIT]` |
+| **`M3-A1-B`** | `T2_STD` | `src/nanotox_workbench/cli.py`, `tests/unit/test_cli_doctor.py` | Expand `nanotox doctor` with `_check_mcp_registry()` (10 tools + lazy-import guard) and `_check_afdb_cache()` (handles empty cache cleanly), add `--compile-bytecode` pre-warm flag (keeping cold Windows MCP startup `< 5 s`), and add `nanotox fetch [--source ID \| --all]` backed by `data_loader.py` | Scoped unit tests in `test_cli_doctor.py` for new doctor checks, `--compile-bytecode`, and `nanotox fetch` using offline mocks |
+| **`M3-A1-C`** | `T1_FAST` | `CITATION.cff`, `.github/workflows/ci.yml` | Add valid `CITATION.cff` (Apache-2.0 / CC-BY-4.0 + upstream attributions); update `ci.yml` to run `ruff format --check .`, `nanotox doctor --json`, tutorial HTML export smoke check, and remove stale `pytest rc=5` empty-dir bypass | Skip Python unit tests; validate YAML/CFF syntax at gate |
+
+*Session A Gate (`M3-C1`):* Cross-provider multimodal `[AUDIT]` on rendered light/dark visual abstract PNGs -> `uv run ruff format --check .` -> `uv run ruff check .` -> `uv run pytest -q` -> `uv run nanotox doctor --json` -> check off roadmap item 3 -> commit `feat(m3): redesign visual abstract, expand nanotox CLI, and harden CI` -> emit `OK M3-C1 | ...` and **pause for human visual review**.
+
+### 5.2 Session B (`M3-C2`, `T0_COORD`) — Pluggable Live Eval Executors & Remote GPU Lifecycle
+
+| Task ID | Tier | Owned Files | Scope & New Functions | Scoped TDD Requirement |
+| :--- | :---: | :--- | :--- | :--- |
+| **`M3-B1-A`** `[AUDIT]` | `T2_STD` | `evals/executors.py`, `evals/runner.py`, `evals/public_models.yaml`, `tests/unit/test_eval_runner.py` | Replace placeholder model IDs in `public_models.yaml` with real GA public entries; add pluggable live provider adapters (Gemini / Anthropic / OpenAI-compatible HTTP via stdlib `urllib` or CLI hook, `temperature=0.0`, timeout/retry, strict `validate_models()` check before any dispatch); preserve `dry_run_executor` default | Scoped mock-transport unit tests in `test_eval_runner.py` (allowlist rejection before network call, request/response parsing, timeout handling; zero live API calls) |
+| **`M3-B1-B`** `[AUDIT]` | `T3_DEEP` | `src/nanotox_workbench/workers/remote.py`, `src/nanotox_workbench/mcp_server.py` (`plan_remote_gpu_worker` badge alignment only), `tests/unit/test_remote_worker.py` | Complete live-execution lifecycle in `SSHDockerWorkerAdapter.run()` and `SlurmWorkerAdapter.run()` (keeping `dry_run=True` default): `shlex`-safe input and `sbatch` script staging, `sbatch` job-ID parsing + `sacct`/`squeue` poll hook with timeout, artifact retrieval + real `artifact_sha256` verification, OpenMM `delta_rmsd_angstrom` JSON metric parsing, and reconcile dry-run `ProvenanceBadge` between `plan_remote_gpu_worker` (`not_modeled`) and `RemoteDispatchResult` (`unavailable`) | Scoped mock `CommandRunner` unit tests in `test_remote_worker.py` (staging order, job-ID extraction, poll timeout, checksum mismatch failure, shell-injection refusal, `dry_run=True` zero-subprocess guarantee) |
+
+*Session B Gate (`M3-C2`):* Cross-provider `[AUDIT]` on allowlist enforcement, shell escaping, checksum verification, and provenance-badge alignment -> `uv run ruff format --check .` -> `uv run ruff check .` -> `uv run pytest -q` -> commit `feat(m3): add pluggable GA eval executors and remote GPU staging/verification` -> emit `OK M3-C2 | ...`.
+
+### 5.3 Session C (`M3-C3`, `T0_COORD`) — Pre-`v1.0.0` Release Audit, Clean-Machine Check & Pilots
+
+**Human checkpoint:** **PAUSE after Session C** before tagging or pushing `v1.0.0`.
+
+| Task ID | Tier | Owned Files | Scope & New Functions | Scoped TDD Requirement |
+| :--- | :---: | :--- | :--- | :--- |
+| **`M3-C1-A`** | `T1_FAST` | Read-only audit (+ targeted fix if drift found) | Verify Tutorial `01`–`03` HTML and `.ipynb` exports execute cleanly; check relative markdown links; verify version parity (`pyproject.toml`, `__init__.py`, `plugin.json`, `CITATION.cff`); scan tracked files for local paths, credentials, `Co-Authored-By`, unreleased model IDs, and `pending_fetch` entries; verify `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, and `docs/DATA_LICENCES.md` | Skip unit tests; return terse audit checklist (`OK` / `WARN` / `BLK_*`) |
+| **`M3-C1-B`** | `T2_STD` | Ephemeral `%TEMP%` on clean target host (zero repo edits) | Clean-machine verification after approved push: `< 5 min` Quickstart, `nanotox doctor --json` (5 checks pass), `nanotox doctor --compile-bytecode` cold MCP `initialize` (`< 5 s`), first-call `generate_oecd_aop_report` (`< 1 s`), full cleanup (`Test-Path == False`) | Skip unit tests; return exact timing table + cleanup confirmation |
+
+*Session C Gate (`M3-C3`):* Full `uv run ruff format --check .`, `uv run ruff check .`, `uv run pytest -q`, `uv run nanotox doctor --json`, hygiene scan -> emit `OK M3-C3 | ...` and **pause for human sign-off** before tagging `v1.0.0`, running 3–5 scientist pilots (`docs/PILOT_FEEDBACK.md`), and recording the walkthrough demo (`docs/DEMO_STORYBOARD.md`).
