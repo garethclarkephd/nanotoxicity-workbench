@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated, Any
@@ -215,12 +216,30 @@ def _max_risk(levels: Sequence[RiskLevel]) -> RiskLevel:
     return max(levels, key=lambda lvl: order[lvl])
 
 
+def _risk_from_electrostatic_kt(value: float | str | None) -> RiskLevel | None:
+    """Map signed screened-charge interaction energy (k_B T) to risk tiers.
+
+    Aligned with ``corona.interface.DEFAULT_ATTRACTION_WARN_KT`` (1.0 k_B T):
+    net repulsion (<= 0) and sub-thermal attraction (< 1.0 k_B T) are LOW,
+    1.0 <= score < 2.0 k_B T is MODERATE, and >= 2.0 k_B T is HIGH.
+    """
+    if value is None:
+        return None
+    if isinstance(value, str):
+        return _risk_from_score(value)
+    if value >= 2.0:
+        return RiskLevel.HIGH
+    if value >= 1.0:
+        return RiskLevel.MODERATE
+    return RiskLevel.LOW
+
+
 def _is_ad_check(check: VerificationCheck) -> bool:
     name = check.check_name.lower()
     return (
         name == "applicability_domain_hotelling_t2"
         or "applicability_domain" in name
-        or "ood" in name
+        or "ood" in re.split(r"[^a-z0-9]+", name)
     )
 
 
@@ -887,15 +906,13 @@ def _build_corona_endpoint(
         corona_result,
         ("debye_length_nm", "kappa_inv_nm", "debye_screening_length_nm"),
     )
-    binding = _extract_corona_scalar(
+    binding_score = _extract_corona_scalar(
         corona_result,
-        (
-            "binding_risk",
-            "corona_binding_risk",
-            "electrostatic_attraction_score",
-            "attraction_score",
-            "orientation_risk",
-        ),
+        ("binding_risk", "corona_binding_risk", "orientation_risk"),
+    )
+    electrostatic_kt = _extract_corona_scalar(
+        corona_result,
+        ("electrostatic_attraction_score", "attraction_score"),
     )
     unfolding = _extract_corona_scalar(
         corona_result,
@@ -906,15 +923,40 @@ def _build_corona_endpoint(
         ("complement_activation_risk", "immune_activation_risk"),
     )
 
-    any_modeled = any(v is not None for v in (debye, binding, unfolding, complement))
+    any_modeled = any(
+        v is not None for v in (debye, binding_score, electrostatic_kt, unfolding, complement)
+    )
     if not any_modeled:
         return _build_corona_endpoint(None)
 
+    if binding_score is not None:
+        binding_val: float | str | None = binding_score
+        binding_unit = "score"
+        binding_note: str | None = None
+        binding_risk_level = _risk_from_score(binding_score)
+        extra_kt_risk_level = _risk_from_electrostatic_kt(electrostatic_kt)
+    elif electrostatic_kt is not None:
+        binding_val = electrostatic_kt
+        binding_unit = "k_B T"
+        binding_note = (
+            "Screened-charge electrostatic interaction proxy in k_B T "
+            "(positive = attraction, <= 0 = repulsion); "
+            "thresholds aligned to 1.0 k_B T screening warning."
+        )
+        binding_risk_level = _risk_from_electrostatic_kt(electrostatic_kt)
+        extra_kt_risk_level = None
+    else:
+        binding_val = None
+        binding_unit = "score"
+        binding_note = None
+        binding_risk_level = None
+        extra_kt_risk_level = None
+
     metrics: list[ScorecardMetric] = []
-    for metric_name, val, unit in (
-        ("debye_length_nm", debye, "nm"),
-        ("corona_binding_risk", binding, "score"),
-        ("corona_unfolding_risk", unfolding, "score"),
+    for metric_name, val, unit, note in (
+        ("debye_length_nm", debye, "nm", None),
+        ("corona_binding_risk", binding_val, binding_unit, binding_note),
+        ("corona_unfolding_risk", unfolding, "score", None),
     ):
         if val is not None:
             metrics.append(
@@ -925,6 +967,7 @@ def _build_corona_endpoint(
                     provenance=badge,
                     modality="corona",
                     endpoint="corona_immune_activation",
+                    note=note,
                 )
             )
         else:
@@ -939,6 +982,23 @@ def _build_corona_endpoint(
                     note=f"{metric_name} absent from corona result; reported as not_modeled.",
                 )
             )
+
+    if binding_score is not None and electrostatic_kt is not None:
+        metrics.append(
+            ScorecardMetric(
+                name="corona_electrostatic_score_kt",
+                value=electrostatic_kt,
+                unit="k_B T",
+                provenance=badge,
+                modality="corona",
+                endpoint="corona_immune_activation",
+                note=(
+                    "Screened-charge electrostatic interaction proxy in k_B T "
+                    "(positive = attraction, <= 0 = repulsion); "
+                    "thresholds aligned to 1.0 k_B T screening warning."
+                ),
+            )
+        )
 
     if complement is not None:
         metrics.append(
@@ -955,7 +1015,8 @@ def _build_corona_endpoint(
     risk_candidates = [
         lvl
         for lvl in (
-            _risk_from_score(binding),
+            binding_risk_level,
+            extra_kt_risk_level,
             _risk_from_score(unfolding),
             _risk_from_score(complement),
         )

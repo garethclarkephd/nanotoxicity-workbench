@@ -67,7 +67,7 @@ def bragg_numbers(ctx: Context) -> Result:
                           ("co_ka1", CO_KA1), ("co_weighted", CO_KA_WEIGHTED)):
             rows[label] = {
                 "lambda": lam,
-                "two_theta_for_d_2.532": two_theta_from_d(2.532, lam),
+                "two_theta_for_d_2.531": two_theta_from_d(2.531, lam),
                 "d_at_35.4": d_from_two_theta(35.4, lam),
                 "d_at_41.4": d_from_two_theta(41.4, lam),
             }
@@ -75,14 +75,14 @@ def bragg_numbers(ctx: Context) -> Result:
         repo = {
             "d_at_35.4_cu": qc.bragg_d_spacing_angstrom(35.4, CU_KA1),
             "d_at_41.4_co": qc.bragg_d_spacing_angstrom(41.4, CO_KA1),
-            "two_theta_cu_for_2.532": qc.bragg_two_theta_deg(2.532, CU_KA1),
-            "two_theta_co_for_2.532": qc.bragg_two_theta_deg(2.532, CO_KA1),
+            "two_theta_cu_for_2.531": qc.bragg_two_theta_deg(2.531, CU_KA1),
+            "two_theta_co_for_2.531": qc.bragg_two_theta_deg(2.531, CO_KA1),
         }
         independent = {
             "d_at_35.4_cu": d_from_two_theta(35.4, CU_KA1),
             "d_at_41.4_co": d_from_two_theta(41.4, CO_KA1),
-            "two_theta_cu_for_2.532": two_theta_from_d(2.532, CU_KA1),
-            "two_theta_co_for_2.532": two_theta_from_d(2.532, CO_KA1),
+            "two_theta_cu_for_2.531": two_theta_from_d(2.531, CU_KA1),
+            "two_theta_co_for_2.531": two_theta_from_d(2.531, CO_KA1),
         }
         deltas = {k: abs(repo[k] - independent[k]) for k in repo}
 
@@ -107,8 +107,8 @@ def bragg_numbers(ctx: Context) -> Result:
             f"(independent {independent['d_at_41.4_co']:.4f} Å)"
         ),
         (
-            f"2θ for d=2.532 Å: Cu {independent['two_theta_cu_for_2.532']:.2f}°, "
-            f"Co {independent['two_theta_co_for_2.532']:.2f}° — compare with the "
+            f"2θ for d=2.531 Å: Cu {independent['two_theta_cu_for_2.531']:.2f}°, "
+            f"Co {independent['two_theta_co_for_2.531']:.2f}° — compare with the "
             "35.4°/41.4° quoted in the README alt text"
         ),
         f"module numeric constants: {data['module_constants']}",
@@ -117,8 +117,8 @@ def bragg_numbers(ctx: Context) -> Result:
         return Result(
             FAIL, f"repo disagrees with the Bragg law by up to {worst:.2e}"
         ).with_evidence(*evidence)
-    cu = data["independent"]["two_theta_cu_for_2.532"]
-    co = data["independent"]["two_theta_co_for_2.532"]
+    cu = data["independent"]["two_theta_cu_for_2.531"]
+    co = data["independent"]["two_theta_co_for_2.531"]
     doc_mismatch = abs(cu - 35.4) > 0.15 or abs(co - 41.4) > 0.15
     return Result(
         WARN if doc_mismatch else PASS,
@@ -559,7 +559,7 @@ def ad_limits(ctx: Context) -> Result:
             result = modeling.evaluate_applicability_domain(X, probe)
         dump = result.model_dump() if hasattr(result, "model_dump") else vars(result)
         src = inspect.getsource(modeling._compute_q_limit)
-        t2_src = ""
+        t2_src = inspect.getsource(modeling.evaluate_applicability_domain)
         for name, obj in vars(modeling).items():
             if callable(obj) and "t2" in name.lower():
                 t2_src += inspect.getsource(obj)
@@ -716,8 +716,8 @@ def no_aopwiki_ids(ctx: Context) -> Result:
         )
 
     verified_ids = verified_aops | verified_events
-    id_pattern = _re.compile(r"\b(AOP|Event|KE|MIE):\s*(\d+)\b", _re.IGNORECASE)
-    url_pattern = _re.compile(r"aopwiki\.org/(aops|events)/(\d+)\b", _re.IGNORECASE)
+    id_pattern = _re.compile(r"\b(AOP|Event|KE|MIE|AO|KER):\s*(\d+)\b", _re.IGNORECASE)
+    url_pattern = _re.compile(r"aopwiki\.org/(aops|events|relationships)/(\d+)\b", _re.IGNORECASE)
 
     targets: list = [ctx.path("README.md"), ctx.path("NOTICE")]
     targets.extend(sorted(ctx.repo.glob("src/**/*.py")))
@@ -740,11 +740,24 @@ def no_aopwiki_ids(ctx: Context) -> Result:
             num = idx + 1
             found: list[str] = []
             for kind, digits in id_pattern.findall(line):
-                prefix = "AOP" if kind.lower() == "aop" else "Event"
+                low = kind.lower()
+                if low == "aop":
+                    prefix = "AOP"
+                elif low == "ker":
+                    prefix = "KER"
+                else:
+                    prefix = "Event"
                 canonical = f"{prefix}:{digits}"
                 found.append(canonical)
             for kind, digits in url_pattern.findall(line):
-                canonical = f"{'AOP' if kind.lower() == 'aops' else 'Event'}:{digits}"
+                low = kind.lower()
+                if low == "aops":
+                    prefix = "AOP"
+                elif low == "relationships":
+                    prefix = "KER"
+                else:
+                    prefix = "Event"
+                canonical = f"{prefix}:{digits}"
                 found.append(canonical)
             if not found:
                 continue

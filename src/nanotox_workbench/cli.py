@@ -192,6 +192,7 @@ def _fetch_one(source, cache_dir: Path) -> dict[str, str]:
     if cache_status(source, cache_dir) == "hit":
         return {**entry, "status": "cached", "detail": "checksum already verified"}
     pending = source.sha256 == _PENDING
+    partial: Path | None = None
     try:
         target = resolve_cache_path(source.source_id, cache_dir)
         data = _download(source.url)
@@ -203,6 +204,8 @@ def _fetch_one(source, cache_dir: Path) -> dict[str, str]:
             return {**entry, "status": "failed", "detail": "sha256 mismatch; file discarded"}
         partial.replace(target)
     except (OSError, ValueError) as exc:  # URLError is an OSError
+        if partial is not None:
+            partial.unlink(missing_ok=True)
         return {**entry, "status": "failed", "detail": f"{type(exc).__name__}: {exc}"}
     detail = "downloaded (manifest sha256 pending, not verified)" if pending else "downloaded"
     return {**entry, "status": "downloaded", "detail": detail}

@@ -75,7 +75,7 @@ def _structured_errors(func: Callable[..., dict[str, Any]]) -> Callable[..., dic
                 for err in exc.errors()
             ]
             return {"error": {"type": "invalid_input", "message": str(exc), "details": details}}
-        except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+        except (ValueError, TypeError, KeyError, AttributeError, RuntimeError, OSError) as exc:
             return {"error": {"type": "invalid_input", "message": str(exc), "details": []}}
 
     return wrapper

@@ -361,3 +361,72 @@ def test_partial_corona_dict_keeps_absent_metrics_not_modeled() -> None:
     assert by_name["corona_binding_risk"].provenance is ProvenanceBadge.MECHANISTIC_MODEL
     assert by_name["corona_unfolding_risk"].value is None
     assert by_name["corona_unfolding_risk"].provenance is ProvenanceBadge.NOT_MODELED
+
+
+@pytest.mark.parametrize(
+    ("score_kt", "expected_risk"),
+    [
+        (-3.13, RiskLevel.LOW),
+        (0.75, RiskLevel.LOW),
+        (1.0, RiskLevel.MODERATE),
+        (1.5, RiskLevel.MODERATE),
+        (2.0, RiskLevel.HIGH),
+    ],
+)
+def test_corona_electrostatic_kt_uses_kt_unit_and_thresholds(
+    score_kt: float,
+    expected_risk: RiskLevel,
+) -> None:
+    """Signed k_B T electrostatic scores keep unit='k_B T' and align with 1.0 k_B T warning."""
+    scorecard = build_endpoint_scorecard(
+        corona_result={
+            "debye_length_nm": 0.78,
+            "electrostatic_attraction_score": score_kt,
+        },
+    )
+    ep = scorecard.endpoints["corona_immune_activation"]
+    by_name = {m.name: m for m in ep.metrics}
+    assert by_name["corona_binding_risk"].value == pytest.approx(score_kt)
+    assert by_name["corona_binding_risk"].unit == "k_B T"
+    assert by_name["corona_binding_risk"].provenance is ProvenanceBadge.MECHANISTIC_MODEL
+    assert ep.risk_level is expected_risk
+    assert by_name["corona_unfolding_risk"].value is None
+    assert by_name["corona_unfolding_risk"].provenance is ProvenanceBadge.NOT_MODELED
+
+
+def test_corona_combined_binding_score_and_electrostatic_kt() -> None:
+    """When both unitless binding_risk and k_B T score are supplied, both keep distinct units."""
+    scorecard = build_endpoint_scorecard(
+        corona_result={"binding_risk": 0.2, "electrostatic_attraction_score": 2.5},
+    )
+    ep = scorecard.endpoints["corona_immune_activation"]
+    by_name = {m.name: m for m in ep.metrics}
+    assert by_name["corona_binding_risk"].unit == "score"
+    assert by_name["corona_binding_risk"].value == pytest.approx(0.2)
+    assert by_name["corona_electrostatic_score_kt"].unit == "k_B T"
+    assert by_name["corona_electrostatic_score_kt"].value == pytest.approx(2.5)
+    assert ep.risk_level is RiskLevel.HIGH
+
+
+def test_scorecard_ad_check_matching_is_token_based() -> None:
+    """Substrings like 'ood' inside 'blood_compat' must not trigger AD/OOD refusal."""
+    from nanotox_workbench.toxicity.scorecard import _is_ad_check
+
+    blood_chk = VerificationCheck(
+        check_name="blood_compat",
+        status=CheckStatus.FAIL,
+        mechanism="synthetic",
+        trigger_condition="synthetic",
+        scientific_rationale="synthetic",
+        measured_vs_threshold="x",
+    )
+    ood_chk = VerificationCheck(
+        check_name="query_ood_flag",
+        status=CheckStatus.FAIL,
+        mechanism="synthetic",
+        trigger_condition="synthetic",
+        scientific_rationale="synthetic",
+        measured_vs_threshold="x",
+    )
+    assert _is_ad_check(blood_chk) is False
+    assert _is_ad_check(ood_chk) is True

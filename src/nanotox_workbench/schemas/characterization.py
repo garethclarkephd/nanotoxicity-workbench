@@ -77,6 +77,7 @@ class RadiationSource(StrEnum):
     CU_KALPHA = "cu_kalpha"
 
 
+# K-alpha1 wavelengths (angstrom); the 0.05 A d-spacing QC tolerance absorbs unresolved K-alpha1,2 doublets.
 XRD_WAVELENGTH_ANGSTROM: dict[RadiationSource, float] = {
     RadiationSource.CO_KALPHA: 1.78897,
     RadiationSource.CU_KALPHA: 1.5406,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import importlib.resources
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -78,6 +79,11 @@ def _default_aop_wiki_refs_path() -> Path:
     cwd_candidate = Path("data/manifests/aop_wiki_refs.yaml")
     if cwd_candidate.is_file():
         return cwd_candidate
+    bundled_candidate = Path(
+        str(importlib.resources.files("nanotox_workbench").joinpath("_data", "aop_wiki_refs.yaml"))
+    )
+    if bundled_candidate.is_file():
+        return bundled_candidate
     return repo_candidate
 
 
@@ -116,10 +122,16 @@ def _load_aop_wiki_refs_cached(resolved_path: Path) -> AOPWikiCatalog:
     if not isinstance(policy, dict):
         msg = "AOP-Wiki reference manifest 'citation_policy' must be a mapping"
         raise TypeError(msg)
-    allowed_licenses = {str(lic).strip() for lic in (policy.get("allowed_licenses") or [])}
-    excluded_licenses = {
-        str(lic).strip().lower() for lic in (policy.get("excluded_licenses") or [])
-    }
+    raw_allowed = policy.get("allowed_licenses")
+    if raw_allowed is not None and not isinstance(raw_allowed, list):
+        msg = "AOP-Wiki reference manifest 'citation_policy.allowed_licenses' must be a list"
+        raise TypeError(msg)
+    raw_excluded = policy.get("excluded_licenses")
+    if raw_excluded is not None and not isinstance(raw_excluded, list):
+        msg = "AOP-Wiki reference manifest 'citation_policy.excluded_licenses' must be a list"
+        raise TypeError(msg)
+    allowed_licenses = {str(lic).strip() for lic in (raw_allowed or [])}
+    excluded_licenses = {str(lic).strip().lower() for lic in (raw_excluded or [])}
 
     pathways_raw = raw.get("pathways")
     if not isinstance(pathways_raw, dict) or not pathways_raw:
@@ -201,12 +213,28 @@ def _load_aop_wiki_refs_cached(resolved_path: Path) -> AOPWikiCatalog:
             if not isinstance(node_id, str) or not node_id.strip():
                 msg = f"Event:{event_id} in pathway {pathway_name!r} requires 'maps_to_node_id'"
                 raise ValueError(msg)
+            ev_lic_raw = ev.get("license")
+            if ev_lic_raw is not None:
+                if isinstance(ev_lic_raw, str) and ev_lic_raw.strip():
+                    ev_lic_clean = ev_lic_raw.strip()
+                    if ev_lic_clean.lower() in excluded_licenses:
+                        msg = f"Event:{event_id} uses excluded licence {ev_lic_raw!r}"
+                        raise ValueError(msg)
+                    if allowed_licenses and ev_lic_clean not in allowed_licenses:
+                        msg = f"Event:{event_id} licence {ev_lic_raw!r} is not in allowed_licenses"
+                        raise ValueError(msg)
+                    resolved_ev_license: str | None = ev_lic_clean
+                else:
+                    msg = f"Event:{event_id} licence must be a non-empty string"
+                    raise ValueError(msg)
+            else:
+                resolved_ev_license = event_license
             ev_ref = AOPWikiRef(
                 ref_id=f"Event:{event_id}",
                 title=ev.get("title"),
                 url=ev.get("url"),
                 oecd_status=None,
-                license=event_license,
+                license=resolved_ev_license,
                 mapping_type=mapping_type,
                 verified_on=verified_on,
             )
@@ -633,7 +661,7 @@ def build_oecd_aop_graph(
     unfold_metric = _find_metric(
         scorecard,
         "corona_immune_activation",
-        ("corona_unfolding_risk", "corona_binding_risk"),
+        ("corona_unfolding_risk",),
     )
     comp_metric = _find_metric(
         scorecard,
@@ -647,11 +675,13 @@ def build_oecd_aop_graph(
         pathway="corona_immunotoxicity",
         endpoint="corona_immune_activation",
         metric=unfold_metric,
-        fallback_provenance=_endpoint_provenance(corona_ep),
+        fallback_provenance=ProvenanceBadge.NOT_MODELED,
         evidence_summary=(
-            "Adsorption onto nanoparticle surfaces can perturb native protein conformation."
+            "Adsorption onto nanoparticle surfaces can perturb native protein conformation; "
+            "requires explicit unfolding/delta-RMSD input rather than electrostatic binding proxies."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("corona_unfolding", ()),
     )
     complement_node = _node_from_metric(
         node_id="complement_activation",
@@ -665,6 +695,7 @@ def build_oecd_aop_graph(
             "Exposed neo-epitopes on unfolded corona proteins promote complement activation."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("complement_activation", ()),
     )
     immuno_node = _node_from_metric(
         node_id="immunotoxicity_ao",
@@ -678,6 +709,7 @@ def build_oecd_aop_graph(
             "Sustained complement activation drives opsonization and innate immune clearance."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("immunotoxicity_ao", ()),
     )
 
     # Pathway 4: Colloidal aggregation
@@ -710,6 +742,7 @@ def build_oecd_aop_graph(
             "reduces inter-particle repulsion."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("colloidal_destabilization", ()),
     )
     agg_node = _node_from_metric(
         node_id="colloidal_aggregation",
@@ -723,6 +756,7 @@ def build_oecd_aop_graph(
             "Particle clustering increases effective hydrodynamic diameter and sedimentation rate."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("colloidal_aggregation", ()),
     )
     biodist_node = _node_from_metric(
         node_id="altered_biodistribution_ao",
@@ -736,6 +770,7 @@ def build_oecd_aop_graph(
             "Aggregates alter cellular uptake, dosimetry, and mononuclear phagocyte clearance."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("altered_biodistribution_ao", ()),
     )
 
     # Pathway 5: Hyperthermia SAR/CEM43 slot (explicitly always not_modeled; no invented values)
@@ -752,6 +787,7 @@ def build_oecd_aop_graph(
         confidence=None,
         evidence_summary="Reserved SAR slot; never imputed or fabricated.",
         status_note="requires_hyperthermia_data",
+        aop_wiki_refs=catalog.node_refs.get("hyperthermia_sar", ()),
     )
     cem43_node = AOPNode(
         node_id="hyperthermia_cem43",
@@ -766,6 +802,7 @@ def build_oecd_aop_graph(
         confidence=None,
         evidence_summary="Reserved CEM43 thermal-dose slot; never imputed or fabricated.",
         status_note="requires_hyperthermia_data",
+        aop_wiki_refs=catalog.node_refs.get("hyperthermia_cem43", ()),
     )
     thermal_ao_node = AOPNode(
         node_id="thermal_tissue_injury_ao",
@@ -780,6 +817,7 @@ def build_oecd_aop_graph(
         confidence=None,
         evidence_summary="Thermal safety outcome not modeled without hyperthermia data.",
         status_note="requires_hyperthermia_data",
+        aop_wiki_refs=catalog.node_refs.get("thermal_tissue_injury_ao", ()),
     )
 
     nodes: tuple[AOPNode, ...] = (
@@ -948,6 +986,7 @@ def _mermaid_escape(text: str) -> str:
     out = text.replace('"', "'").replace("\r", " ").replace("\n", " ")
     for ch, ent in (
         ("#", "#35;"),
+        ("%", "#37;"),
         ("&", "#38;"),
         ("<", "#lt;"),
         (">", "#gt;"),
@@ -958,6 +997,16 @@ def _mermaid_escape(text: str) -> str:
     ):
         out = out.replace(ch, ent)
     return out.strip()
+
+
+def _md_code_span(text: object) -> str:
+    """Wrap arbitrary text in a CommonMark code span safe inside a Markdown table cell."""
+    cleaned = " ".join(str(text).split()).replace("|", "\\|")
+    longest = max((len(m.group(0)) for m in re.finditer(r"`+", cleaned)), default=0)
+    fence = "`" * (longest + 1)
+    if cleaned.startswith("`") or cleaned.endswith("`"):
+        return f"{fence} {cleaned} {fence}"
+    return f"{fence}{cleaned}{fence}"
 
 
 def _md_escape(text: object) -> str:
@@ -976,8 +1025,9 @@ def _md_escape(text: object) -> str:
 
 def render_aop_markdown(graph: AOPGraph) -> str:
     """Render an ``AOPGraph`` as Markdown with a ProvenanceBadge on every node and edge."""
+    heading_id = " ".join(str(graph.sample_id).split())
     lines: list[str] = [
-        f"# OECD AOP Graph: {graph.sample_id}",
+        f"# OECD AOP Graph: {heading_id}",
         "",
     ]
 
@@ -1023,7 +1073,7 @@ def render_aop_markdown(graph: AOPGraph) -> str:
     for edge in graph.edges:
         note = _md_escape(edge.mechanism_note) if edge.mechanism_note else "-"
         lines.append(
-            f"| `{edge.source_id}` | `{_md_escape(edge.relationship)}` | `{edge.target_id}` | "
+            f"| `{edge.source_id}` | {_md_code_span(edge.relationship)} | `{edge.target_id}` | "
             f"`{edge.provenance.value}` | {note} |"
         )
 
@@ -1105,24 +1155,28 @@ def render_aop_mermaid(graph: AOPGraph) -> str:
     if graph.out_of_domain or graph.refused:
         lines.append("    %% OUT_OF_DOMAIN REFUSAL: no confident mechanistic claims issued")
     if graph.pathway_refs:
-        mapped_parts = [
-            f"{pw}={','.join(ref.ref_id for ref in refs)}"
-            for pw, refs in graph.pathway_refs.items()
-            if refs
-        ]
-        unmapped_parts = [pw for pw, refs in graph.pathway_refs.items() if not refs]
+        grouped_mapped: dict[str, list[str]] = {}
+        unmapped_parts: list[str] = []
+        for pw, refs in graph.pathway_refs.items():
+            if not refs:
+                unmapped_parts.append(pw)
+                continue
+            by_kind: dict[str, list[str]] = {}
+            for ref in refs:
+                by_kind.setdefault(ref.mapping_type.value, []).append(ref.ref_id)
+            for kind, ref_ids in by_kind.items():
+                grouped_mapped.setdefault(kind, []).append(f"{pw}={','.join(ref_ids)}")
         verified_tag = (
             f"verified {graph.aop_wiki_verified_on}; " if graph.aop_wiki_verified_on else ""
         )
-        summary_bits = []
-        if mapped_parts:
-            summary_bits.append("partial: " + "; ".join(mapped_parts))
+        summary_bits = [f"{kind}: " + "; ".join(parts) for kind, parts in grouped_mapped.items()]
         if unmapped_parts:
             summary_bits.append("unmapped: " + ", ".join(unmapped_parts))
         if summary_bits:
-            lines.append(
-                f"    %% Verified AOP-Wiki metadata ({verified_tag}{'; '.join(summary_bits)})"
+            comment = " ".join(
+                f"Verified AOP-Wiki metadata ({verified_tag}{'; '.join(summary_bits)})".split()
             )
+            lines.append(f"    %% {comment}")
 
     by_pathway: dict[str, list[AOPNode]] = {}
     for node in graph.nodes:

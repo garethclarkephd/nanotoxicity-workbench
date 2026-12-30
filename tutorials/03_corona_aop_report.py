@@ -432,7 +432,7 @@ def _(
         Dh_nm=_core_diameter_nm + 2.0 * _shell_layer.thickness_nm + 6.0,
         PDI=0.17,
         zeta_mV=float(zeta_ph74_slider.value),
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     tem_record = TEMRecord(
         accelerating_voltage_kV=200.0,
@@ -441,7 +441,7 @@ def _(
         n_particles_counted=150,
         d_TEM_nm=_core_diameter_nm,
         shell_thickness_nm=_shell_layer.thickness_nm,
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     bioassay_record = BioassayRecord(
         cell_line="A549",
@@ -450,7 +450,7 @@ def _(
         dose_metric=DoseMetric.SURFACE_AREA,
         exposure_time_h=24.0,
         replicate_group_id=f"{active_spec.name}_batch_1",
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     _co_2theta = bragg_two_theta_deg(
         MAGNETITE_FE3O4_311_D_ANGSTROM,

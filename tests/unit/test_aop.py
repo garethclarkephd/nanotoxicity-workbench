@@ -484,15 +484,55 @@ def test_schema_rejects_reserved_ids_and_inconsistent_refusal() -> None:
 
 
 def test_renderers_escape_hostile_strings() -> None:
-    hostile = 'a|b\nc <img src=x onerror=1> ]" `x` --> d'
-    graph = AOPGraph(sample_id="s", nodes=(_n("a", label=hostile),), edges=())
+    hostile = 'a|b\nc <img src=x onerror=1> ]" %% drop `x` --> d'
+    edge = AOPEdge(
+        source_id="a",
+        target_id="b",
+        relationship="rel `with` %% comment",
+        provenance=ProvenanceBadge.MECHANISTIC_MODEL,
+    )
+    exact_ref = AOPWikiRef(
+        ref_id="AOP:331",
+        title="Demo exact",
+        url="https://aopwiki.org/aops/331",
+        oecd_status="Under Review",
+        license="CC BY-SA",
+        mapping_type=AOPWikiMappingType.EXACT,
+        verified_on="2026-12-30",
+    )
+    graph = AOPGraph(
+        sample_id="s\n# injected heading",
+        nodes=(_n("a", label=hostile), _n("b", label="ok")),
+        edges=(edge,),
+        pathway_refs={"p1\nmalicious": (exact_ref,)},
+        aop_wiki_verified_on="2026-12-30\nnewline",
+    )
     md = render_aop_markdown(graph)
+    assert md.splitlines()[0] == "# OECD AOP Graph: s # injected heading"
     row = next(ln for ln in md.splitlines() if ln.startswith("| `a` |"))
     assert "<img" not in row
     assert row.replace(chr(92) + "|", "").count("|") == 8
+    assert "``rel `with` %% comment``" in md
     mm = render_aop_mermaid(graph)
     assert "<img" not in mm
     assert "subgraph pw_p1" in mm
+    assert "#37;#37;" in mm
+    assert "exact: p1 malicious=AOP:331" in mm
+    assert "malicious" not in "\n".join(
+        ln for ln in mm.splitlines() if not ln.strip().startswith("%%")
+    )
+
+
+def test_corona_unfolding_does_not_fallback_to_binding_proxy() -> None:
+    """Electrostatic binding scores must not populate the Protein Corona Unfolding MIE node."""
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        corona_result={"debye_length_nm": 0.78, "electrostatic_attraction_score": 1.4},
+    )
+    graph = build_oecd_aop_graph(scorecard=scorecard)
+    by_id = {n.node_id: n for n in graph.nodes}
+    assert by_id["corona_unfolding"].provenance is ProvenanceBadge.NOT_MODELED
+    assert by_id["corona_unfolding"].value is None
 
 
 def test_ood_check_matching_is_token_based_and_edges_never_measured() -> None:
@@ -507,16 +547,21 @@ def test_ood_check_matching_is_token_based_and_edges_never_measured() -> None:
     graph = build_oecd_aop_graph(qc_checks=[chk])
     assert graph.refused is False
     for node in graph.nodes:
-        if node.status_note == "no_metric_for_node":
-            assert node.provenance is ProvenanceBadge.NOT_MODELED
+        assert node.provenance is ProvenanceBadge.NOT_MODELED
+        assert node.value is None
     for edge in graph.edges:
         assert edge.provenance is not ProvenanceBadge.MEASURED
 
 
 def test_aop_wiki_refs_manifest_loads_cleanly_and_excludes_restricted_entries() -> None:
     """Verified AOP-Wiki manifest loads with expected partial/null mappings and no ARR entries."""
+    import yaml
+
+    raw_manifest = yaml.safe_load(
+        Path("data/manifests/aop_wiki_refs.yaml").read_text(encoding="utf-8")
+    )
     catalog = load_aop_wiki_refs()
-    assert catalog.verified_on == "2026-12-30"
+    assert catalog.verified_on == raw_manifest["verified_on"]
     assert "AOP-Wiki" in catalog.citation_format
 
     assert catalog.pathway_mapping_types == {
@@ -561,8 +606,9 @@ def test_aop_wiki_refs_manifest_loads_cleanly_and_excludes_restricted_entries() 
 
 def test_aop_graph_attaches_verified_pathway_and_node_refs() -> None:
     """Built graphs attach partial AOP/Event refs to mapped pathways and empty tuples elsewhere."""
+    catalog = load_aop_wiki_refs()
     graph = build_oecd_aop_graph()
-    assert graph.aop_wiki_verified_on == "2026-12-30"
+    assert graph.aop_wiki_verified_on == catalog.verified_on
     assert [r.ref_id for r in graph.pathway_refs["fenton_ros_cytotoxicity"]] == [
         "AOP:331",
         "AOP:326",
@@ -621,7 +667,7 @@ def test_aop_wiki_ref_rejects_all_rights_reserved_and_malformed_ids(tmp_path: Pa
             verified_on="2026-12-30",
         )
 
-    for bad_id in ("AOP:abc", "KE:1115", "331", "Event:", "AOP:-1"):
+    for bad_id in ("AOP:abc", "KE:1115", "331", "Event:", "AOP:-1", "AOP:0", "AOP:0331"):
         with pytest.raises(ValidationError):
             AOPWikiRef(
                 ref_id=bad_id,
@@ -632,25 +678,43 @@ def test_aop_wiki_ref_rejects_all_rights_reserved_and_malformed_ids(tmp_path: Pa
                 verified_on="2026-12-30",
             )
 
-    with pytest.raises(ValidationError, match="must equal"):
+    for bad_url in (
+        "https://aopwiki.org/events/331",
+        "https://aopwiki.org/aops/999",
+        "https://aopwiki.org/aops/331/",
+        "http://aopwiki.org/aops/331",
+    ):
+        with pytest.raises(ValidationError, match="must equal"):
+            AOPWikiRef(
+                ref_id="AOP:331",
+                title="Bad URL",
+                url=bad_url,
+                license="CC BY-SA",
+                mapping_type=AOPWikiMappingType.PARTIAL,
+                verified_on="2026-12-30",
+            )
+
+    with pytest.raises(ValidationError):
         AOPWikiRef(
             ref_id="AOP:331",
-            title="Wrong URL prefix",
-            url="https://aopwiki.org/events/331",
+            title="Extra field",
+            url="https://aopwiki.org/aops/331",
             license="CC BY-SA",
             mapping_type=AOPWikiMappingType.PARTIAL,
             verified_on="2026-12-30",
+            unexpected="boom",  # type: ignore[call-arg]
         )
 
-    with pytest.raises(ValidationError, match="must equal"):
-        AOPWikiRef(
-            ref_id="AOP:331",
-            title="Mismatched numeric ID",
-            url="https://aopwiki.org/aops/999",
-            license="CC BY-SA",
-            mapping_type=AOPWikiMappingType.PARTIAL,
-            verified_on="2026-12-30",
-        )
+    valid_ref = AOPWikiRef(
+        ref_id="AOP:331",
+        title="Valid",
+        url="https://aopwiki.org/aops/331",
+        license="CC BY-SA",
+        mapping_type=AOPWikiMappingType.PARTIAL,
+        verified_on="2026-12-30",
+    )
+    with pytest.raises(ValidationError):
+        valid_ref.title = "mutated"  # type: ignore[misc]
 
     with pytest.raises(FileNotFoundError):
         load_aop_wiki_refs(tmp_path / "missing_aop_wiki_refs.yaml")
@@ -709,14 +773,120 @@ pathways:
     with pytest.raises(ValueError, match="must declare a licence"):
         load_aop_wiki_refs(missing_lic_manifest)
 
+    def _write_manifest(name: str, body: str) -> Path:
+        p = tmp_path / name
+        p.write_text(body.strip() + "\n", encoding="utf-8")
+        return p
+
+    with pytest.raises(ValueError, match="invalid YAML"):
+        load_aop_wiki_refs(_write_manifest("broken.yaml", "pathways: [unclosed"))
+
+    with pytest.raises(ValueError, match="mapping_type=null"):
+        load_aop_wiki_refs(
+            _write_manifest(
+                "null_with_ref.yaml",
+                """
+schema_version: 1
+verified_on: "2026-12-30"
+source: {citation_format: "AOP-Wiki"}
+pathways:
+  demo:
+    mapping_type: null
+    aops: [{aop_id: 331, title: "X", url: "https://aopwiki.org/aops/331"}]
+    events: []
+""",
+            )
+        )
+
+    with pytest.raises(TypeError, match="integer 'aop_id'"):
+        load_aop_wiki_refs(
+            _write_manifest(
+                "bool_id.yaml",
+                """
+schema_version: 1
+verified_on: "2026-12-30"
+source: {citation_format: "AOP-Wiki"}
+pathways:
+  demo:
+    mapping_type: partial
+    aops: [{aop_id: true, title: "X", url: "https://aopwiki.org/aops/1"}]
+    events: []
+""",
+            )
+        )
+
+    with pytest.raises(TypeError, match="allowed_licenses"):
+        load_aop_wiki_refs(
+            _write_manifest(
+                "scalar_policy.yaml",
+                """
+schema_version: 1
+verified_on: "2026-12-30"
+source: {citation_format: "AOP-Wiki"}
+citation_policy:
+  allowed_licenses: "CC BY-SA"
+pathways:
+  demo: {mapping_type: null, aops: [], events: []}
+""",
+            )
+        )
+
+    with pytest.raises(ValueError, match="not in allowed_licenses"):
+        load_aop_wiki_refs(
+            _write_manifest(
+                "unlisted_lic.yaml",
+                """
+schema_version: 1
+verified_on: "2026-12-30"
+source: {citation_format: "AOP-Wiki"}
+citation_policy:
+  allowed_licenses: ["CC BY-SA"]
+pathways:
+  demo:
+    mapping_type: partial
+    aops: [{aop_id: 331, title: "X", url: "https://aopwiki.org/aops/331", license: "Proprietary"}]
+    events: []
+""",
+            )
+        )
+
+    with pytest.raises(ValueError, match="excluded licence"):
+        load_aop_wiki_refs(
+            _write_manifest(
+                "excluded_ev_lic.yaml",
+                """
+schema_version: 1
+verified_on: "2026-12-30"
+source: {citation_format: "AOP-Wiki"}
+citation_policy:
+  allowed_licenses: ["CC BY-SA"]
+  excluded_licenses: ["All Rights Reserved"]
+pathways:
+  demo:
+    mapping_type: partial
+    aops: [{aop_id: 331, title: "X", url: "https://aopwiki.org/aops/331", license: "CC BY-SA"}]
+    events:
+      - event_id: 1115
+        title: "Restricted event"
+        url: "https://aopwiki.org/events/1115"
+        maps_to_node_id: "fenton_ros_generation"
+        license: "All Rights Reserved"
+""",
+            )
+        )
+
 
 def test_markdown_and_mermaid_render_verified_aop_wiki_section() -> None:
     """Markdown lists verified AOPs/statuses/unmapped pathways; Mermaid stays clean and valid."""
+    catalog = load_aop_wiki_refs()
     graph = build_oecd_aop_graph()
     md = render_aop_markdown(graph)
     mermaid = render_aop_mermaid(graph)
 
-    assert "## Verified AOP-Wiki References (CC BY-SA metadata only; verified 2026-12-30)" in md
+    assert (
+        f"## Verified AOP-Wiki References (CC BY-SA metadata only; verified {catalog.verified_on})"
+        in md
+    )
     for aop_id in ("AOP:331", "AOP:326", "AOP:144", "AOP:173", "AOP:257"):
         assert f"[`{aop_id}`]" in md
     for status in ("Under Review", "WPHA/WNT Endorsed", "Under Development"):
@@ -754,4 +924,4 @@ def test_toxicity_aop_has_no_heavy_scientific_imports() -> None:
     )
     payload = json.loads(proc.stdout.strip().splitlines()[-1])
     assert payload["heavy"] == []
-    assert payload["verified_on"] == "2026-12-30"
+    assert payload["verified_on"] == load_aop_wiki_refs().verified_on

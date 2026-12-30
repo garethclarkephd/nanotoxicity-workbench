@@ -197,11 +197,18 @@ def test_afdb_cache_fresh_clone_passes_with_real_total(tmp_path):
     if not real_manifest.is_file():
         pytest.skip("real v0.1 manifest not present")
 
+    from nanotox_workbench.data_loader import load_manifest
+
+    expected_total = sum(
+        1
+        for src in load_manifest(real_manifest).sources
+        if src.source_id.startswith(cli.STRUCTURE_PREFIXES)
+    )
     result = cli._check_afdb_cache(real_manifest, tmp_path / "absent-cache")
 
     assert result["name"] == "afdb_cache"
     assert result["status"] == "pass", result["detail"]
-    assert result["detail"].startswith("0/14 structure files cached")
+    assert result["detail"].startswith(f"0/{expected_total} structure files cached")
     assert "nanotox fetch" in result["detail"]
 
 
@@ -403,3 +410,83 @@ def test_fetch_all_reports_download_errors_as_failure(tmp_path, monkeypatch, cap
 def test_download_rejects_non_http_scheme(no_network):
     with pytest.raises(ValueError, match="unsupported URL scheme"):
         cli._download("file:///etc/passwd")
+
+
+def test_doctor_plain_text_output(tmp_path, monkeypatch, capsys):
+    _doctor_env(tmp_path, monkeypatch)
+
+    rc = cli.main(["doctor"])
+
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "[pass]" in out
+    assert "manifest_readable" in out
+
+
+def test_fetch_missing_manifest_exits_two(tmp_path, capsys):
+    rc = cli.main(
+        [
+            "fetch",
+            "--all",
+            "--manifest",
+            str(tmp_path / "missing.yaml"),
+            "--cache-dir",
+            str(tmp_path),
+        ]
+    )
+
+    assert rc == 2
+    assert "cannot read manifest" in capsys.readouterr().err
+
+
+def test_fetch_pending_sha256_downloads_without_verification(tmp_path, monkeypatch, capsys):
+    manifest = tmp_path / "pending.yaml"
+    manifest.write_text(
+        """
+schema_version: 1
+sources:
+  - source_id: afdb_pending
+    name: pending
+    url: https://example.invalid/afdb_pending
+    licence: CC-BY-4.0
+    redistribution: fetch_on_demand
+    data_origin: real_public
+    real_vs_synthetic: real_public
+    sha256: pending_fetch
+    verification_status: pending
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    cache = tmp_path / "cache"
+    monkeypatch.setattr(cli, "_download", lambda url: b"pending-bytes")
+
+    rc = cli.main(
+        ["fetch", "--all", "--manifest", str(manifest), "--cache-dir", str(cache), "--json"]
+    )
+
+    assert rc == 0
+    payload = json.loads(capsys.readouterr().out.strip())
+    assert payload["results"][0]["status"] == "downloaded"
+    assert "not verified" in payload["results"][0]["detail"]
+    assert (cache / "afdb_pending").read_bytes() == b"pending-bytes"
+
+
+def test_fetch_cleans_up_partial_file_on_replace_failure(tmp_path, monkeypatch, capsys):
+    manifest = _real_manifest(tmp_path, {"afdb_one": b"expected"})
+    cache = tmp_path / "cache"
+    monkeypatch.setattr(cli, "_download", lambda url: b"expected")
+    real_replace = Path.replace
+
+    def fail_replace(self, target):
+        if self.name.endswith(".part"):
+            raise OSError("disk full")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", fail_replace)
+
+    rc = cli.main(["fetch", "--all", "--manifest", str(manifest), "--cache-dir", str(cache)])
+
+    assert rc == 1
+    assert "disk full" in capsys.readouterr().out
+    assert list(cache.iterdir()) == []

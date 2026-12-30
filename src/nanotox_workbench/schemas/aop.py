@@ -11,7 +11,7 @@ from nanotox_workbench.schemas.verification import ProvenanceBadge, Verification
 
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 NodeId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
-AOPWikiRefId = Annotated[str, Field(pattern=r"^(?:AOP|Event):\d+$")]
+AOPWikiRefId = Annotated[str, Field(pattern=r"^(?:AOP|Event):[1-9]\d*$")]
 
 _UNMODELED_BADGES: frozenset[ProvenanceBadge] = frozenset(
     {

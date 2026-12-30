@@ -81,7 +81,7 @@ nanotoxicity-workbench/
 │   ├── ligands/                    # RDKit conformers, Flory Rg/D, cone angle, reactive SASA
 │   ├── corona/                     # Electrostatics, AFDB/PDB cache client, worker contracts
 │   ├── characterization/           # FAIR bundle I/O (Parquet/JSON-LD; optional Zarr/HDF5) + QC
-│   ├── mva/                        # PCA/PLS/OPLS-DA (optional UMAP), grouped CV, GBDT/RF, SHAP, AD
+│   ├── mva/                        # PCA/PLS (optional UMAP), grouped CV, GBDT, SHAP, AD
 │   ├── toxicity/                   # Mechanistic surrogates, scorecards, AOP graph builder
 │   ├── workers/                    # Typed job specs for CPU / SSH / Slurm / Docker-GPU
 │   └── mcp_server.py               # MCPServer tool registration wrapping core functions
@@ -110,7 +110,7 @@ nanotoxicity-workbench/
 
 Models a layered nanoparticle as an ordered concentric stack around a core size distribution:
 
-- **Core distribution:** monodisperse or truncated log-normal/normal radius $r_c \sim \mathcal{D}(\mu, \sigma)$ constrained to positive physical bounds.
+- **Core distribution:** monodisperse or truncated log-normal radius $r_c \sim \mathcal{D}(\mu, \sigma)$ constrained to positive physical bounds.
 - **Layer stack:** each layer $i$ records material identity (density $\rho_i$, composition, dissolution/Fenton class, Hamaker/optical/magnetic tags), nominal thickness $t_i$, thickness standard deviation $\sigma_{t,i}$, **porosity** $\phi_i \in [0, 1)$, **eccentricity offset** $\mathbf{e}_i$ (off-center core), and **patchy coverage fraction** $f_{\text{cov}, i} \in (0, 1]$.
 - **Derived nanoscale descriptors** (evaluated analytically for uniform spheres or truncated log-normal moments, and by deterministic quadrature for eccentric or variable-thickness shells):
   - **Specific surface area (SSA) & SA/V:**

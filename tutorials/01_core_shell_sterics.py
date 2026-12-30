@@ -544,7 +544,7 @@ def _(DataOrigin):
         Dh_nm=26.5,
         PDI=0.18,
         zeta_mV=-18.0,
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     tem_record = TEMRecord(
         accelerating_voltage_kV=200.0,
@@ -553,7 +553,7 @@ def _(DataOrigin):
         n_particles_counted=150,
         d_TEM_nm=12.0,
         shell_thickness_nm=4.0,
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     dls_tem_check = check_dls_vs_tem_delta(dls_record, tem_record)
 
@@ -564,7 +564,7 @@ def _(DataOrigin):
         dose_metric=DoseMetric.SURFACE_AREA,
         exposure_time_h=24.0,
         replicate_group_id="fe3o4_sio2_peg_rgd_batch_1",
-        data_origin=DataOrigin.REAL_PUBLIC,
+        data_origin=DataOrigin.USER_LAB,
     )
     bio_ctrl_check = check_bioassay_interference(
         bioassay_record,

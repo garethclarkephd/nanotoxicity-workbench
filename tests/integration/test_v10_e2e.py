@@ -452,7 +452,7 @@ def test_all_ten_mcp_tools_registered_and_callable_on_fixtures(tmp_path: Path) -
                 "Dh_nm": 26.0,
                 "PDI": 0.18,
                 "zeta_mV": -18.0,
-                "data_origin": "real_public",
+                "data_origin": "unit_test_synthetic",
             },
             "tem_record": {
                 "accelerating_voltage_kV": 200.0,
@@ -461,7 +461,7 @@ def test_all_ten_mcp_tools_registered_and_callable_on_fixtures(tmp_path: Path) -
                 "n_particles_counted": 150,
                 "d_TEM_nm": 12.0,
                 "shell_thickness_nm": 4.0,
-                "data_origin": "real_public",
+                "data_origin": "unit_test_synthetic",
             },
             "bioassay_record": {
                 "cell_line": "A549",
@@ -470,7 +470,7 @@ def test_all_ten_mcp_tools_registered_and_callable_on_fixtures(tmp_path: Path) -
                 "dose_metric": "surface_area",
                 "exposure_time_h": 24.0,
                 "replicate_group_id": "sio2_batch_1",
-                "data_origin": "real_public",
+                "data_origin": "unit_test_synthetic",
             },
             "has_absorbance_control": True,
         },

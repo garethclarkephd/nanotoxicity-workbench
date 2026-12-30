@@ -1,4 +1,4 @@
-# Data Licences & Attribution Ledger (`v0.1`)
+# Data Licences & Attribution Ledger (`0.2.0` RC)
 
 **Machine-readable manifest:** [`data/manifests/v01_sources.yaml`](../data/manifests/v01_sources.yaml)  
 **Last audited:** `2026-12-30`
