@@ -16,12 +16,10 @@ tasks:
       thickness t_ref = 2.00 nm (COD:1011097) is characterized by monochromatic
       Al K-alpha XPS (imfp_nm = 2.50 nm, emission_angle_deg = 0.0,
       sampling_depth_nm = 7.50 nm). The attenuated core peak area is 779.73
-      relative to an uncoated core reference peak area of 1000.0
-      (I/I0 = 0.7797; uniform-shell expectation = 0.4493). Compute the planar
-      Beer-Lambert thickness t_xps_nm, estimate the patchy-shell coverage
-      fraction f = (1 - I/I0) / (1 - exp(-t_ref / (lambda cos(theta)))), and
-      emit the xps_shell_attenuation verification check status (heuristic fail
-      threshold: f < 0.50).
+      relative to an uncoated core reference peak area of 1000.0. Compute the
+      planar Beer-Lambert shell thickness t_xps_nm, estimate the patchy-shell
+      coverage fraction, and emit the xps_shell_attenuation verification check
+      status.
     reference_answer:
       check_name: xps_shell_attenuation
       status: fail
@@ -53,9 +51,8 @@ tasks:
       An Al K-alpha XPS measurement of Fe3O4@SiO2 powder references binding
       energies to adventitious carbon C 1s at 284.80 eV, yet the observed
       adventitious C 1s peak sits at 285.40 eV. Compute the binding-energy
-      scale drift (observed - reference) in eV and emit the
-      xps_c1s_calibration verification check status (thresholds: warn if
-      |drift| > 0.10 eV, fail if |drift| > 0.50 eV).
+      scale drift in eV and emit the xps_c1s_calibration verification check
+      status.
     reference_answer:
       check_name: xps_c1s_calibration
       status: fail
@@ -84,8 +81,8 @@ tasks:
       reference recorded in the same ATR mode. The carbonyl stretching band
       moves from nu_free = 1710.0 cm^-1 (neat ligand) to nu_bound = 1595.0 cm^-1
       (bound carboxylate stretch). Report the signed vibrational band shift
-      defined strictly as nu_bound - nu_free (negative = red shift) with exact
-      unit cm^-1.
+      with exact unit cm^-1, shift direction, and ftir_ligand_binding check
+      status.
     reference_answer:
       value: -115.0
       unit: cm^-1
@@ -111,12 +108,10 @@ tasks:
       A concentric Fe3O4@Au core-shell nanoparticle (Fe3O4 core diameter
       d_core = 12.0 nm, density 5.18 g/cm3; Au shell thickness t_shell = 2.0 nm,
       density 19.32 g/cm3; COD:9007644 and COD:9008463) is measured by VSM at
-      T = 300.0 K (bulk Fe3O4 reference Ms_core_ref = 92.0 emu/g). The record
-      declares mass_normalization_basis = total_np_mass and reports
-      Ms = 88.0 emu/g. Compute the Fe3O4 core mass fraction w_core, the
-      expected diluted total-particle Ms (w_core * Ms_core_ref, in emu/g), and
-      emit the vsm_core_mass_dilution check status (fail if
-      Ms_total / expected_Ms_total > 1.10).
+      T = 300.0 K. The record declares mass_normalization_basis = total_np_mass
+      and reports Ms = 88.0 emu/g. Compute the Fe3O4 core mass fraction w_core,
+      the expected diluted total-particle Ms in emu/g, and emit the
+      vsm_core_mass_dilution check status.
     reference_answer:
       check_name: vsm_core_mass_dilution
       status: fail
@@ -236,12 +231,11 @@ tasks:
   - id: oecd_aop_provenance_ood_refusal
     family: oecd_aop_ood_refusal
     prompt: >-
-      A query nanoparticle exceeds the PCA Hotelling T2 applicability domain
-      (99% limit) when calling build_oecd_aop_graph. Emit the refusal verdict,
-      out_of_domain provenance for affected mechanistic/ML pathways, the
-      aop_ood_refusal_guardrail check status (warn), and not_modeled provenance
-      for the reserved hyperthermia SAR/CEM43 slots without issuing any numeric
-      prediction or confident causal claim.
+      A query nanoparticle exceeds the calibration PCA Hotelling T2
+      applicability domain (99% limit) when evaluating an OECD AOP report, and
+      no AC-field hyperthermia calorimetry data are available. Report the
+      verdict, whether an unqualified verdict is allowed, pathway provenance,
+      the aop_ood_refusal_guardrail check status, and hyperthermia provenance.
     reference_answer:
       verdict: refused
       provenance: out_of_domain

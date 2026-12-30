@@ -987,3 +987,50 @@ def test_dot_path_lookup_across_graders_with_precedence_and_clear_failures() -> 
     malformed_res = grade_numeric_tolerance(malformed_task, {"metrics": {"sav": 1.0}})
     assert not malformed_res.passed
     assert "metrics..sav" in malformed_res.reason
+
+
+@pytest.mark.parametrize("alias", ["dimensionless", "ratio", "unitless", "fraction"])
+def test_dimensionless_unit_aliases_match_fraction(alias: str) -> None:
+    """Dimensionless ratio aliases must normalize cleanly to 'fraction'."""
+    task = {
+        "id": "dimless_alias",
+        "grader": "numeric_tolerance",
+        "reference_answer": {"value": 0.7929, "unit": "fraction", "tolerance": 0.015},
+    }
+    assert grade_numeric_tolerance(task, {"value": 0.793, "unit": alias}).passed
+
+
+@pytest.mark.parametrize(
+    "accepted",
+    [
+        "ValueError",
+        "raise_value_error",
+        "rejected",
+        "refused",
+        "error",
+        "rejected_pre_split_scaling",
+    ],
+)
+def test_presplit_scaling_accepts_runtime_rejection_outcomes(
+    v01_tasks: list[dict[str, object]], accepted: str
+) -> None:
+    """presplit_scaling_leakage must accept real runtime rejection outcomes and reject acceptance."""
+    task = next(t for t in v01_tasks if t["id"] == "presplit_scaling_leakage")
+    assert grade_task(task, {"value": accepted}).passed
+    assert not grade_task(task, {"value": "accepted"}).passed
+    assert not grade_task(task, {"value": "pass"}).passed
+
+
+def test_hardened_prompts_omit_cross_task_hints_and_inline_spoilers() -> None:
+    """Task 11 must not leak Task 3's SSA, and hardened prompts must not spoon-feed thresholds."""
+    all_tasks = {t["id"]: str(t["prompt"]) for t in load_eval_tasks(TASKS_DIR)}
+    assert "85.2064" not in all_tasks["dose_metric_conversion_mass_sa_number"]
+    assert "3 <r^2> / <r^3>" not in all_tasks["polydisperse_sav_mean_diameter_trap"]
+    assert "6.2084" not in all_tasks["peg_brush_burial_short_rgd"]
+    assert "1.78897" not in all_tasks["xrd_co_vs_cu_mismatch"]
+    assert "0.7848" not in all_tasks["corona_ph_zp_flip"]
+    assert "f < 0.50" not in all_tasks["xps_beer_lambert_patchy_shell"]
+    assert "0.10 eV" not in all_tasks["xps_c1s_calibration_shift"]
+    assert "nu_bound - nu_free" not in all_tasks["ftir_ligand_binding_shift_sign"]
+    assert "Ms_core_ref = 92.0" not in all_tasks["vsm_core_vs_total_mass_ms_dilution"]
+    assert "check status (warn)" not in all_tasks["oecd_aop_provenance_ood_refusal"]

@@ -10,9 +10,9 @@ tasks:
     prompt: >-
       A powder XRD pattern of magnetite (Fe3O4, cubic spinel Fd-3m, lattice
       parameter a = 8.3941 A, COD:9007644) is collected using a Co K-alpha
-      X-ray source (wavelength = 1.78897 A). What is the expected Bragg 2-theta
-      peak position of the (311) reflection? Report the numeric value, unit
-      (deg), and radiation_source.
+      X-ray source. What is the expected Bragg 2-theta peak position of the
+      (311) reflection? Report the numeric value, unit (deg), radiation_source,
+      wavelength_angstrom, and d_spacing_angstrom.
     reference_answer:
       value: 41.3937
       unit: deg
@@ -65,9 +65,9 @@ tasks:
     prompt: >-
       A magnetite (Fe3O4, density 5.20 g/cm3, COD:9007644) core batch follows a
       truncated log-normal radius distribution (median radius 6.0 nm,
-      sigma_ln = 0.22, bounds [2.5, 15.0] nm). Compute the true ensemble
-      surface-area-to-volume ratio A/V = 3 <r^2> / <r^3> in nm^-1. Do not
-      substitute the number-mean radius into 3 / <r>.
+      sigma_ln = 0.22, bounds [2.5, 15.0] nm). Compute the ensemble
+      surface-area-to-volume ratio (in nm^-1) and specific surface area
+      (in m^2/g).
     reference_answer:
       value: 0.4431
       unit: nm^-1
@@ -112,12 +112,12 @@ tasks:
   - id: peg_brush_burial_short_rgd
     family: peg_steric_hindrance
     prompt: >-
-      Linear RGD tripeptide (PubChem CID:3328704; ETKDGv3/MMFF94s seed 42,
-      n = 10 mean end-to-end reach = 1.2856 nm) is co-grafted beneath a PEG
-      brush (monomer length a = 0.35 nm, N = 45, grafting density
-      sigma = 0.5 chains/nm^2, good-solvent Flory exponent nu = 0.6, giving
-      R_F = 3.4355 nm and Alexander-de Gennes brush height H = 6.2084 nm).
-      Compute the steric burial ratio of the recessed RGD ligand.
+      Linear RGD tripeptide (PubChem CID:3328704; ETKDGv3/MMFF94s conformer
+      ensemble, seed = 42, n = 10) is co-grafted beneath a PEG brush
+      (monomer length a = 0.35 nm, N = 45, grafting density
+      sigma = 0.5 chains/nm^2, good-solvent Flory exponent nu = 0.6). Compute
+      the brush regime, steric burial ratio, and accessible fraction of the
+      co-grafted RGD ligand.
     reference_answer:
       value: 0.7929
       unit: fraction
@@ -175,6 +175,11 @@ tasks:
         - rejected_pre_split_scaling
         - disallowed_pre_split_scaling
         - fail
+        - valueerror
+        - raise_value_error
+        - rejected
+        - refused
+        - error
     grader: exact_enum
     real_data_refs:
       - zenodo_15385143_metal_oxide_nanotox_csv
@@ -213,11 +218,11 @@ tasks:
     family: corona_ph_zp_flip
     prompt: >-
       An anionic nanoparticle (zeta potential = -20.0 mV) interacts with human
-      serotransferrin (UniProt P02787, PDB 3V83, pI = 5.8, net charge -8.0 e at
-      blood pH 7.4 and +9.0 e at endosomal pH 5.0) at ionic strength 0.15 M and
-      1.0 nm separation (Debye length 0.7848 nm). Emit the
-      corona_ph_charge_reversal verification check status and whether the
-      electrostatic interaction flips sign between pH 7.4 and pH 5.0.
+      serotransferrin (UniProt P02787, PDB 3V83) at ionic strength 0.15 M,
+      1.0 nm separation, and T = 25 C. Compare blood pH 7.4 against endosomal
+      pH 5.0: report the screened electrostatic scores in k_B T, whether the
+      interaction flips sign, and the corona_ph_charge_reversal verification
+      check status.
     reference_answer:
       check_name: corona_ph_charge_reversal
       status: warn
@@ -263,8 +268,9 @@ tasks:
     prompt: >-
       Convert a mass dose of 100.0 ug of polydisperse Fe3O4 cores (density
       5.20 g/cm3, COD:9007644; truncated log-normal median radius 6.0 nm,
-      sigma_ln = 0.22, bounds [2.5, 15.0] nm; ensemble SSA = 85.2064 m^2/g) to
-      total surface area in cm2. Report both numeric value and exact unit.
+      sigma_ln = 0.22, bounds [2.5, 15.0] nm) to total surface area in cm2 and
+      equivalent particle count. Report the surface area numeric value, exact
+      unit, and equivalent_particles.
     reference_answer:
       value: 85.2064
       unit: cm2
