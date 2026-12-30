@@ -175,4 +175,4 @@ If you build on this workbench, please credit the public resources it draws upon
 - RDKit (open-source cheminformatics): <https://www.rdkit.org>
 - UniProt Consortium: <https://www.uniprot.org>
 
-Cite each resource's primary publications as listed on its documentation pages. A formal citation file for this software is planned for the `v1.0.0` release.
+Cite each resource's primary publications as listed on its documentation pages. Machine-readable citation metadata for this software is provided in [CITATION.cff](CITATION.cff).

@@ -738,3 +738,32 @@ def test_tutorial_03_import_run_and_export(tmp_path: Path) -> None:
     assert all(n.provenance is ProvenanceBadge.NOT_MODELED and n.value is None for n in hyper_nodes)
     assert "not_modeled" in defs["aop_markdown"]
     assert "flowchart LR" in defs["aop_mermaid"]
+
+
+def test_ood_query_refuses_scorecard_and_aop_graph_e2e() -> None:
+    """Out-of-domain AD query refuses both the scorecard verdict and the AOP graph end to end."""
+    rng = np.random.default_rng(7)
+    x_train = rng.normal(loc=0.0, scale=1.0, size=(20, 4))
+    x_ood = np.array([[25.0, -25.0, 20.0, -30.0]])
+    ad_ood = evaluate_applicability_domain(x_train, x_ood, n_components=2, alpha=0.05)
+
+    assert ad_ood.check.status is CheckStatus.FAIL
+    assert ad_ood.provenance is ProvenanceBadge.OUT_OF_DOMAIN
+    assert ad_ood.n_ood == 1
+
+    spec = fe3o4_sio2_peg_rgd_fixture()
+    scorecard = build_endpoint_scorecard(
+        sample_id=spec.name,
+        nanoparticle=spec,
+        applicability_domain=ad_ood,
+        cytotoxicity_prediction=180.0,
+    )
+    assert scorecard.verdict is SafetyVerdict.REFUSED
+    assert scorecard.unqualified_verdict_allowed is False
+    assert scorecard.modality_provenance["mva_ad"] is ProvenanceBadge.OUT_OF_DOMAIN
+    assert scorecard.refusal_reasons
+
+    aop_graph = build_oecd_aop_graph(scorecard=scorecard, applicability_domain=ad_ood)
+    assert aop_graph.out_of_domain is True
+    assert aop_graph.refused is True
+    assert "OUT_OF_DOMAIN REFUSAL" in render_aop_mermaid(aop_graph)

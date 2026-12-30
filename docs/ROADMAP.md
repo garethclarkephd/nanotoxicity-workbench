@@ -2,7 +2,7 @@
 
 Tracks development from initial data-licence auditing through **`v0.1` (four-skill core spine)**, **`v1.0` (six-skill multimodal workbench)**, scientist pilot sessions, and Phase 2 extensions.
 
-> **Current checkout (`0.2.0` RC):** The Python library, 6 `SKILL.md` skills, 10 `MCPServer` tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and live-verified SHA-256 checksums for all 27 manifest sources are implemented; `v0.1.0` is tagged. Remaining before `v1.0.0`: visual abstract redesign, live evaluation runs against allowlisted public models, live remote GPU execution wiring, the recorded walkthrough video, and 3–5 scientist pilot sessions. Top-level milestone checkboxes remain unchecked until each milestone's full exit gate is signed off.
+> **Current checkout (`0.2.0` RC):** The Python library, 6 `SKILL.md` skills, 10 `MCPServer` tools, 20 evaluation tasks, 3 Marimo tutorials with `.ipynb` exports, and live-verified SHA-256 checksums for all 27 manifest sources are implemented; `v0.1.0` is tagged. Remaining before `v1.0.0`: live evaluation runs against allowlisted public models, live remote GPU execution wiring, the recorded walkthrough video, and 3–5 scientist pilot sessions. Top-level milestone checkboxes remain unchecked until each milestone's full exit gate is signed off.
 
 ---
 

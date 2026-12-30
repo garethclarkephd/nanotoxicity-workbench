@@ -102,7 +102,8 @@ def analyze_vsm_hysteresis(
     if ratio > STONER_WOHLFARTH_MAX_REMANENCE_RATIO:
         notes.append(
             f"Mr/Ms above Stoner-Wohlfarth random-ensemble limit "
-            f"{STONER_WOHLFARTH_MAX_REMANENCE_RATIO:.3f} (texture, alignment, or loop artefact)"
+            f"{STONER_WOHLFARTH_MAX_REMANENCE_RATIO:.3f} (cubic K1 < 0; "
+            "texture, alignment, or loop artefact)"
         )
     if record.max_field_T < saturation_field_T:
         notes.append(

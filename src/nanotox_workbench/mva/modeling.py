@@ -630,6 +630,7 @@ def _compute_q_limit(
     alpha: float,
     calibration_q: np.ndarray,
 ) -> float:
+    # Jackson-Mudholkar (1979) Q-residual limit (Technometrics 21(3):341-349).
     residual_eigs = all_eigenvalues[n_components:]
     theta1 = float(np.sum(residual_eigs))
     theta2 = float(np.sum(residual_eigs**2))
@@ -649,7 +650,8 @@ def _compute_q_limit(
         if inner > 0.0:
             return float(theta1 * (inner ** (1.0 / h0)))
 
-    # Box scaled chi-squared fallback when Jackson-Mudholkar h0 is degenerate.
+    # Box (1954) scaled chi-squared fallback (Ann. Math. Stat. 25(2):290-302)
+    # when Jackson-Mudholkar h0 is degenerate.
     g = theta2 / theta1
     df = (theta1**2) / theta2
     return float(g * stats.chi2.ppf(1.0 - alpha, df=df))
@@ -719,7 +721,9 @@ def evaluate_applicability_domain(
     cal_q = np.sum((z_tr - z_tr_hat) ** 2, axis=1)
     qry_q = np.sum((z_q - z_q_hat) ** 2, axis=1)
 
-    # Hotelling T2 prediction limit for new observations at significance alpha.
+    # Hotelling T2 prediction limit for new observations at significance alpha:
+    # k*(n^2 - 1) / (n*(n - k)) * F_{1-alpha}(k, n - k)
+    # (Tracy, Young & Mason, 1992, J. Qual. Technol. 24(2):88-95).
     f_crit = float(stats.f.ppf(1.0 - alpha, n_comp, n_train - n_comp))
     t2_limit = float((n_comp * (n_train**2 - 1) / (n_train * (n_train - n_comp))) * f_crit)
     q_limit = _compute_q_limit(all_eigs, n_comp, alpha, cal_q)

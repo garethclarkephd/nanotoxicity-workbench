@@ -113,7 +113,7 @@ def test_xps_record_forbids_extra_fields() -> None:
 def test_xps_effective_imfp_derived_from_sampling_depth() -> None:
     record = _make_xps(imfp_nm=None, sampling_depth_nm=3.0, emission_angle_deg=60.0)
     assert record.effective_imfp_nm == pytest.approx(2.0)
-    assert _make_xps().effective_imfp_nm == 2.0
+    assert _make_xps().effective_imfp_nm == pytest.approx(2.0)
 
 
 def test_xps_record_rejects_sampling_depth_inconsistent_with_imfp() -> None:
@@ -121,7 +121,7 @@ def test_xps_record_rejects_sampling_depth_inconsistent_with_imfp() -> None:
     with pytest.raises(ValidationError, match="sampling_depth_nm"):
         _make_xps(sampling_depth_nm=10.0, imfp_nm=2.0, emission_angle_deg=60.0)
     consistent = _make_xps(sampling_depth_nm=3.0, imfp_nm=2.0, emission_angle_deg=60.0)
-    assert consistent.effective_imfp_nm == 2.0
+    assert consistent.effective_imfp_nm == pytest.approx(2.0)
 
 
 def test_ftir_mode_enum_values() -> None:

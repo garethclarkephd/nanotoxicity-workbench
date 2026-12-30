@@ -180,6 +180,8 @@ class LigandSpecAnalysisResult(BaseModel):
 # Priority-ordered SMARTS table for offline Henderson-Hasselbalch pKa estimation.
 # Entries are evaluated in order; atoms already claimed by a higher-specificity group
 # are skipped so functional groups are never double-counted.
+# Values are textbook aqueous functional-group estimates (e.g., generic carboxylic_acid
+# uses 4.0 to represent typical peptide/succinic/aromatic acids rather than acetic acid 4.76).
 # Fields: (name, smarts, kind ["acid" | "base"], pka)
 _PKA_TABLE: tuple[tuple[str, str, str, float], ...] = (
     ("sulfonic_acid", "[SX4](=O)(=O)[OX2H1,OX1-]", "acid", 1.0),
