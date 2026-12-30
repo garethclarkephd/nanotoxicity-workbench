@@ -19,13 +19,21 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path,
+    [string]$Source = "",
     [string]$Dest = (Join-Path $env:TEMP ("nanotox-review-" + (Get-Date -Format "yyyyMMdd-HHmmss"))),
     [string]$Ref = "HEAD",
     [switch]$SkipTests,
     [switch]$SkipTutorial,
     [switch]$KeepExisting
 )
+
+if (-not $Source) {
+    $Source = if ($PSScriptRoot) {
+        (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+    } else {
+        (Get-Location).Path
+    }
+}
 
 $ErrorActionPreference = "Continue"
 $steps = [ordered]@{}
