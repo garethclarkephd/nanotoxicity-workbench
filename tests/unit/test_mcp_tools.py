@@ -4,6 +4,8 @@
 import asyncio
 import json
 import math
+import subprocess
+import sys
 from pathlib import Path
 
 from nanotox_workbench.mcp_server import build_server
@@ -172,3 +174,120 @@ def test_generate_oecd_aop_report_happy_path() -> None:
 def test_generate_oecd_aop_report_invalid_input_is_structured_error() -> None:
     data = _call("generate_oecd_aop_report", {"payload": {"not_a_param": 1}})
     assert data["error"]["type"] == "invalid_input"
+
+
+def test_mcp_server_import_defers_heavy_scientific_modules() -> None:
+    """Importing mcp_server and building the server must not eagerly load heavy deps."""
+    probe = (
+        "import json, sys; "
+        "import nanotox_workbench.mcp_server as m; "
+        "m.build_server(); "
+        "heavy = ["
+        "'numpy', 'scipy', 'sklearn', 'rdkit', 'shap', "
+        "'nanotox_workbench.geometry', 'nanotox_workbench.ligands', "
+        "'nanotox_workbench.mva', 'nanotox_workbench.characterization', "
+        "'nanotox_workbench.corona', 'nanotox_workbench.toxicity', "
+        "'nanotox_workbench.workers'"
+        "]; "
+        "loaded = [mod for mod in heavy if mod in sys.modules]; "
+        "print(json.dumps(loaded))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", probe],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    assert json.loads(proc.stdout.strip()) == []
+
+
+def test_mcp_stdio_handshake_lists_ten_tools() -> None:
+    """Stdio initialize + tools/list handshake must work without loading heavy modules."""
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "nanotox_workbench.mcp_server"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    assert proc.stdin is not None and proc.stdout is not None
+    try:
+        init_req = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "pytest", "version": "0.1"},
+            },
+        }
+        proc.stdin.write(json.dumps(init_req) + "\n")
+        proc.stdin.flush()
+        init_resp = json.loads(proc.stdout.readline())
+        assert init_resp["id"] == 1
+        assert "result" in init_resp
+
+        proc.stdin.write(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        )
+        proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}) + "\n")
+        proc.stdin.flush()
+        list_resp = json.loads(proc.stdout.readline())
+        tools = list_resp["result"]["tools"]
+        assert {tool["name"] for tool in tools} == EXPECTED_TOOLS
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=10)
+    assert proc.returncode == 0
+
+
+def test_lazy_loaded_handlers_work_end_to_end() -> None:
+    """Exercise lazy imports in sterics, characterization QC, and MVA handlers."""
+    sterics = _call(
+        "analyze_ligand_sterics",
+        {
+            "ligand": {
+                "name": "ethanol",
+                "smiles": "CCO",
+                "mw_da": 46.07,
+                "anchor_type": "physisorbed",
+                "grafting_density_per_nm2": 0.5,
+            },
+            "n_conformers": 3,
+            "seed": 42,
+        },
+    )
+    assert sterics["ligand"]["name"] == "ethanol"
+
+    qc = _call(
+        "qc_characterization_bundle",
+        {"xrd_observed_two_theta_deg": 41.38, "xrd_declared_source": "co_kalpha"},
+    )
+    assert len(qc["checks"]) == 1
+    assert qc["checks"][0]["status"] == "pass"
+
+    mva = _call(
+        "run_leakage_safe_mva",
+        {
+            "X": [
+                [1.0, 2.0],
+                [1.1, 2.1],
+                [2.0, 1.0],
+                [2.1, 1.1],
+                [3.0, 0.5],
+                [3.1, 0.4],
+                [4.0, 0.1],
+                [4.1, 0.2],
+            ],
+            "y": [1.0, 1.05, 2.0, 2.05, 3.0, 3.05, 4.0, 4.05],
+            "groups": ["g1", "g1", "g2", "g2", "g3", "g3", "g4", "g4"],
+            "n_components": 1,
+            "n_splits": 4,
+            "n_permutations": 10,
+            "seed": 42,
+        },
+    )
+    assert len(mva["fold_leakage_audits"]) == 4
+    assert all(audit["status"] == "pass" for audit in mva["fold_leakage_audits"])

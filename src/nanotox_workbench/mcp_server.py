@@ -1,59 +1,19 @@
-"""MCP server exposing the v0.1 nanotoxicity-workbench tools as typed JSON endpoints."""
+"""MCP server exposing the nanotoxicity-workbench tools as typed JSON endpoints.
+
+Heavy scientific dependencies (NumPy, SciPy, scikit-learn, RDKit, SHAP) and
+domain submodules are imported lazily inside each tool handler so the MCP stdio
+``initialize`` handshake stays well under client startup timeouts.
+"""
 
 import dataclasses
 import functools
 import importlib
+import sys
 from collections.abc import Callable, Sequence
 from typing import Any
 
-import numpy as np
 from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel, ValidationError
-
-from nanotox_workbench.characterization.qc import (
-    check_bioassay_interference,
-    check_dls_vs_tem_delta,
-    check_xrd_wavelength_consistency,
-)
-from nanotox_workbench.characterization.vsm import (
-    analyze_vsm_hysteresis,
-    check_vsm_core_mass_dilution,
-)
-from nanotox_workbench.characterization.xps_ftir import (
-    check_ftir_ligand_binding,
-    check_xps_c1s_calibration,
-    check_xps_fe_oxidation_ratio,
-    check_xps_shell_attenuation,
-)
-from nanotox_workbench.geometry import (
-    compute_exposed_core_fraction,
-    compute_sav_polydisperse,
-)
-from nanotox_workbench.ligands.sterics import analyze_ligand_spec
-from nanotox_workbench.mva.modeling import audit_replicate_leakage, fit_leakage_safe_pls
-from nanotox_workbench.schemas.characterization import (
-    BioassayRecord,
-    DLSZetaRecord,
-    TEMRecord,
-)
-from nanotox_workbench.schemas.magnetometry import VSMRecord
-from nanotox_workbench.schemas.nanoparticle import LayerSpec, LigandSpec
-from nanotox_workbench.schemas.surface_spectroscopy import FTIRRecord, XPSRecord
-from nanotox_workbench.schemas.verification import ProvenanceBadge
-from nanotox_workbench.toxicity.aop import (
-    build_oecd_aop_graph,
-    render_aop_markdown,
-    render_aop_mermaid,
-)
-from nanotox_workbench.toxicity.scorecard import build_endpoint_scorecard
-from nanotox_workbench.workers.remote import (
-    FoldingRuntimeOptions,
-    OpenMMRelaxationConfig,
-    SlurmConfig,
-    SlurmWorkerAdapter,
-    SSHDockerConfig,
-    SSHDockerWorkerAdapter,
-)
 
 SERVER_NAME = "nanotoxicity-workbench"
 TOOL_NAMES: tuple[str, ...] = (
@@ -80,10 +40,12 @@ def _jsonable(obj: Any) -> Any:
         return {str(k): _jsonable(v) for k, v in obj.items()}
     if isinstance(obj, list | tuple | set | frozenset):
         return [_jsonable(v) for v in obj]
-    if isinstance(obj, np.ndarray):
-        return _jsonable(obj.tolist())
-    if isinstance(obj, np.generic):
-        return _jsonable(obj.item())
+    np_mod = sys.modules.get("numpy")
+    if np_mod is not None:
+        if isinstance(obj, np_mod.ndarray):
+            return _jsonable(obj.tolist())
+        if isinstance(obj, np_mod.generic):
+            return _jsonable(obj.item())
     if hasattr(obj, "value") and not isinstance(obj, str | int | float | bool):
         return _jsonable(obj.value)
     return obj
@@ -129,6 +91,12 @@ def analyze_np_geometry(
     open_porosity_fraction: float = 1.0,
 ) -> dict[str, Any]:
     """Polydisperse surface-to-volume ratio and, optionally, the exposed core fraction."""
+    from nanotox_workbench.geometry import (
+        compute_exposed_core_fraction,
+        compute_sav_polydisperse,
+    )
+    from nanotox_workbench.schemas.nanoparticle import LayerSpec
+
     sav = compute_sav_polydisperse(core_radii_nm, weights=weights, density_g_cm3=density_g_cm3)
     result: dict[str, Any] = {"sav": _jsonable(sav), "exposed_core_fraction": None}
     if layers is not None and pinhole_threshold_nm is not None:
@@ -150,6 +118,9 @@ def analyze_ligand_sterics(
     seed: int = 42,
 ) -> dict[str, Any]:
     """Conformer, Flory-regime and charge analysis for a LigandSpec payload."""
+    from nanotox_workbench.ligands.sterics import analyze_ligand_spec
+    from nanotox_workbench.schemas.nanoparticle import LigandSpec
+
     spec = LigandSpec.model_validate(ligand)
     return _jsonable(analyze_ligand_spec(spec, n_conformers=n_conformers, seed=seed))
 
@@ -164,6 +135,17 @@ def qc_characterization_bundle(
     has_fluorescence_control: bool = False,
 ) -> dict[str, Any]:
     """Run the applicable characterization QC checks; skipped modalities are listed."""
+    from nanotox_workbench.characterization.qc import (
+        check_bioassay_interference,
+        check_dls_vs_tem_delta,
+        check_xrd_wavelength_consistency,
+    )
+    from nanotox_workbench.schemas.characterization import (
+        BioassayRecord,
+        DLSZetaRecord,
+        TEMRecord,
+    )
+
     checks: list[Any] = []
     skipped: list[str] = []
     if xrd_observed_two_theta_deg is not None and xrd_declared_source is not None:
@@ -206,6 +188,10 @@ def run_leakage_safe_mva(
     sample_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Grouped-CV PLS with in-fold scaling, VIP, permutation test and a leakage audit."""
+    import numpy as np
+
+    from nanotox_workbench.mva.modeling import audit_replicate_leakage, fit_leakage_safe_pls
+
     result = fit_leakage_safe_pls(
         np.asarray(X, dtype=float),
         np.asarray(y, dtype=float),
@@ -250,6 +236,15 @@ def qc_xps_ftir(
     ftir_record: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """XPS shell-attenuation, Fe 2p oxidation, C 1s calibration and FTIR ligand-binding QC."""
+    from nanotox_workbench.characterization.xps_ftir import (
+        check_ftir_ligand_binding,
+        check_xps_c1s_calibration,
+        check_xps_fe_oxidation_ratio,
+        check_xps_shell_attenuation,
+    )
+    from nanotox_workbench.schemas.surface_spectroscopy import FTIRRecord, XPSRecord
+    from nanotox_workbench.schemas.verification import ProvenanceBadge
+
     checks: list[Any] = []
     skipped: list[str] = []
     if xps_record is not None:
@@ -284,6 +279,13 @@ def qc_vsm_magnetometry(
     shell_material: str | None = None,
 ) -> dict[str, Any]:
     """VSM hysteresis (Mr/Ms, superparamagnetism) and optional core-mass dilution QC."""
+    from nanotox_workbench.characterization.vsm import (
+        analyze_vsm_hysteresis,
+        check_vsm_core_mass_dilution,
+    )
+    from nanotox_workbench.schemas.magnetometry import VSMRecord
+    from nanotox_workbench.schemas.verification import ProvenanceBadge
+
     record = VSMRecord.model_validate(vsm_record)
     analysis = analyze_vsm_hysteresis(record)
     checks: list[Any] = [analysis.check]
@@ -321,6 +323,16 @@ def plan_remote_gpu_worker(
     relaxation: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Dry-run plan for an SSH+Docker or Slurm GPU job; never opens a connection."""
+    from nanotox_workbench.schemas.verification import ProvenanceBadge
+    from nanotox_workbench.workers.remote import (
+        FoldingRuntimeOptions,
+        OpenMMRelaxationConfig,
+        SlurmConfig,
+        SlurmWorkerAdapter,
+        SSHDockerConfig,
+        SSHDockerWorkerAdapter,
+    )
+
     relax = OpenMMRelaxationConfig.model_validate(relaxation) if relaxation else None
     options = FoldingRuntimeOptions.model_validate(folding_options) if folding_options else None
     adapter: SSHDockerWorkerAdapter | SlurmWorkerAdapter
@@ -362,6 +374,13 @@ def generate_oecd_aop_report(
     refusal_reason: str | None = None,
 ) -> dict[str, Any]:
     """OECD AOP graph with provenance badges, Markdown/Mermaid renders and an OOD refusal guard."""
+    from nanotox_workbench.toxicity.aop import (
+        build_oecd_aop_graph,
+        render_aop_markdown,
+        render_aop_mermaid,
+    )
+    from nanotox_workbench.toxicity.scorecard import build_endpoint_scorecard
+
     scorecard = build_endpoint_scorecard(**payload) if payload else None
     graph = build_oecd_aop_graph(
         scorecard=scorecard,
