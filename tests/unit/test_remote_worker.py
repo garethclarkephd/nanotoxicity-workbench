@@ -359,9 +359,10 @@ def test_live_dispatch_with_mocked_runner_returns_provenance_worker_result(
     assert result.dry_run is False
     assert result.executed is True
     assert result.vram_check.status is CheckStatus.PASS
-    assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
+    assert result.provenance_badge is ProvenanceBadge.UNAVAILABLE
     assert isinstance(result.worker_result, WorkerResult)
     assert result.worker_result.status == "ok"
+    assert result.worker_result.artifact_sha256 == {}
     assert result.worker_result.stdout_log_sha256 == _sha256("Submitted batch job 12345\n")
     assert result.worker_result.stderr_log_sha256 == _sha256("")
     assert result.worker_result.artifact_paths == list(result.spec.expected_artifacts)
@@ -398,6 +399,25 @@ def test_live_dispatch_handles_nonzero_exit_and_timeout(
     assert timed_out.worker_result is not None
     assert timed_out.worker_result.status == "timeout"
     assert timed_out.provenance_badge is ProvenanceBadge.UNAVAILABLE
+
+
+def test_default_subprocess_runner_and_require_verified_vram_warn() -> None:
+    """Exercise _default_subprocess_runner directly and require_verified_vram blocking WARN."""
+    import sys
+
+    from nanotox_workbench.workers.remote import _default_subprocess_runner
+
+    rc, out, err = _default_subprocess_runner([sys.executable, "-c", "print('ok')"], timeout_s=10)
+    assert rc == 0
+    assert out.strip() == "ok"
+    assert err == ""
+
+    adapter = SlurmWorkerAdapter(_slurm_config(target_vram_gb=None))
+    req = adapter.build_request(FoldingTool.BOLTZ, _sample_inputs())
+    dry_warn = adapter.run(req, dry_run=True, require_verified_vram=True)
+    assert dry_warn.vram_check.status is CheckStatus.WARN
+    assert dry_warn.blocked_reason is not None
+    assert "unverified" in dry_warn.blocked_reason
 
 
 def test_validation_rejects_backend_mismatch_injection_and_bad_configs() -> None:

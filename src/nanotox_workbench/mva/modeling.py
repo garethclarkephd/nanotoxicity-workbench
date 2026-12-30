@@ -661,10 +661,16 @@ def evaluate_applicability_domain(
     X_train: np.ndarray,
     X_query: np.ndarray | None = None,
     *,
+    groups: Sequence[Any] | None = None,
     n_components: int | None = None,
     alpha: float = 0.05,
 ) -> ApplicabilityDomainResult:
-    """Evaluate PCA Hotelling T2 and Q-residual applicability domain limits."""
+    """Evaluate PCA Hotelling T2 and Q-residual applicability domain limits.
+
+    When ``groups`` is provided, calibration rows are collapsed to batch/replicate
+    group centroids before fitting PCA and computing F-distribution degrees of
+    freedom so technical replicates never artificially shrink ``t2_limit``.
+    """
     if not (0.0 < alpha < 1.0):
         msg = f"alpha must be in (0, 1), got {alpha}"
         raise ValueError(msg)
@@ -676,6 +682,28 @@ def evaluate_applicability_domain(
     if not np.all(np.isfinite(x_tr)):
         msg = "X_train must contain only finite values"
         raise ValueError(msg)
+
+    if groups is not None:
+        if len(groups) != x_tr.shape[0]:
+            msg = "groups must have the same length as X_train"
+            raise ValueError(msg)
+        missing_pos = [i for i, g in enumerate(groups) if _is_missing_group_id(g)]
+        if missing_pos:
+            msg = f"Missing replicate group IDs at sample indices {missing_pos}"
+            raise ValueError(msg)
+        grouped_idx: dict[str, list[int]] = defaultdict(list)
+        for idx, g in enumerate(groups):
+            grouped_idx[str(g).strip()].append(idx)
+        unique_groups = sorted(grouped_idx.keys())
+        if len(unique_groups) < 3:
+            msg = (
+                f"X_train must contain at least 3 unique replicate groups, got {len(unique_groups)}"
+            )
+            raise ValueError(msg)
+        x_tr = np.vstack([np.mean(x_tr[grouped_idx[g]], axis=0) for g in unique_groups])
+        fit_note = f"{len(unique_groups)} group centroids"
+    else:
+        fit_note = "calibration set only"
 
     if X_query is None:
         x_q = x_tr
@@ -740,7 +768,7 @@ def evaluate_applicability_domain(
         check_name="applicability_domain_hotelling_t2",
         status=status,
         mechanism=(
-            f"PCA ({n_comp} PCs, fitted on calibration set only) computing Hotelling T2 "
+            f"PCA ({n_comp} PCs, fitted on {fit_note}) computing Hotelling T2 "
             f"(F-distribution prediction limit) and Q-residual (Jackson-Mudholkar limit) "
             f"at alpha={alpha}."
         ),

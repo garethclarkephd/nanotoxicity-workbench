@@ -305,3 +305,136 @@ def test_empty_test_split_is_not_a_pass() -> None:
     check = audit_replicate_leakage(ids, groups, [0, 1, 2], [])
     assert check.status is CheckStatus.WARN
     assert "empty_split=test" in check.measured_vs_threshold
+
+
+def test_q_limit_degenerate_and_box_chi2_fallback() -> None:
+    """Exercise zero-residual guard and Box (1954) scaled chi-squared fallback."""
+    from scipy import stats
+
+    from nanotox_workbench.mva.modeling import _compute_q_limit
+
+    # Zero residual eigenvalues -> fallback uses max(calibration_q) * 1.01
+    cal_q = np.array([0.1, 0.2, 0.05])
+    assert _compute_q_limit(np.array([1.0, 0.5, 0.0, 0.0]), 2, 0.05, cal_q) == pytest.approx(
+        0.2 * 1.01
+    )
+
+    # Skewed residual spectrum [100, 1, 1, ..., 1] guarantees h0 <= 0 -> Box (1954) fallback.
+    eigs = np.array([500.0, 100.0] + [1.0] * 200, dtype=float)
+    res_b = eigs[1:]
+    tb1, tb2, tb3 = float(np.sum(res_b)), float(np.sum(res_b**2)), float(np.sum(res_b**3))
+    h0_b = 1.0 - (2.0 * tb1 * tb3) / (3.0 * (tb2**2))
+    assert h0_b <= 0.0
+    box_val = _compute_q_limit(eigs, 1, 0.05, cal_q)
+    expected_box = (tb2 / tb1) * float(stats.chi2.ppf(0.95, df=(tb1**2) / tb2))
+    assert box_val == pytest.approx(expected_box, rel=1e-9)
+
+
+def test_permute_grouped_y_unequal_group_sizes_preserves_residuals() -> None:
+    """Variable group sizes permute group means while preserving within-group residuals."""
+    from nanotox_workbench.mva.modeling import _permute_grouped_y
+
+    groups = ["a", "a", "a", "b", "b", "c", "c", "c", "c"]
+    y = np.array([1.0, 2.0, 3.0, 10.0, 12.0, 100.0, 101.0, 102.0, 105.0])
+    rng = np.random.default_rng(7)
+    y_perm = _permute_grouped_y(y, groups, rng)
+
+    orig_res = {
+        g: np.sort(
+            y[[i for i, x in enumerate(groups) if x == g]]
+            - np.mean(y[[i for i, x in enumerate(groups) if x == g]])
+        )
+        for g in ("a", "b", "c")
+    }
+    perm_res = {
+        g: np.sort(
+            y_perm[[i for i, x in enumerate(groups) if x == g]]
+            - np.mean(y_perm[[i for i, x in enumerate(groups) if x == g]])
+        )
+        for g in ("a", "b", "c")
+    }
+    for g in ("a", "b", "c"):
+        np.testing.assert_allclose(perm_res[g], orig_res[g], atol=1e-12)
+    orig_means = sorted(
+        float(np.mean(y[[i for i, x in enumerate(groups) if x == g]])) for g in ("a", "b", "c")
+    )
+    perm_means = sorted(
+        float(np.mean(y_perm[[i for i, x in enumerate(groups) if x == g]])) for g in ("a", "b", "c")
+    )
+    np.testing.assert_allclose(perm_means, orig_means, atol=1e-12)
+
+
+def test_ad_groups_prevents_replicate_dof_inflation() -> None:
+    """Duplicating calibration rows must leave t2_limit and q_limit invariant when groups given."""
+    rng = np.random.default_rng(19)
+    x_unique = rng.normal(size=(8, 4))
+    groups_unique = [f"g{i}" for i in range(8)]
+    x_dup = np.vstack([x_unique, x_unique])
+    groups_dup = groups_unique + groups_unique
+    query = np.zeros((1, 4))
+
+    ad_unique = evaluate_applicability_domain(
+        x_unique, query, groups=groups_unique, n_components=2, alpha=0.05
+    )
+    ad_dup = evaluate_applicability_domain(
+        x_dup, query, groups=groups_dup, n_components=2, alpha=0.05
+    )
+    assert ad_dup.t2_limit == pytest.approx(ad_unique.t2_limit, rel=1e-12)
+    assert ad_dup.q_limit == pytest.approx(ad_unique.q_limit, rel=1e-12)
+    assert "group centroids" in ad_dup.check.mechanism
+
+    with pytest.raises(ValueError, match="same length"):
+        evaluate_applicability_domain(x_unique, query, groups=["g0"])
+    with pytest.raises(ValueError, match="Missing replicate group IDs"):
+        evaluate_applicability_domain(x_unique, query, groups=[None] + groups_unique[1:])
+    with pytest.raises(ValueError, match="at least 3 unique"):
+        evaluate_applicability_domain(x_unique, query, groups=["g0"] * 4 + ["g1"] * 4)
+
+
+def test_mva_validation_guards_cover_edge_inputs() -> None:
+    """Exercise shape, finiteness, split, and parameter guards in PLS and AD."""
+    rng = np.random.default_rng(23)
+    x = rng.normal(size=(6, 3))
+    y = rng.normal(size=6)
+    groups = ["g0", "g0", "g1", "g1", "g2", "g2"]
+
+    with pytest.raises(ValueError, match="2D"):
+        fit_leakage_safe_pls(x.ravel(), y, groups, n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="1D"):
+        fit_leakage_safe_pls(x, y.reshape(-1, 1), groups, n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="non-empty"):
+        fit_leakage_safe_pls(np.empty((0, 3)), np.empty(0), [], n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="same number of samples"):
+        fit_leakage_safe_pls(x, y[:4], groups, n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="same length"):
+        fit_leakage_safe_pls(x, y, groups[:4], n_components=1, n_splits=2)
+    x_nan = x.copy()
+    x_nan[0, 0] = np.nan
+    with pytest.raises(ValueError, match="finite"):
+        fit_leakage_safe_pls(x_nan, y, groups, n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="Missing replicate"):
+        fit_leakage_safe_pls(x, y, ["", "g0", "g1", "g1", "g2", "g2"], n_components=1, n_splits=2)
+    with pytest.raises(ValueError, match="n_splits must be >= 2"):
+        fit_leakage_safe_pls(x, y, groups, n_components=1, n_splits=1)
+    with pytest.raises(ValueError, match="cannot exceed"):
+        fit_leakage_safe_pls(x, y, groups, n_components=1, n_splits=4)
+    with pytest.raises(ValueError, match="feature_names"):
+        fit_leakage_safe_pls(x, y, groups, n_components=1, n_splits=2, feature_names=["a"])
+    with pytest.raises(ValueError, match="sample_ids"):
+        fit_leakage_safe_pls(x, y, groups, n_components=1, n_splits=2, sample_ids=["s0"])
+
+    # AD defaults X_query=None to X_train and validates alpha/n_components/finiteness
+    ad_self = evaluate_applicability_domain(x)
+    assert len(ad_self.query_t2) == len(x)
+    with pytest.raises(ValueError, match="alpha"):
+        evaluate_applicability_domain(x, alpha=1.5)
+    with pytest.raises(ValueError, match="at least 3 samples"):
+        evaluate_applicability_domain(x[:2])
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_applicability_domain(x_nan)
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_applicability_domain(x, x_nan[:1])
+    with pytest.raises(ValueError, match="shape"):
+        evaluate_applicability_domain(x, np.zeros((1, 2)))
+    with pytest.raises(ValueError, match="n_components"):
+        evaluate_applicability_domain(x, n_components=99)

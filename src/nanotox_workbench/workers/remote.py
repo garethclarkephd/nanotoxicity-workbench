@@ -951,7 +951,12 @@ class SSHDockerWorkerAdapter:
             gpu_info=gpu_info,
             status=status,
         )
-        badge = ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
+        # Only assign MECHANISTIC_MODEL once output artifacts carry verified SHA-256 digests.
+        badge = (
+            ProvenanceBadge.MECHANISTIC_MODEL
+            if status == "ok" and worker_result.artifact_sha256
+            else ProvenanceBadge.UNAVAILABLE
+        )
         return RemoteDispatchResult(
             request=request,
             spec=spec,
@@ -1264,7 +1269,12 @@ class SlurmWorkerAdapter:
             gpu_info=gpu_info,
             status=status,
         )
-        badge = ProvenanceBadge.MECHANISTIC_MODEL if status == "ok" else ProvenanceBadge.UNAVAILABLE
+        # Only assign MECHANISTIC_MODEL once output artifacts carry verified SHA-256 digests.
+        badge = (
+            ProvenanceBadge.MECHANISTIC_MODEL
+            if status == "ok" and worker_result.artifact_sha256
+            else ProvenanceBadge.UNAVAILABLE
+        )
         return RemoteDispatchResult(
             request=request,
             spec=spec,

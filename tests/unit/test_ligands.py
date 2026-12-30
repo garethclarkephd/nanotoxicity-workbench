@@ -307,3 +307,60 @@ def test_charge_estimate_handles_protonated_amines_quaternary_and_anilides() -> 
     )
     # Aniline itself remains basic at pH 2
     assert charge_estimate("Nc1ccccc1", ph=2.0).estimated_charge > 0.99
+
+
+def test_conformer_embedding_retry_uff_fallback_and_bad_smiles(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cover random-coord retry, UFF fallback when MMFF lacks params, and invalid SMILES."""
+    from rdkit.Chem import AllChem
+
+    from nanotox_workbench.ligands import sterics
+
+    with pytest.raises(ValueError):
+        analyze_ligand_conformers("NOT_A_SMILES_%%%", n_conformers=2, seed=1)
+    with pytest.raises(ValueError):
+        analyze_ligand_conformers("C(C)(C)(C)(C)C", n_conformers=2, seed=1)
+
+    # Force first ETKDGv3 attempt empty -> succeeds on useRandomCoords=True retry
+    real_embed = AllChem.EmbedMultipleConfs
+    calls = {"n": 0}
+
+    def _retry_embed(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return []
+        return real_embed(*args, **kwargs)
+
+    monkeypatch.setattr(AllChem, "EmbedMultipleConfs", _retry_embed)
+    monkeypatch.setattr(AllChem, "MMFFHasAllMoleculeParams", lambda mol: False)
+    res = analyze_ligand_conformers("CCO", n_conformers=2, seed=42)
+    assert calls["n"] == 2
+    assert res.force_field == "UFF"
+
+    # Both embed attempts empty -> raises ValueError
+    monkeypatch.setattr(AllChem, "EmbedMultipleConfs", lambda *a, **k: [])
+    with pytest.raises(ValueError, match="failed to embed"):
+        sterics._embed_and_optimize(
+            sterics.Chem.MolFromSmiles("CCO"),
+            n_conformers=1,
+            seed=42,
+            max_iters=50,
+        )
+
+
+def test_silane_anchor_buried_under_peg8_brush() -> None:
+    """Short APTES silane anchor beneath a PEG8 brush reports reduced accessible_fraction."""
+    import math
+
+    aptes = analyze_ligand_conformers("NCCCCC", n_conformers=3, seed=42)
+    peg8 = analyze_ligand_conformers("COCCOCCOCCOCCOCCOCCOCCOCCO", n_conformers=3, seed=42)
+    peg8_rf = math.sqrt(6.0) * peg8.radius_of_gyration_nm.mean_nm
+    peg8_flory = classify_flory_regime(1.0, flory_radius_nm=peg8_rf)
+    burial = compute_steric_burial(
+        target_reach_nm=aptes.end_to_end_distance_nm.mean_nm,
+        brush_height_nm=peg8_flory.estimated_brush_height_nm,
+        brush_grafting_density_per_nm2=1.0,
+        brush_flory_radius_nm=peg8_flory.flory_radius_nm,
+    )
+    assert 0.0 <= burial.accessible_fraction < 1.0

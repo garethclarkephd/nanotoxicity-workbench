@@ -430,3 +430,99 @@ def test_scorecard_ad_check_matching_is_token_based() -> None:
     )
     assert _is_ad_check(blood_chk) is False
     assert _is_ad_check(ood_chk) is True
+
+
+def test_scorecard_accepts_gbdt_shap_result() -> None:
+    """build_endpoint_scorecard handles GBDTSHAPResult with mva_cv_r2 and cv_score."""
+    from nanotox_workbench.mva import fit_gbdt_with_shap
+
+    rng = np.random.default_rng(17)
+    x_mat = rng.normal(size=(18, 4))
+    groups = [f"g{i // 3}" for i in range(18)]
+    y_vec = 1.5 * x_mat[:, 0] - 0.8 * x_mat[:, 1] + rng.normal(0.0, 0.05, size=18)
+    gbdt = fit_gbdt_with_shap(x_mat, y_vec, groups, n_splits=3, n_estimators=20, max_depth=2)
+    ad = evaluate_applicability_domain(x_mat, np.zeros((1, 4)), groups=groups, n_components=2)
+
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        mva_result=gbdt,
+        applicability_domain=ad,
+    )
+    by_name = {m.name: m for m in scorecard.metrics}
+    assert by_name["mva_cv_r2"].value == pytest.approx(gbdt.cv_r2)
+    assert by_name["mva_cv_r2"].cv_score == pytest.approx(gbdt.cv_r2)
+    assert by_name["mva_cv_r2"].provenance is ProvenanceBadge.CALIBRATED_ML
+    assert by_name["mva_cv_rmse"].value == pytest.approx(gbdt.cv_rmse)
+
+
+def test_scorecard_corona_nested_containers_string_risks_and_all_null() -> None:
+    """Exercise nested dict/list protein aggregation, string risk tiers, and all-null corona."""
+    from nanotox_workbench.toxicity.scorecard import _risk_from_score
+
+    assert _risk_from_score("HIGH risk") is RiskLevel.HIGH
+    assert _risk_from_score("elevated") is RiskLevel.MODERATE
+    assert _risk_from_score("medium") is RiskLevel.MODERATE
+    assert _risk_from_score("low") is RiskLevel.LOW
+    assert _risk_from_score("unknown_label") is None
+
+    sc_dict = build_endpoint_scorecard(
+        corona_result={
+            "proteins": {
+                "hsa": {"attraction_score": -1.2, "debye_length_nm": 0.78},
+                "tf": {"attraction_score": 1.6, "debye_length_nm": 0.78},
+                "bad": "not-a-mapping",
+            }
+        }
+    )
+    ep_dict = sc_dict.endpoints["corona_immune_activation"]
+    assert ep_dict.risk_level is RiskLevel.MODERATE
+    by_name = {m.name: m for m in ep_dict.metrics}
+    assert by_name["corona_binding_risk"].unit == "k_B T"
+    assert by_name["corona_binding_risk"].value == pytest.approx(1.6)
+
+    sc_list = build_endpoint_scorecard(
+        corona_result={
+            "proteins": [
+                {"attraction_score": 2.4},
+                "skip-me",
+                {"attraction_score": 0.2},
+            ]
+        }
+    )
+    assert sc_list.endpoints["corona_immune_activation"].risk_level is RiskLevel.HIGH
+
+    sc_null = build_endpoint_scorecard(corona_result={"debye_length_nm": None})
+    ep_null = sc_null.endpoints["corona_immune_activation"]
+    assert ep_null.provenance is ProvenanceBadge.NOT_MODELED
+    assert ep_null.risk_level is RiskLevel.NOT_MODELED
+
+
+def test_scorecard_metric_rejects_bad_ci_and_nonfinite_cv_score() -> None:
+    """ScorecardMetric rejects inverted/non-finite CIs and non-finite cv_score."""
+    with pytest.raises(ValidationError, match="confidence_interval"):
+        ScorecardMetric(
+            name="m",
+            value=1.0,
+            provenance=ProvenanceBadge.CALIBRATED_ML,
+            modality="mva_ad",
+            endpoint="cytotoxicity",
+            confidence_interval=(2.0, 1.0),
+        )
+    with pytest.raises(ValidationError, match="confidence_interval"):
+        ScorecardMetric(
+            name="m",
+            value=1.0,
+            provenance=ProvenanceBadge.CALIBRATED_ML,
+            modality="mva_ad",
+            endpoint="cytotoxicity",
+            confidence_interval=(float("nan"), 1.0),
+        )
+    with pytest.raises(ValidationError, match="cv_score"):
+        ScorecardMetric(
+            name="m",
+            value=1.0,
+            provenance=ProvenanceBadge.CALIBRATED_ML,
+            modality="mva_ad",
+            endpoint="cytotoxicity",
+            cv_score=float("inf"),
+        )

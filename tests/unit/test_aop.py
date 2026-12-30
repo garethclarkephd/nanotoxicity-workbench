@@ -925,3 +925,98 @@ def test_toxicity_aop_has_no_heavy_scientific_imports() -> None:
     payload = json.loads(proc.stdout.strip().splitlines()[-1])
     assert payload["heavy"] == []
     assert payload["verified_on"] == load_aop_wiki_refs().verified_on
+
+
+def test_default_aop_wiki_refs_path_uses_bundled_resource_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """When repo/CWD manifests are absent, _default_aop_wiki_refs_path resolves wheel resource."""
+    import importlib.resources
+
+    from nanotox_workbench.toxicity import aop as aop_mod
+
+    fake_data = tmp_path / "_data"
+    fake_data.mkdir()
+    fake_manifest = fake_data / "aop_wiki_refs.yaml"
+    fake_manifest.write_text("schema_version: 1\n", encoding="utf-8")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(aop_mod, "__file__", str(tmp_path / "pkg" / "toxicity" / "aop.py"))
+    monkeypatch.setattr(importlib.resources, "files", lambda pkg: tmp_path)
+    assert aop_mod._default_aop_wiki_refs_path() == fake_manifest
+
+
+@pytest.mark.parametrize(
+    ("body", "exc_type", "pattern"),
+    [
+        ("- just_a_list", TypeError, "YAML mapping"),
+        (
+            "verified_on: ''\nsource: {citation_format: x}\npathways: {d: {mapping_type: null, aops: [], events: []}}",
+            ValueError,
+            "verified_on",
+        ),
+        ("verified_on: '2026-12-30'\nsource: bad\npathways: {}", TypeError, "source"),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: ''}\npathways: {}",
+            ValueError,
+            "citation_format",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\ncitation_policy: bad\npathways: {}",
+            TypeError,
+            "citation_policy",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\ncitation_policy: {excluded_licenses: bad}\npathways: {}",
+            TypeError,
+            "excluded_licenses",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {}",
+            ValueError,
+            "non-empty 'pathways'",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: bad}",
+            TypeError,
+            "mapping",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: null, aops: bad, events: []}}",
+            TypeError,
+            "list fields",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: partial, aops: [bad], events: []}}",
+            TypeError,
+            "AOP entry",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: partial, aops: [], events: [bad]}}",
+            TypeError,
+            "Event entry",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: partial, aops: [], events: [{event_id: true, title: x, url: 'https://aopwiki.org/events/1', maps_to_node_id: a}]}}",
+            TypeError,
+            "integer 'event_id'",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: partial, aops: [], events: [{event_id: 1, title: x, url: 'https://aopwiki.org/events/1', maps_to_node_id: ''}]}}",
+            ValueError,
+            "maps_to_node_id",
+        ),
+        (
+            "verified_on: '2026-12-30'\nsource: {citation_format: x}\npathways: {d: {mapping_type: partial, aops: [], events: [{event_id: 1, title: x, url: 'https://aopwiki.org/events/1', maps_to_node_id: a, license: 123}]}}",
+            ValueError,
+            "non-empty string",
+        ),
+    ],
+)
+def test_aop_wiki_loader_rejects_malformed_manifests(
+    tmp_path: Path, body: str, exc_type: type[Exception], pattern: str
+) -> None:
+    p = tmp_path / "bad_manifest.yaml"
+    p.write_text(body + "\n", encoding="utf-8")
+    with pytest.raises(exc_type, match=pattern):
+        load_aop_wiki_refs(p)

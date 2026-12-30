@@ -311,3 +311,16 @@ def test_generate_oecd_aop_report_stays_lightweight() -> None:
         timeout=30,
     )
     assert json.loads(proc.stdout.strip()) == []
+
+
+def test_structured_errors_wraps_os_error() -> None:
+    """_structured_errors must convert FileNotFoundError/OSError into structured payloads."""
+    from nanotox_workbench.mcp_server import _structured_errors
+
+    @_structured_errors
+    def _boom() -> dict[str, object]:
+        raise FileNotFoundError("manifest missing")
+
+    result = _boom()
+    assert result["error"]["type"] == "invalid_input"
+    assert "manifest missing" in result["error"]["message"]

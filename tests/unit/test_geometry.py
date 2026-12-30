@@ -479,3 +479,63 @@ def test_zero_thickness_shell_leaves_core_fully_exposed() -> None:
     )
     frac = compute_exposed_core_fraction(layer, core_radius_nm=6.0, pinhole_threshold_nm=1.0)
     assert frac == pytest.approx(1.0)
+
+
+def test_multilayer_per_layer_pinhole_threshold_documented_behavior() -> None:
+    """Document current per-layer (non-cumulative) pinhole_threshold_nm semantics."""
+    thin_a = LayerSpec(
+        material="SiO2",
+        density_g_cm3=2.2,
+        thickness_nm=0.3,
+        data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+    )
+    thin_b = LayerSpec(
+        material="Au",
+        density_g_cm3=19.3,
+        thickness_nm=0.3,
+        data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+    )
+    frac = compute_exposed_core_fraction(
+        [thin_a, thin_b],
+        core_radius_nm=6.0,
+        pinhole_threshold_nm=0.5,
+    )
+    assert frac == pytest.approx(1.0)
+
+
+def test_geometry_seeded_property_invariants() -> None:
+    """Seeded random sweep verifying SA/V positivity, shell bounds, and dose round-trips."""
+    rng = np.random.default_rng(2026)
+    for _ in range(100):
+        r_core = float(rng.uniform(1.0, 50.0))
+        thickness = float(rng.uniform(0.2, 12.0))
+        porosity = float(rng.uniform(0.0, 0.9))
+        coverage = float(rng.uniform(0.05, 1.0))
+        ecc = float(rng.uniform(0.0, 0.95 * thickness))
+        density = float(rng.uniform(1.5, 20.0))
+
+        sav = compute_sav_polydisperse([r_core], density_g_cm3=density)
+        assert sav.sa_to_volume_per_nm == pytest.approx(3.0 / r_core, rel=1e-10)
+        assert sav.ssa_m2_per_g is not None and sav.ssa_m2_per_g > 0.0
+
+        layer = LayerSpec(
+            material="SiO2",
+            density_g_cm3=2.2,
+            thickness_nm=thickness,
+            porosity=porosity,
+            coverage_fraction=coverage,
+            eccentricity_offset_nm=(ecc, 0.0, 0.0),
+            data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        )
+        frac = compute_exposed_core_fraction(layer, core_radius_nm=r_core, pinhole_threshold_nm=0.5)
+        assert 0.0 <= frac <= 1.0
+
+        mass_ug = float(rng.uniform(0.1, 500.0))
+        basis = ParticleDoseBasis(
+            mass_per_particle_g=(4.0 / 3.0) * math.pi * (r_core * 1e-7) ** 3 * density,
+            surface_area_per_particle_nm2=4.0 * math.pi * r_core**2,
+        )
+        area = convert_dose_metrics(mass_ug, "ug", "cm2", basis=basis)
+        num = convert_dose_metrics(area, "cm2", "particles", basis=basis)
+        back = convert_dose_metrics(num, "particles", "ug", basis=basis)
+        assert back == pytest.approx(mass_ug, rel=1e-9)

@@ -357,3 +357,78 @@ def test_dls_vs_tem_rejects_non_finite_sizes() -> None:
 def test_bragg_two_theta_rejects_sin_theta_of_one() -> None:
     with pytest.raises(ValueError):
         bragg_two_theta_deg(1.5406 / 2.0, 1.5406)
+
+
+@pytest.mark.parametrize(
+    "bad_path",
+    ["", ".", "../evil.parquet", "sub/table.parquet", "C:\\evil.parquet"],
+)
+def test_fair_bundle_rejects_unsafe_table_paths(tmp_path: Path, bad_path: str) -> None:
+    """Manifest table paths escaping bundle directory must be rejected."""
+    bundle_dir = tmp_path / "traversal_bundle"
+    bundle_dir.mkdir()
+    manifest = {
+        "schema_version": "1",
+        "bundle_id": "bad",
+        "data_origin": "unit_test_synthetic",
+        "tables": {"tem": {"path": bad_path, "sha256": "0" * 64}},
+    }
+    (bundle_dir / "manifest.jsonld").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="unsafe table path"):
+        read_fair_bundle(bundle_dir, in_unit_test=True)
+
+
+def test_fair_bundle_error_paths(tmp_path: Path) -> None:
+    """Exercise missing manifest, malformed JSON, bad schema, unknown table, missing parquet."""
+    with pytest.raises(FileNotFoundError, match="missing bundle manifest"):
+        read_fair_bundle(tmp_path / "does_not_exist", in_unit_test=True)
+
+    d = tmp_path / "bad_manifest"
+    d.mkdir()
+    mp = d / "manifest.jsonld"
+
+    mp.write_text("{not-json", encoding="utf-8")
+    with pytest.raises(ValueError):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(json.dumps(["not", "an", "object"]), encoding="utf-8")
+    with pytest.raises(TypeError, match="JSON object"):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(json.dumps({"bundle_id": "x"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="data_origin"):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(
+        json.dumps({"data_origin": "unit_test_synthetic", "tables": []}), encoding="utf-8"
+    )
+    with pytest.raises(TypeError, match="JSON object"):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(
+        json.dumps({"data_origin": "unit_test_synthetic", "tables": {"bogus": {}}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="unknown modality"):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(
+        json.dumps(
+            {"data_origin": "unit_test_synthetic", "tables": {"tem": {"path": "tem.parquet"}}}
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="invalid manifest entry"):
+        read_fair_bundle(d, in_unit_test=True)
+
+    mp.write_text(
+        json.dumps(
+            {
+                "data_origin": "unit_test_synthetic",
+                "tables": {"tem": {"path": "tem.parquet", "sha256": "0" * 64}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(FileNotFoundError, match="missing parquet"):
+        read_fair_bundle(d, in_unit_test=True)

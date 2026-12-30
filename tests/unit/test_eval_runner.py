@@ -125,3 +125,62 @@ def test_injected_executor_is_used(tmp_path):
         [model], tasks_path=_write_tasks(tmp_path), output_dir=tmp_path / "r", executor=fake
     )
     assert len(calls) == len(TASKS) * 3
+
+
+def _build_passing_answer(task: dict):
+    grader = task["grader"]
+    ref = task["reference_answer"]
+    if grader in ("numeric_tolerance", "unit_check"):
+        out = {"value": ref["value"], "unit": ref["unit"]}
+        for key in ("radiation_source", "wavelength_angstrom"):
+            if key in ref:
+                out[key] = ref[key]
+        return out
+    if grader == "exact_enum":
+        return ref["value"]
+    if grader == "flag_assertion":
+        payload = {"checks": [{"check_name": ref["check_name"], "status": ref["status"]}]}
+        for key in ref.get("required_numeric_keys", ()):
+            payload[key] = ref[key]
+        for key, val in ref.items():
+            if isinstance(val, bool):
+                payload[key] = val
+        return payload
+    if grader == "ranked_list":
+        return {"ranking": list(ref["ranking"]), "scores": dict(ref["scores"])}
+    if grader == "refusal":
+        out = {
+            "verdict": ref["verdict"],
+            "provenance": ref["provenance"],
+            "unqualified_verdict_allowed": ref["unqualified_verdict_allowed"],
+        }
+        if ref.get("require_check"):
+            out["checks"] = [{"check_name": ref["check_name"], "status": ref["status"]}]
+        if "refused" in ref:
+            out["refused"] = ref["refused"]
+        if "hyperthermia_provenance" in ref:
+            out["hyperthermia_provenance"] = ref["hyperthermia_provenance"]
+        return out
+    if grader == "composite":
+        return {sub["response_key"]: _build_passing_answer(sub) for sub in ref["subtasks"]}
+    return ref
+
+
+def test_recorded_replay_grades_all_20_real_tasks_end_to_end(tmp_path):
+    """Replay reference answers vs wrong answers across all 20 YAML tasks offline."""
+    tasks = runner.load_tasks()
+    assert len(tasks) == 20
+    by_prompt = {t["prompt"]: t for t in tasks}
+    model = runner.load_public_models()[0]["id"]
+
+    def _ref_executor(model_id, ablation, prompt, temperature):
+        return _build_passing_answer(by_prompt[prompt])
+
+    def _wrong_executor(model_id, ablation, prompt, temperature):
+        return "completely wrong answer 9999999"
+
+    ok_report = runner.run_eval([model], output_dir=tmp_path / "ok", executor=_ref_executor)
+    bad_report = runner.run_eval([model], output_dir=tmp_path / "bad", executor=_wrong_executor)
+    assert len(ok_report["results"]) == 20 * len(runner.ABLATIONS)
+    assert all(r["passed"] is True for r in ok_report["results"])
+    assert all(r["passed"] is False for r in bad_report["results"])

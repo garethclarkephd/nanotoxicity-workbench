@@ -54,6 +54,18 @@ jobs:
       - name: Tutorial HTML export smoke
         run: uv run marimo export html tutorials/01_core_shell_sterics.py -o "${RUNNER_TEMP:-/tmp}/01_core_shell_sterics.html"
 
+      - name: Wheel smoke test (outside repo checkout)
+        run: |
+          WHEEL_DIR="${RUNNER_TEMP:-/tmp}/nanotox-wheel"
+          rm -rf "$WHEEL_DIR"
+          uv build --wheel --out-dir "$WHEEL_DIR"
+          WHEEL_PATH=$(ls "$WHEEL_DIR"/nanotoxicity_workbench-*.whl | head -n 1)
+          (
+            cd "${RUNNER_TEMP:-/tmp}"
+            uv run --no-project --with "$WHEEL_PATH" python -c "from nanotox_workbench.toxicity.aop import build_oecd_aop_graph, load_aop_wiki_refs; cat = load_aop_wiki_refs(); assert cat.verified_on; g = build_oecd_aop_graph(); assert len(g.nodes) == 15; assert g.pathway_refs['fenton_ros_cytotoxicity']"
+            uv run --no-project --with "$WHEEL_PATH" nanotox fetch --all --manifest "${RUNNER_TEMP:-/tmp}/nonexistent.yaml" >/dev/null 2>&1; test $? -eq 2
+          )
+
       - name: Hygiene scan
         run: |
           uv run python - <<'PY'

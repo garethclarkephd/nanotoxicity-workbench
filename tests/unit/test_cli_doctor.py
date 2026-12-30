@@ -490,3 +490,33 @@ def test_fetch_cleans_up_partial_file_on_replace_failure(tmp_path, monkeypatch, 
     assert rc == 1
     assert "disk full" in capsys.readouterr().out
     assert list(cache.iterdir()) == []
+
+
+def test_nanotox_console_script_subprocess(tmp_path):
+    import shutil
+    import subprocess
+
+    exe = shutil.which("nanotox")
+    if exe is None:
+        pytest.skip("nanotox console script not on PATH")
+
+    proc = subprocess.run(
+        [exe, "doctor", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert proc.returncode == 0, proc.stderr
+    payload = json.loads(proc.stdout.strip())
+    assert payload["status"] == "pass"
+
+    missing = subprocess.run(
+        [exe, "fetch", "--all", "--manifest", str(tmp_path / "absent.yaml")],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+    assert missing.returncode == 2
+    assert "cannot read manifest" in missing.stderr

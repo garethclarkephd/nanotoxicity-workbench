@@ -468,3 +468,69 @@ def test_v10_corona_screen_interface_offline_electrostatics(
     assert result.electrostatics.sign_flipped is True
     assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
     assert len(result.verification_checks) == 4
+
+
+def test_corona_cache_prefer_source_subdirs_and_v4_fallback(tmp_path: Path) -> None:
+    """Exercise prefer_source, afdb/ and pdb/ subdirectories, and v4/unknown-ID fallbacks."""
+    from nanotox_workbench.corona.interface import lookup_structure_cache
+
+    afdb_dir = tmp_path / "afdb"
+    afdb_dir.mkdir()
+    afdb_file = afdb_dir / "AF-Q99999-F1-model_v6.cif"
+    afdb_file.write_bytes(b"data_unknown_afdb\n")
+    hit_afdb = lookup_structure_cache("Q99999", tmp_path, prefer_source="afdb")
+    assert hit_afdb.available is True
+    assert hit_afdb.source_kind == "afdb"
+
+    pdb_dir = tmp_path / "pdb"
+    pdb_dir.mkdir()
+    pdb_file = pdb_dir / "9XYZ.pdb"
+    pdb_file.write_bytes(b"HEADER TEST\n")
+    hit_pdb = lookup_structure_cache("9xyz", tmp_path, prefer_source="pdb")
+    assert hit_pdb.available is True
+    assert hit_pdb.source_kind == "pdb"
+
+    v4_file = tmp_path / "AF-Q88888-F1-model_v4.cif"
+    v4_file.write_bytes(b"data_v4\n")
+    hit_v4 = lookup_structure_cache("AF-Q88888-F1", tmp_path)
+    assert hit_v4.available is True
+    assert hit_v4.file_path == v4_file.resolve()
+
+
+def test_corona_charge_spec_validation_and_ph50_zeta_reversal() -> None:
+    """Reject ambiguous/partial charge specs and handle distinct NP zeta at pH 5.0."""
+    from nanotox_workbench.corona.interface import evaluate_ph_shift_electrostatics
+
+    with pytest.raises(ValueError, match="exactly one"):
+        evaluate_ph_shift_electrostatics(
+            zeta_potential_mv=-20.0,
+            isoelectric_point=5.5,
+            protein_id="hsa",
+        )
+    with pytest.raises(ValueError, match="both protein_charge_ph_74"):
+        evaluate_ph_shift_electrostatics(
+            zeta_potential_mv=-20.0,
+            protein_charge_ph_74=-5.0,
+        )
+    with pytest.raises(ValueError, match="unknown serum corona protein_id"):
+        evaluate_ph_shift_electrostatics(
+            zeta_potential_mv=-20.0,
+            protein_id="not_a_protein",
+        )
+    with pytest.raises(ValueError, match="finite"):
+        evaluate_ph_shift_electrostatics(
+            zeta_potential_mv=float("nan"),
+            protein_charge_ph_74=-5.0,
+            protein_charge_ph_50=2.0,
+        )
+
+    # Distinct NP zeta reversal at lysosomal pH 5.0 (-20 mV -> +10 mV)
+    cmp = evaluate_ph_shift_electrostatics(
+        zeta_potential_mv=-20.0,
+        zeta_potential_ph_50_mv=10.0,
+        protein_charge_ph_74=-5.0,
+        protein_charge_ph_50=-5.0,
+    )
+    assert cmp.physiological_ph_74.interaction_score < 0.0
+    assert cmp.lysosomal_ph_50.interaction_score > 0.0
+    assert cmp.sign_flipped is True
