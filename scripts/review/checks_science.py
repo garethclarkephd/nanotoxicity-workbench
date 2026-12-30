@@ -716,7 +716,7 @@ def no_aopwiki_ids(ctx: Context) -> Result:
         )
 
     verified_ids = verified_aops | verified_events
-    id_pattern = _re.compile(r"\b(AOP|Event):\s*(\d+)\b", _re.IGNORECASE)
+    id_pattern = _re.compile(r"\b(AOP|Event|KE|MIE):\s*(\d+)\b", _re.IGNORECASE)
     url_pattern = _re.compile(r"aopwiki\.org/(aops|events)/(\d+)\b", _re.IGNORECASE)
 
     targets: list = [ctx.path("README.md"), ctx.path("NOTICE")]
@@ -724,6 +724,8 @@ def no_aopwiki_ids(ctx: Context) -> Result:
     targets.extend(sorted(ctx.repo.glob("docs/**/*.md")))
     targets.extend(sorted(ctx.repo.glob("skills/**/*.md")))
     targets.extend(sorted(ctx.repo.glob("tutorials/**/*.py")))
+    targets.extend(sorted(ctx.repo.glob("tutorials/**/*.ipynb")))
+    targets.extend(sorted(ctx.repo.glob("evals/**/*.yaml")))
 
     unverified_hits: list[str] = []
     seen_verified: set[str] = set()
@@ -738,7 +740,8 @@ def no_aopwiki_ids(ctx: Context) -> Result:
             num = idx + 1
             found: list[str] = []
             for kind, digits in id_pattern.findall(line):
-                canonical = f"{'AOP' if kind.lower() == 'aop' else 'Event'}:{digits}"
+                prefix = "AOP" if kind.lower() == "aop" else "Event"
+                canonical = f"{prefix}:{digits}"
                 found.append(canonical)
             for kind, digits in url_pattern.findall(line):
                 canonical = f"{'AOP' if kind.lower() == 'aops' else 'Event'}:{digits}"

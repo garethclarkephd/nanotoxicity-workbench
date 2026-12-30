@@ -93,9 +93,9 @@ def referenced_assets_tracked(ctx: Context) -> Result:
     return Result(PASS, f"all {checked} relative link targets tracked")
 
 
-@check("0.3", S0, "No unmerged branches holding work master claims as done")
+@check("0.3", S0, "No unmerged branches holding work main claims as done")
 def unmerged_branches(ctx: Context) -> Result:
-    default = "master" if ctx.git("rev-parse", "--verify", "master").strip() else "main"
+    default = "main" if ctx.git("rev-parse", "--verify", "main").strip() else "master"
     raw = ctx.git("branch", "--no-merged", default, "--format=%(refname:short)|%(contents:subject)")
     branches = [ln for ln in raw.strip().splitlines() if ln.strip()]
     worktrees = [ln for ln in ctx.git("worktree", "list").splitlines() if ln.strip()]
@@ -574,7 +574,7 @@ def hygiene_full_tree(ctx: Context) -> Result:
 def commit_style(ctx: Context) -> Result:
     log = [ln for ln in ctx.git("log", "--format=%s").splitlines() if ln.strip()]
     pattern = re.compile(
-        r"^(feat|fix|docs|chore|perf|refactor|test|ci|build|data|style)(\([^)]+\))?: "
+        r"^((feat|fix|docs|chore|perf|refactor|test|ci|build|data|style)(\([^)]+\))?: |Merge )"
     )
     offenders = [s for s in log if not pattern.match(s)]
     evidence = [f"{len(log)} commits, {len(offenders)} off-pattern"] + offenders[:10]

@@ -3,7 +3,7 @@
 Contributions are accepted under the repository's dual licence:
 
 - **Code** (`src/`, `tests/`, `evals/graders/`, `evals/runner.py`, `scripts/`): [Apache License 2.0](LICENSE).
-- **Documentation, tutorials, figures, and evaluation task definitions** (`docs/`, `tutorials/`, `assets/`, `evals/tasks/`): CC-BY-4.0.
+- **Documentation, tutorials, figures, and evaluation task definitions** (`docs/`, `tutorials/`, `assets/`, `evals/tasks/`): [CC-BY-4.0](LICENSE-CC-BY-4.0).
 
 See [NOTICE](NOTICE) for full attribution and licence scope.
 

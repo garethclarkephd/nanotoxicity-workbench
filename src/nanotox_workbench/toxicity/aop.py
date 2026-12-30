@@ -163,7 +163,7 @@ def _load_aop_wiki_refs_cached(resolved_path: Path) -> AOPWikiCatalog:
                 msg = f"AOP entry in pathway {pathway_name!r} requires integer 'aop_id'"
                 raise TypeError(msg)
             lic = aop.get("license")
-            if isinstance(lic, str):
+            if isinstance(lic, str) and lic.strip():
                 lic_clean = lic.strip()
                 if lic_clean.lower() in excluded_licenses:
                     msg = f"AOP:{aop_id} uses excluded licence {lic!r}"
@@ -172,6 +172,9 @@ def _load_aop_wiki_refs_cached(resolved_path: Path) -> AOPWikiCatalog:
                     msg = f"AOP:{aop_id} licence {lic!r} is not in allowed_licenses"
                     raise ValueError(msg)
                 pathway_licenses.add(lic_clean)
+            elif allowed_licenses:
+                msg = f"AOP:{aop_id} must declare a licence in allowed_licenses"
+                raise ValueError(msg)
             validated_aops.append(
                 AOPWikiRef(
                     ref_id=f"AOP:{aop_id}",

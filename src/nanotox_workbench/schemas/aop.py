@@ -109,8 +109,10 @@ class AOPWikiRef(BaseModel):
             if self.ref_id.startswith("AOP:")
             else "https://aopwiki.org/events/"
         )
-        if not self.url.startswith(expected_prefix):
-            msg = f"URL {self.url!r} for {self.ref_id!r} must start with {expected_prefix!r}"
+        numeric_id = self.ref_id.split(":", 1)[1]
+        expected_url = f"{expected_prefix}{numeric_id}"
+        if self.url != expected_url:
+            msg = f"URL {self.url!r} for {self.ref_id!r} must equal {expected_url!r}"
             raise ValueError(msg)
         return self
 

@@ -632,11 +632,21 @@ def test_aop_wiki_ref_rejects_all_rights_reserved_and_malformed_ids(tmp_path: Pa
                 verified_on="2026-12-30",
             )
 
-    with pytest.raises(ValidationError, match="must start with"):
+    with pytest.raises(ValidationError, match="must equal"):
         AOPWikiRef(
             ref_id="AOP:331",
             title="Wrong URL prefix",
             url="https://aopwiki.org/events/331",
+            license="CC BY-SA",
+            mapping_type=AOPWikiMappingType.PARTIAL,
+            verified_on="2026-12-30",
+        )
+
+    with pytest.raises(ValidationError, match="must equal"):
+        AOPWikiRef(
+            ref_id="AOP:331",
+            title="Mismatched numeric ID",
+            url="https://aopwiki.org/aops/999",
             license="CC BY-SA",
             mapping_type=AOPWikiMappingType.PARTIAL,
             verified_on="2026-12-30",
@@ -671,6 +681,33 @@ pathways:
     )
     with pytest.raises(ValueError, match="excluded licence"):
         load_aop_wiki_refs(bad_manifest)
+
+    missing_lic_manifest = tmp_path / "missing_lic.yaml"
+    missing_lic_manifest.write_text(
+        """
+schema_version: 1
+verified_on: "2026-12-30"
+source:
+  citation_format: "AOP-Wiki"
+citation_policy:
+  allowed_licenses: ["CC BY-SA"]
+  excluded_licenses: ["All Rights Reserved"]
+pathways:
+  demo:
+    mapping_type: partial
+    aops:
+      - aop_id: 331
+        title: "Missing licence"
+        url: "https://aopwiki.org/aops/331"
+        oecd_status: "Under Review"
+        license: null
+    events: []
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="must declare a licence"):
+        load_aop_wiki_refs(missing_lic_manifest)
 
 
 def test_markdown_and_mermaid_render_verified_aop_wiki_section() -> None:
