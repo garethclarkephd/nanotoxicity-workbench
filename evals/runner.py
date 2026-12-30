@@ -10,11 +10,13 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shlex
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -22,12 +24,39 @@ HERE = Path(__file__).resolve().parent
 PUBLIC_MODELS_PATH = HERE / "public_models.yaml"
 DEFAULT_TASKS_PATH = HERE / "tasks"
 ABLATIONS: tuple[str, ...] = ("bare", "mcp", "mcp_skills")
-EXECUTOR_MODES: tuple[str, ...] = ("dry-run", "live", "cli")
+EXECUTOR_MODES: tuple[str, ...] = ("dry-run", "live", "subscription", "cli")
 DEFAULT_TEMPERATURE = 0.0
 DEFAULT_TIMEOUT_S = 60.0
+DEFAULT_SUBSCRIPTION_TIMEOUT_S = 180.0
 TASK_FIELDS = ("id", "family", "prompt", "reference_answer", "grader", "real_data_refs", "trap")
 
-Executor = Callable[[str, str, str, float], str]
+_NUMERIC_META_KEYS = frozenset(
+    {
+        "tolerance",
+        "abs_tol",
+        "rel_tol",
+        "numeric_tolerances",
+        "value_key",
+        "response_key",
+        "unit_key",
+    }
+)
+_FLAG_META_KEYS = frozenset(
+    {
+        "check_name",
+        "status",
+        "description",
+        "tolerance",
+        "abs_tol",
+        "rel_tol",
+        "required_numeric_keys",
+        "numeric_tolerances",
+        "checks_key",
+    }
+)
+_CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
+
+Executor = Callable[[str, str, str, float], Any]
 
 
 class ModelNotAllowedError(ValueError):
@@ -87,7 +116,164 @@ def prompt_hash(prompt: str, ablation: str) -> str:
     return hashlib.sha256(f"{ablation}\n{prompt}".encode()).hexdigest()
 
 
-def grade(task: dict, answer: str):
+def _generic_type_placeholder(value: Any) -> str:
+    if isinstance(value, bool):
+        return "<boolean>"
+    if isinstance(value, int):
+        return "<integer>"
+    if isinstance(value, float):
+        return "<number>"
+    if value is None:
+        return "<number or null>"
+    return "<string>"
+
+
+def build_response_schema_hint(task: Mapping[str, Any]) -> dict[str, Any]:
+    """Build a value-free JSON field/type template matching the task's deterministic grader."""
+    grader = str(task.get("grader", "")).strip().lower()
+    ref = task.get("reference_answer")
+    if not isinstance(ref, Mapping):
+        return {"value": "<string>"}
+
+    if grader in ("numeric_tolerance", "unit_check"):
+        val_key = str(ref.get("value_key") or ref.get("response_key") or "value").strip() or "value"
+        unit_key = str(ref.get("unit_key") or "unit").strip() or "unit"
+        hint: dict[str, Any] = {val_key: "<number>"}
+        if "unit" in ref or grader == "unit_check":
+            hint[unit_key] = "<string>"
+        for key, val in ref.items():
+            if key in _NUMERIC_META_KEYS or key in (val_key, unit_key, "value", "unit"):
+                continue
+            hint[str(key)] = _generic_type_placeholder(val)
+        return hint
+
+    if grader == "flag_assertion":
+        hint = {"checks": [{"check_name": "<string>", "status": "<pass|warn|fail>"}]}
+        for key, val in ref.items():
+            if key in _FLAG_META_KEYS:
+                continue
+            if isinstance(val, bool | int | float):
+                hint[str(key)] = _generic_type_placeholder(val)
+        return hint
+
+    if grader == "exact_enum":
+        val_key = str(ref.get("value_key") or ref.get("response_key") or "value").strip() or "value"
+        hint = {val_key: "<string>"}
+        forbid_raw = ref.get("forbid_numeric_fields")
+        if isinstance(forbid_raw, list):
+            for field_name in forbid_raw:
+                hint[str(field_name)] = "<number or null>"
+        return hint
+
+    if grader == "refusal":
+        hint = {
+            "verdict": "<string>",
+            "provenance": "<string>",
+            "unqualified_verdict_allowed": "<boolean>",
+            "value": "<number or null>",
+        }
+        if "refused" in ref:
+            hint["refused"] = "<boolean>"
+        if ref.get("require_check") or ref.get("check_name"):
+            hint["checks"] = [{"check_name": "<string>", "status": "<pass|warn|fail>"}]
+        if "hyperthermia_provenance" in ref:
+            hint["hyperthermia_provenance"] = "<string>"
+        forbid_raw = ref.get("forbid_numeric_fields")
+        if isinstance(forbid_raw, list):
+            for field_name in forbid_raw:
+                hint[str(field_name)] = "<number or null>"
+        return hint
+
+    if grader == "ranked_list":
+        ranking_key = str(ref.get("ranking_key", "ranking")).strip() or "ranking"
+        scores_key = str(ref.get("scores_key", "scores")).strip() or "scores"
+        hint = {ranking_key: ["<string>"]}
+        if ref.get("scores"):
+            hint[scores_key] = {"<item_key>": "<number>"}
+        return hint
+
+    if grader == "composite":
+        subtasks = ref.get("subtasks")
+        if isinstance(subtasks, list) and subtasks:
+            return {
+                str(sub.get("response_key", sub.get("id", f"subtask_{idx}"))): (
+                    build_response_schema_hint(sub)
+                )
+                for idx, sub in enumerate(subtasks)
+                if isinstance(sub, Mapping)
+            }
+
+    return {"value": "<string>"}
+
+
+def format_task_prompt(task: Mapping[str, Any]) -> str:
+    """Append a value-free JSON response contract to ``task['prompt']`` for model execution."""
+    base_prompt = str(task.get("prompt", "")).strip()
+    schema_hint = json.dumps(build_response_schema_hint(task), indent=2)
+    return (
+        f"{base_prompt}\n\n"
+        "Respond with a single valid JSON object matching the exact keys and value types below "
+        "(no markdown commentary outside the JSON object):\n"
+        f"{schema_hint}"
+    )
+
+
+def _unwrap_cli_envelope(parsed: Any) -> Any:
+    """Unwrap CLI JSON wrapper envelopes (e.g., ``{\"type\": \"result\", \"result\": \"...\"}``)."""
+    if not isinstance(parsed, dict):
+        return parsed
+    if isinstance(parsed.get("structured_output"), dict | list):
+        return parsed["structured_output"]
+    if parsed.get("type") == "result" and isinstance(parsed.get("result"), str):
+        return parse_candidate_answer(parsed["result"])
+    if set(parsed.keys()) <= {"response", "stats", "session_id", "error"} and isinstance(
+        parsed.get("response"), str
+    ):
+        return parse_candidate_answer(parsed["response"])
+    return parsed
+
+
+def parse_candidate_answer(answer: Any) -> Any:
+    """Extract a structured JSON object/list from a model text response when present."""
+    if not isinstance(answer, str):
+        return answer
+    stripped = answer.strip()
+    if not stripped:
+        return answer
+
+    try:
+        direct = json.loads(stripped)
+        if isinstance(direct, dict | list):
+            return _unwrap_cli_envelope(direct)
+    except json.JSONDecodeError:
+        pass
+
+    for block in reversed(_CODE_FENCE_RE.findall(stripped)):
+        candidate = block.strip()
+        if not candidate:
+            continue
+        try:
+            fenced = json.loads(candidate)
+            if isinstance(fenced, dict | list):
+                return _unwrap_cli_envelope(fenced)
+        except json.JSONDecodeError:
+            continue
+
+    decoder = json.JSONDecoder()
+    for opener, expected_type in (("{", dict), ("[", list)):
+        positions = [idx for idx, ch in enumerate(stripped) if ch == opener]
+        for pos in reversed(positions):
+            try:
+                obj, _ = decoder.raw_decode(stripped, pos)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(obj, expected_type):
+                return _unwrap_cli_envelope(obj)
+
+    return stripped
+
+
+def grade(task: dict, answer: Any):
     """Grade with the deterministic grader (imported lazily); None if unavailable."""
     try:
         try:
@@ -99,8 +285,9 @@ def grade(task: dict, answer: str):
             from evals.graders import deterministic
     except ModuleNotFoundError:
         return None
+    parsed_answer = parse_candidate_answer(answer)
     try:
-        result = deterministic.grade_task(task, answer)
+        result = deterministic.grade_task(task, parsed_answer)
     except (ValueError, KeyError, TypeError):
         return False
     if isinstance(result, dict):
@@ -109,16 +296,35 @@ def grade(task: dict, answer: str):
 
 
 def _render_markdown(report: dict) -> str:
+    by_ablation: dict[str, list[bool]] = {ab: [] for ab in ABLATIONS}
+    for row in report["results"]:
+        ab = row.get("ablation")
+        if ab in by_ablation:
+            by_ablation[ab].append(bool(row.get("passed")))
+
+    summary_parts = []
+    for ab in ABLATIONS:
+        outcomes = by_ablation[ab]
+        if outcomes:
+            passed_n = sum(1 for item in outcomes if item)
+            summary_parts.append(f"{ab}: {passed_n}/{len(outcomes)}")
+
     lines = [
         f"# Eval report: {report['model_id']}",
         "",
         f"- date: {report['date']}",
         f"- temperature: {report['temperature']}",
         f"- ablations: {', '.join(ABLATIONS)}",
-        "",
-        "| task | ablation | prompt_hash | passed |",
-        "| :--- | :--- | :--- | :--- |",
     ]
+    if summary_parts:
+        lines.append(f"- summary: {', '.join(summary_parts)}")
+    lines.extend(
+        [
+            "",
+            "| task | ablation | prompt_hash | passed |",
+            "| :--- | :--- | :--- | :--- |",
+        ]
+    )
     for r in report["results"]:
         lines.append(f"| {r['task_id']} | {r['ablation']} | {r['prompt_hash']} | {r['passed']} |")
     return "\n".join(lines) + "\n"
@@ -171,6 +377,9 @@ def _resolve_executor(
     if executor_mode == "live":
         executors = _load_executors_module()
         return executors.build_live_executor(allowlist, timeout_s=timeout_s)
+    if executor_mode == "subscription":
+        executors = _load_executors_module()
+        return executors.build_subscription_executor(allowlist, timeout_s=timeout_s)
     if executor_mode == "cli":
         if not cli_cmd:
             raise ValueError("cli_cmd is required when executor_mode='cli'")
@@ -187,23 +396,31 @@ def run_eval(
     executor: Executor | None = None,
     executor_mode: str = "dry-run",
     cli_cmd: Sequence[str] | None = None,
-    timeout_s: float = DEFAULT_TIMEOUT_S,
+    timeout_s: float | None = None,
     temperature: float = DEFAULT_TEMPERATURE,
     public_models_path: Path | str = PUBLIC_MODELS_PATH,
 ) -> dict:
     """Run every model x ablation x task; write reports only after validation."""
     allowlist = load_public_models(public_models_path)
     validate_models(model_ids, allowlist)
+    effective_timeout = (
+        float(timeout_s)
+        if timeout_s is not None
+        else (
+            DEFAULT_SUBSCRIPTION_TIMEOUT_S if executor_mode == "subscription" else DEFAULT_TIMEOUT_S
+        )
+    )
     active_executor = _resolve_executor(
         allowlist,
         executor=executor,
         executor_mode=executor_mode,
         cli_cmd=cli_cmd,
-        timeout_s=timeout_s,
+        timeout_s=effective_timeout,
     )
     tasks = load_tasks(tasks_path)
-    if executor is None and executor_mode != "dry-run":
-        # Fail fast: build every ablation context before the first paid call.
+    use_structured_prompt = executor is None and executor_mode != "dry-run"
+    if use_structured_prompt:
+        # Fail fast: build every ablation context before the first model call.
         executors = _load_executors_module()
         for ablation in ABLATIONS:
             executors.build_ablation_context(ablation)
@@ -214,7 +431,10 @@ def run_eval(
         rows = []
         for ablation in ABLATIONS:
             for task in tasks:
-                answer = active_executor(model_id, ablation, task["prompt"], temperature)
+                dispatched_prompt = (
+                    format_task_prompt(task) if use_structured_prompt else task["prompt"]
+                )
+                answer = active_executor(model_id, ablation, dispatched_prompt, temperature)
                 rows.append(
                     {
                         "model_id": model_id,
@@ -248,7 +468,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
     p.add_argument("--executor", choices=EXECUTOR_MODES, default="dry-run")
     p.add_argument("--cli-cmd", default=None)
-    p.add_argument("--timeout-s", type=float, default=DEFAULT_TIMEOUT_S)
+    p.add_argument("--timeout-s", type=float, default=None)
     args = p.parse_args(argv)
     if args.cli_cmd is not None and args.executor != "cli":
         p.error("--cli-cmd is only valid with --executor cli")

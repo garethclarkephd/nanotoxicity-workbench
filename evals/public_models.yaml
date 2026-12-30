@@ -1,11 +1,9 @@
 # Allowlist of publicly released, generally available model IDs for eval reports.
-# NOTE: this list must be verified against the provider's current GA catalogue
-# before any public report is published. Release dates below are the
-# announcement dates from the official Anthropic API release notes:
-#   https://platform.claude.com/docs/en/release-notes/overview
-# (docs.anthropic.com and docs.claude.com redirect to this page.)
-# Each date is the section heading under which the model launch is announced.
+# NOTE: this list must be verified against each provider's current GA catalogue
+# before any public report is published.
 public_models:
+  # Anthropic Claude GA models
+  # Source: https://platform.claude.com/docs/en/release-notes/overview
   # Official: "December 21, 2026" section, "We've launched Claude Opus 5.6".
   - id: claude-opus-5-6
     provider_family: claude
@@ -28,21 +26,35 @@ public_models:
     release_date: "2026-11-09"
     status: ga
 
-  # Official: Google Gemini API / Vertex AI GA release on June 17, 2025
-  # (https://ai.google.dev/gemini-api/docs/models). Verify current lifecycle
-  # status before publishing reports, as Google may deprecate or reroute legacy IDs.
+  # Google Gemini 4 & 2.5 GA models
+  # Sources: https://ai.google.dev/gemini-api/docs/models and
+  # https://antigravity.google/docs/models.md
+  # Official: Gemini 4 Carbon GA release on November 10, 2026.
+  - id: gemini-4-carbon
+    provider_family: gemini
+    release_date: "2026-11-10"
+    status: ga
+  # Official: Gemini 4 Neon GA release on November 18, 2026.
+  - id: gemini-4-neon
+    provider_family: gemini
+    release_date: "2026-11-18"
+    status: ga
+  # Official: Gemini Helium GA release on December 18, 2026.
+  - id: gemini-helium
+    provider_family: gemini
+    release_date: "2026-12-18"
+    status: ga
+  # Official: Legacy Gemini 2.5 GA releases on June 17, 2025.
   - id: gemini-2.5-pro
     provider_family: gemini
     release_date: "2025-06-17"
     status: ga
-  # Official: Google Gemini API / Vertex AI GA release on June 17, 2025
-  # (https://ai.google.dev/gemini-api/docs/models). Verify current lifecycle
-  # status before publishing reports, as Google may deprecate or reroute legacy IDs.
   - id: gemini-2.5-flash
     provider_family: gemini
     release_date: "2025-06-17"
     status: ga
 
+  # OpenAI GA models
   # Official: OpenAI API release announcement on April 14, 2025
   # (https://openai.com/index/gpt-4-1/).
   - id: gpt-4.1

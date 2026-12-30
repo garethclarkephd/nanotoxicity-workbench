@@ -203,6 +203,9 @@ def test_public_models_includes_verified_providers():
         "claude-sonnet-5-6": "claude",
         "claude-haiku-5-5": "claude",
         "claude-fable-5-2": "claude",
+        "gemini-4-carbon": "gemini",
+        "gemini-4-neon": "gemini",
+        "gemini-helium": "gemini",
         "gemini-2.5-pro": "gemini",
         "gemini-2.5-flash": "gemini",
         "gpt-4.1": "openai",
@@ -212,7 +215,7 @@ def test_public_models_includes_verified_providers():
     for model_id, family in expected.items():
         assert by_id[model_id]["provider_family"] == family
         assert by_id[model_id]["status"] == "ga"
-    forbidden = {"gemini-4-neon", "gemini-helium", "gemini-4-carbon"}
+    forbidden = {"gemini-pro-orchestrator-neon", "gemini-pro-orchestrator", "unlisted-internal"}
     assert forbidden.isdisjoint(by_id)
 
 
@@ -618,3 +621,274 @@ def test_audit_fixes_cli_model_id_and_stderr_redaction_and_cli_cmd_misuse(monkey
             ["--models", "gpt-4.1", "--output-dir", "x", "--cli-cmd", "tool", "--executor", "live"]
         )
     assert "only valid with --executor cli" in capsys.readouterr().err
+
+
+def _collect_hint_leaves(node) -> list[str]:
+    if isinstance(node, dict):
+        leaves: list[str] = []
+        for v in node.values():
+            leaves.extend(_collect_hint_leaves(v))
+        return leaves
+    if isinstance(node, list):
+        leaves = []
+        for item in node:
+            leaves.extend(_collect_hint_leaves(item))
+        return leaves
+    return [str(node)]
+
+
+def test_value_free_schema_hints_and_string_json_grading_all_20_tasks():
+    tasks = runner.load_tasks()
+    assert len(tasks) == 20
+    forbidden_answer_tokens = (
+        "41.3937",
+        "0.4431",
+        "0.3055",
+        "0.7929",
+        "rejected_pre_split_scaling",
+        "out_of_domain",
+        "not_modeled",
+        "6.5302",
+        "-115.0",
+        "15.0545",
+    )
+    for task in tasks:
+        hint = runner.build_response_schema_hint(task)
+        leaves = _collect_hint_leaves(hint)
+        assert leaves
+        # Every leaf must be a generic <...> type placeholder, never a reference value.
+        for leaf in leaves:
+            assert leaf.startswith("<") and leaf.endswith(">"), (task["id"], leaf)
+        hint_blob = json.dumps(hint)
+        for token in forbidden_answer_tokens:
+            assert token not in hint_blob
+
+        passing_obj = _build_passing_answer(task)
+        passing_payload = {"value": passing_obj} if isinstance(passing_obj, str) else passing_obj
+        raw_json = json.dumps(passing_payload)
+        fenced_prose = f"Reasoning summary.\n```json\n{raw_json}\n```\nDone."
+        cli_envelope = json.dumps({"type": "result", "result": fenced_prose})
+
+        assert runner.grade(task, raw_json) is True, task["id"]
+        assert runner.grade(task, fenced_prose) is True, task["id"]
+        assert runner.grade(task, cli_envelope) is True, task["id"]
+
+        trap_payload = (
+            {"value": task["trap"]} if not isinstance(task["trap"], dict) else task["trap"]
+        )
+        assert runner.grade(task, json.dumps(trap_payload)) is False, task["id"]
+
+
+def test_http_executors_execute_inprocess_mcp_tool_loops():
+    executors = _load_executors()
+
+    # 1. Real in-process MCP tool call sanity check (XRD Co vs Cu mismatch).
+    tool_json = executors._call_mcp_tool_inprocess(
+        "qc_characterization_bundle",
+        {"xrd_observed_two_theta_deg": 41.3937, "xrd_declared_source": "cu_kalpha"},
+    )
+    parsed_tool = json.loads(tool_json)
+    assert parsed_tool["checks"][0]["check_name"] == "xrd_wavelength_consistency"
+    assert parsed_tool["checks"][0]["status"] == "fail"
+
+    # 2. Anthropic multi-turn tool_use -> tool_result -> final JSON text.
+    anth_payloads: list[dict] = []
+
+    def _anth_loop(url, headers, body, timeout_s):
+        req = json.loads(body.decode("utf-8"))
+        anth_payloads.append(req)
+        if len(anth_payloads) == 1:
+            return (
+                200,
+                json.dumps(
+                    {
+                        "stop_reason": "tool_use",
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "tu_1",
+                                "name": "qc_characterization_bundle",
+                                "input": {
+                                    "xrd_observed_two_theta_deg": 41.3937,
+                                    "xrd_declared_source": "cu_kalpha",
+                                },
+                            }
+                        ],
+                    }
+                ).encode("utf-8"),
+            )
+        return (
+            200,
+            json.dumps(
+                {"stop_reason": "end_turn", "content": [{"type": "text", "text": '{"ok": true}'}]}
+            ).encode("utf-8"),
+        )
+
+    anth = executors.AnthropicMessagesExecutor(api_key="k-anth", transport=_anth_loop)
+    assert anth("claude-sonnet-5-6", "mcp", "check xrd", 0.0) == '{"ok": true}'
+    assert len(anth_payloads) == 2
+    assert len(anth_payloads[0]["tools"]) == 10
+    tool_result_msg = anth_payloads[1]["messages"][-1]
+    assert tool_result_msg["content"][0]["type"] == "tool_result"
+    assert "xrd_wavelength_consistency" in tool_result_msg["content"][0]["content"]
+
+    # 3. Gemini multi-turn functionCall -> functionResponse -> final JSON text.
+    gem_payloads: list[dict] = []
+
+    def _gem_loop(url, headers, body, timeout_s):
+        req = json.loads(body.decode("utf-8"))
+        gem_payloads.append(req)
+        if len(gem_payloads) == 1:
+            return (
+                200,
+                json.dumps(
+                    {
+                        "candidates": [
+                            {
+                                "content": {
+                                    "role": "model",
+                                    "parts": [
+                                        {
+                                            "functionCall": {
+                                                "name": "analyze_np_geometry",
+                                                "args": {"core_radii_nm": [6.0]},
+                                            }
+                                        }
+                                    ],
+                                }
+                            }
+                        ]
+                    }
+                ).encode("utf-8"),
+            )
+        return (
+            200,
+            json.dumps(
+                {"candidates": [{"content": {"parts": [{"text": '{"value": 0.5}'}]}}]}
+            ).encode("utf-8"),
+        )
+
+    gem = executors.GeminiGenerateContentExecutor(api_key="k-gem", transport=_gem_loop)
+    assert gem("gemini-4-neon", "mcp", "compute sav", 0.0) == '{"value": 0.5}'
+    assert len(gem_payloads) == 2
+    assert len(gem_payloads[0]["tools"][0]["functionDeclarations"]) == 10
+    fn_resp = gem_payloads[1]["contents"][-1]["parts"][0]["functionResponse"]
+    assert fn_resp["name"] == "analyze_np_geometry"
+    assert "sav" in fn_resp["response"]
+
+    # 4. OpenAI multi-turn tool_calls -> role='tool' -> final JSON text.
+    oai_payloads: list[dict] = []
+
+    def _oai_loop(url, headers, body, timeout_s):
+        req = json.loads(body.decode("utf-8"))
+        oai_payloads.append(req)
+        if len(oai_payloads) == 1:
+            return (
+                200,
+                json.dumps(
+                    {
+                        "choices": [
+                            {
+                                "message": {
+                                    "role": "assistant",
+                                    "content": None,
+                                    "tool_calls": [
+                                        {
+                                            "id": "call_1",
+                                            "type": "function",
+                                            "function": {
+                                                "name": "analyze_np_geometry",
+                                                "arguments": '{"core_radii_nm": [6.0]}',
+                                            },
+                                        }
+                                    ],
+                                }
+                            }
+                        ]
+                    }
+                ).encode("utf-8"),
+            )
+        return (
+            200,
+            json.dumps({"choices": [{"message": {"content": '{"value": 0.5}'}}]}).encode("utf-8"),
+        )
+
+    oai = executors.OpenAIChatCompletionsExecutor(api_key="k-oai", transport=_oai_loop)
+    assert oai("gpt-4.1", "mcp", "compute sav", 0.0) == '{"value": 0.5}'
+    assert len(oai_payloads) == 2
+    assert len(oai_payloads[0]["tools"]) == 10
+    assert oai_payloads[1]["messages"][-1]["role"] == "tool"
+
+
+def test_subscription_cli_executor_isolates_claude_and_agy_across_ablations():
+    import subprocess
+
+    executors = _load_executors()
+    calls: list[dict] = []
+
+    def _spy_runner(argv, **kwargs):
+        cwd_path = Path(kwargs["cwd"])
+        assert cwd_path.is_dir()
+        assert cwd_path != ROOT
+        assert ROOT not in cwd_path.parents
+        agents_md = (
+            (cwd_path / "AGENTS.md").read_text(encoding="utf-8")
+            if (cwd_path / "AGENTS.md").is_file()
+            else ""
+        )
+        calls.append(
+            {
+                "argv": list(argv),
+                "cwd": cwd_path,
+                "input": kwargs.get("input"),
+                "has_claude_mcp": (cwd_path / "mcp_config.json").is_file(),
+                "has_agy_mcp": (
+                    cwd_path / ".agents" / "plugins" / "nanotox" / "mcp_config.json"
+                ).is_file(),
+                "agy_skill_count": len(
+                    list(
+                        (cwd_path / ".agents" / "plugins" / "nanotox" / "skills").glob("*/SKILL.md")
+                    )
+                ),
+                "agents_md": agents_md,
+            }
+        )
+        return subprocess.CompletedProcess(argv, 0, stdout='{"value": "not_modeled"}', stderr="")
+
+    sub_exec = executors.build_subscription_executor(
+        runner.load_public_models(),
+        runner=_spy_runner,
+    )
+
+    for model_id in ("claude-sonnet-5-6", "gemini-4-neon"):
+        for ablation in runner.ABLATIONS:
+            out = sub_exec(model_id, ablation, "Evaluate missing modality.", 0.0)
+            assert out == '{"value": "not_modeled"}'
+
+    assert len(calls) == 6
+    # Every temporary isolated directory must be cleaned up after execution.
+    for record in calls:
+        assert not record["cwd"].exists()
+        # Command line length must remain far below Win32's 32,767-char limit.
+        assert sum(len(tok) + 1 for tok in record["argv"]) < 4000
+
+    claude_bare, claude_mcp, claude_skills = calls[0], calls[1], calls[2]
+    assert claude_bare["argv"][0] == "claude"
+    assert "--tools=" in claude_bare["argv"]
+    assert not claude_bare["has_claude_mcp"]
+    assert "SKILL.md" not in (claude_bare["input"] or "")
+    assert claude_mcp["has_claude_mcp"]
+    assert "SKILL.md" not in (claude_mcp["input"] or "")
+    assert claude_skills["has_claude_mcp"]
+    assert "np-geometry-heterogeneity" in (claude_skills["input"] or "")
+
+    agy_bare, agy_mcp, agy_skills = calls[3], calls[4], calls[5]
+    assert agy_bare["argv"][0] == "agy"
+    assert not agy_bare["has_agy_mcp"]
+    assert agy_bare["agy_skill_count"] == 0
+    assert agy_mcp["has_agy_mcp"]
+    assert agy_mcp["agy_skill_count"] == 0
+    assert "np-geometry-heterogeneity" not in agy_mcp["agents_md"]
+    assert agy_skills["has_agy_mcp"]
+    assert agy_skills["agy_skill_count"] == 6
+    assert "np-geometry-heterogeneity" in agy_skills["agents_md"]

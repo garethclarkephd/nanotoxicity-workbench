@@ -242,7 +242,7 @@ Designed for 15–25 domain failure-mode tasks; 20 are implemented. Each task re
 - **Task split:** 12 tasks in `v01_tasks.yaml` and 8 tasks in `v10_tasks.yaml`.
 - **Model allowlist:** restricted to publicly released general-availability models listed in `evals/public_models.yaml` and enforced by `evals/runner.py`. Generated reports record model ID, run date, temperature, and prompt SHA-256 hash.
 - **Ablation conditions:** (A) bare model, (B) model + MCP tools, (C) model + MCP tools + `SKILL.md` skills.
-- **Deterministic grading:** checks numerical tolerances, units, X-ray wavelengths, required `VerificationCheck` flags, ranked orderings, and explicit OOD/missing-modality refusals without an LLM judge. Pluggable live adapters (`evals/executors.py`) support Anthropic, Gemini, OpenAI, and local CLI executors with `bare`, `mcp`, and `mcp_skills` context injection, while `evals/runner.py` defaults to `--executor dry-run` so local smoke runs make no API calls and emit no benchmark scores.
+- **Deterministic grading:** checks numerical tolerances, units, X-ray wavelengths, required `VerificationCheck` flags, ranked orderings, and explicit OOD/missing-modality refusals without an LLM judge. Pluggable adapters (`evals/executors.py`) support direct HTTPS API calls (`--executor live` with in-process MCP tool loops for Anthropic, Gemini, and OpenAI), isolated subscription-authenticated CLIs (`--executor subscription` routing `claude` and `agy` in temporary workspaces with stdio MCP attachment for `mcp` and `mcp_skills`), and custom CLI templates (`--executor cli`), while `evals/runner.py` defaults to `--executor dry-run` so local smoke runs make no API calls and emit no benchmark scores.
 
 ---
 

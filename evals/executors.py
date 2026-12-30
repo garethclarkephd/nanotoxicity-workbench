@@ -1,8 +1,10 @@
-"""Offline-testable HTTP and CLI executors for the eval runner.
+"""Offline-testable HTTP, subscription-CLI, and custom-CLI executors for the eval runner.
 
 Uses only the Python standard library at import time. The ``mcp`` and
-``mcp_skills`` ablation contexts lazily inspect the lightweight MCP server
-registration without importing heavy scientific dependencies.
+``mcp_skills`` ablations bind the 10 ``MCPServer`` tools for live execution
+(either in-process for HTTP executors or via an isolated stdio MCP server for
+subscription CLIs) while keeping ``bare`` strictly zero-tool and isolated from
+the repository checkout.
 """
 
 from __future__ import annotations
@@ -13,18 +15,22 @@ import functools
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 SleepFn = Callable[[float], None]
 SubprocessRunner = Callable[..., subprocess.CompletedProcess[str]]
+ToolCaller = Callable[[str, Mapping[str, Any] | None], str]
 
 ABLATIONS: tuple[str, ...] = ("bare", "mcp", "mcp_skills")
 RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
@@ -33,16 +39,23 @@ DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_MAX_TOKENS = 4096
 DEFAULT_TIMEOUT_S = 60.0
+DEFAULT_SUBSCRIPTION_TIMEOUT_S = 180.0
 DEFAULT_MAX_RETRIES = 2
+DEFAULT_MAX_TOOL_ROUNDS = 8
 DEFAULT_BACKOFF_BASE_S = 0.5
 _MAX_ERROR_SNIPPET = 300
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _DEFAULT_SKILLS_DIR = _REPO_ROOT / "skills"
-
+_MCP_LAUNCH_CODE = (
+    "import os, sys; os.chdir(sys.argv[1]); from nanotox_workbench.mcp_server import main; main()"
+)
 
 _O_SERIES_RE = re.compile(r"^o\d")
 _SAFE_MODEL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _SECRET_ENV_VARS = ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY")
+_UNSUPPORTED_GEMINI_SCHEMA_KEYS = frozenset(
+    {"title", "default", "additionalProperties", "$schema", "$defs", "examples"}
+)
 
 
 class ExecutorError(RuntimeError):
@@ -81,6 +94,17 @@ def _default_transport(
         return int(exc.code), exc.read()
 
 
+def _run_coro_sync(coro_factory: Callable[[], Any]) -> Any:
+    """Execute an async coroutine factory safely whether or not an event loop is active."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro_factory())
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(lambda: asyncio.run(coro_factory())).result()
+
+
 def _list_mcp_tools() -> list[Any]:
     from nanotox_workbench.mcp_server import build_server
 
@@ -89,27 +113,102 @@ def _list_mcp_tools() -> list[Any]:
     async def _fetch() -> list[Any]:
         return list(await server.list_tools())
 
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(_fetch())
+    return list(_run_coro_sync(_fetch))
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(asyncio.run, _fetch()).result()
+
+@functools.lru_cache(maxsize=1)
+def _mcp_tool_schemas() -> tuple[dict[str, Any], ...]:
+    tools = _list_mcp_tools()
+    specs = []
+    for tool in sorted(tools, key=lambda item: item.name):
+        schema = dict(tool.input_schema or {"type": "object", "properties": {}})
+        specs.append(
+            {
+                "name": str(tool.name),
+                "description": str(tool.description or ""),
+                "input_schema": schema,
+            }
+        )
+    return tuple(specs)
+
+
+def _call_mcp_tool_inprocess(name: str, arguments: Mapping[str, Any] | None = None) -> str:
+    """Invoke a registered ``MCPServer`` tool in-process and serialize its text payload."""
+    from nanotox_workbench.mcp_server import build_server
+
+    server = build_server()
+    payload = dict(arguments) if isinstance(arguments, Mapping) else {}
+
+    async def _invoke() -> Any:
+        return await server.call_tool(name, payload)
+
+    try:
+        result = _run_coro_sync(_invoke)
+    except Exception as exc:  # noqa: BLE001 - surface tool error back to the model
+        return json.dumps({"error": f"{type(exc).__name__}: {exc}"})
+
+    content = getattr(result, "content", None)
+    if isinstance(content, list):
+        texts = [str(item.text) for item in content if isinstance(getattr(item, "text", None), str)]
+        if texts:
+            return "\n".join(texts)
+    if isinstance(result, str):
+        return result
+    try:
+        return json.dumps(result)
+    except TypeError:
+        return str(result)
+
+
+def _sanitize_gemini_schema(schema: Any) -> Any:
+    """Convert Pydantic/MCP JSON Schema into Gemini ``FunctionDeclaration.parameters`` format."""
+    if not isinstance(schema, Mapping):
+        return schema
+    if "anyOf" in schema and isinstance(schema["anyOf"], list):
+        non_null = [
+            branch
+            for branch in schema["anyOf"]
+            if not (isinstance(branch, Mapping) and branch.get("type") == "null")
+        ]
+        has_null = len(non_null) < len(schema["anyOf"])
+        if len(non_null) == 1 and isinstance(non_null[0], Mapping):
+            merged = dict(_sanitize_gemini_schema(non_null[0]))
+            if has_null:
+                merged["nullable"] = True
+            if "description" in schema and "description" not in merged:
+                merged["description"] = schema["description"]
+            return merged
+        return {"type": "OBJECT", "nullable": has_null} if has_null else {"type": "OBJECT"}
+
+    cleaned: dict[str, Any] = {}
+    for key, val in schema.items():
+        if key in _UNSUPPORTED_GEMINI_SCHEMA_KEYS:
+            continue
+        if key == "properties" and isinstance(val, Mapping):
+            cleaned["properties"] = {
+                str(prop_name): _sanitize_gemini_schema(prop_schema)
+                for prop_name, prop_schema in val.items()
+            }
+        elif key == "items":
+            cleaned["items"] = _sanitize_gemini_schema(val)
+        else:
+            cleaned[key] = val
+    if "type" not in cleaned:
+        cleaned["type"] = "object"
+    return cleaned
 
 
 def _build_mcp_catalog_text() -> str:
-    tools = _list_mcp_tools()
     catalog = [
         {
-            "name": tool.name,
-            "description": tool.description or "",
-            "parameters": list((tool.input_schema or {}).get("properties", {}).keys()),
-            "required": list((tool.input_schema or {}).get("required", ())),
+            "name": spec["name"],
+            "description": spec["description"],
+            "parameters": list((spec["input_schema"] or {}).get("properties", {}).keys()),
+            "required": list((spec["input_schema"] or {}).get("required", ())),
         }
-        for tool in sorted(tools, key=lambda item: item.name)
+        for spec in _mcp_tool_schemas()
     ]
-    return "Available MCP tools (read-only catalog JSON):\n" + json.dumps(catalog, indent=2)
+    return "Available MCP tools (catalog JSON):\n" + json.dumps(catalog, indent=2)
 
 
 def _load_skills_text(skills_dir: Path | str | None = None) -> str:
@@ -220,6 +319,8 @@ class _BaseHTTPExecutor:
         env_var: str,
         api_key: str | None = None,
         transport: Transport | None = None,
+        tool_caller: ToolCaller | None = None,
+        max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
         timeout_s: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
@@ -228,6 +329,10 @@ class _BaseHTTPExecutor:
         self._env_var = env_var
         self._explicit_api_key = api_key
         self._transport: Transport = transport if transport is not None else _default_transport
+        self._tool_caller: ToolCaller = (
+            tool_caller if tool_caller is not None else _call_mcp_tool_inprocess
+        )
+        self.max_tool_rounds = int(max_tool_rounds)
         self.timeout_s = float(timeout_s)
         self.max_retries = int(max_retries)
         self.backoff_base_s = float(backoff_base_s)
@@ -238,7 +343,7 @@ class _BaseHTTPExecutor:
 
 
 class AnthropicMessagesExecutor(_BaseHTTPExecutor):
-    """Executor for the Anthropic Messages API (``/v1/messages``)."""
+    """Executor for the Anthropic Messages API (``/v1/messages``) with live MCP tool loop."""
 
     def __init__(
         self,
@@ -247,6 +352,8 @@ class AnthropicMessagesExecutor(_BaseHTTPExecutor):
         endpoint: str = DEFAULT_ANTHROPIC_ENDPOINT,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         transport: Transport | None = None,
+        tool_caller: ToolCaller | None = None,
+        max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
         timeout_s: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
@@ -256,6 +363,8 @@ class AnthropicMessagesExecutor(_BaseHTTPExecutor):
             env_var="ANTHROPIC_API_KEY",
             api_key=api_key,
             transport=transport,
+            tool_caller=tool_caller,
+            max_tool_rounds=max_tool_rounds,
             timeout_s=timeout_s,
             max_retries=max_retries,
             backoff_base_s=backoff_base_s,
@@ -278,43 +387,87 @@ class AnthropicMessagesExecutor(_BaseHTTPExecutor):
             "x-api-key": key,
             "anthropic-version": "2023-06-01",
         }
-        payload: dict[str, Any] = {
-            "model": model_id,
-            "max_tokens": self.max_tokens,
-            "temperature": float(temperature),
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        if context:
-            payload["system"] = context
-        data = _post_json_with_retry(
-            provider="anthropic",
-            url=self.endpoint,
-            headers=headers,
-            payload=payload,
-            api_key=key,
-            transport=self._transport,
-            timeout_s=self.timeout_s,
-            max_retries=self.max_retries,
-            backoff_base_s=self.backoff_base_s,
-            sleep=self._sleep,
+        messages: list[dict[str, Any]] = [{"role": "user", "content": prompt}]
+        tools_payload = (
+            [
+                {
+                    "name": spec["name"],
+                    "description": spec["description"],
+                    "input_schema": spec["input_schema"],
+                }
+                for spec in _mcp_tool_schemas()
+            ]
+            if ablation != "bare"
+            else None
         )
-        blocks = data.get("content")
-        if not isinstance(blocks, list):
-            raise ExecutorError("anthropic response missing content list")
-        texts = [
-            block["text"]
-            for block in blocks
-            if isinstance(block, dict)
-            and block.get("type") == "text"
-            and isinstance(block.get("text"), str)
-        ]
-        if not texts:
-            raise ExecutorError("anthropic response contained no text blocks")
-        return "\n".join(texts)
+
+        for _round in range(max(1, self.max_tool_rounds + 1)):
+            payload: dict[str, Any] = {
+                "model": model_id,
+                "max_tokens": self.max_tokens,
+                "temperature": float(temperature),
+                "messages": messages,
+            }
+            if context:
+                payload["system"] = context
+            if tools_payload:
+                payload["tools"] = tools_payload
+
+            data = _post_json_with_retry(
+                provider="anthropic",
+                url=self.endpoint,
+                headers=headers,
+                payload=payload,
+                api_key=key,
+                transport=self._transport,
+                timeout_s=self.timeout_s,
+                max_retries=self.max_retries,
+                backoff_base_s=self.backoff_base_s,
+                sleep=self._sleep,
+            )
+            blocks = data.get("content")
+            if not isinstance(blocks, list):
+                raise ExecutorError("anthropic response missing content list")
+
+            tool_uses = [
+                block
+                for block in blocks
+                if isinstance(block, dict) and block.get("type") == "tool_use"
+            ]
+            if tools_payload and tool_uses and _round < self.max_tool_rounds:
+                messages.append({"role": "assistant", "content": blocks})
+                tool_results = []
+                for call in tool_uses:
+                    tool_name = str(call.get("name", ""))
+                    tool_input = call.get("input")
+                    args = tool_input if isinstance(tool_input, Mapping) else {}
+                    output = self._tool_caller(tool_name, args)
+                    tool_results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": str(call.get("id", "")),
+                            "content": output,
+                        }
+                    )
+                messages.append({"role": "user", "content": tool_results})
+                continue
+
+            texts = [
+                block["text"]
+                for block in blocks
+                if isinstance(block, dict)
+                and block.get("type") == "text"
+                and isinstance(block.get("text"), str)
+            ]
+            if not texts:
+                raise ExecutorError("anthropic response contained no text blocks")
+            return "\n".join(texts)
+
+        raise ExecutorError("anthropic tool-call loop exceeded max_tool_rounds")
 
 
 class GeminiGenerateContentExecutor(_BaseHTTPExecutor):
-    """Executor for the Gemini ``generateContent`` API with key in header only."""
+    """Executor for Gemini ``generateContent`` with header-only key and MCP tool loop."""
 
     def __init__(
         self,
@@ -322,6 +475,8 @@ class GeminiGenerateContentExecutor(_BaseHTTPExecutor):
         api_key: str | None = None,
         base_url: str = DEFAULT_GEMINI_BASE_URL,
         transport: Transport | None = None,
+        tool_caller: ToolCaller | None = None,
+        max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
         timeout_s: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
@@ -331,6 +486,8 @@ class GeminiGenerateContentExecutor(_BaseHTTPExecutor):
             env_var="GEMINI_API_KEY",
             api_key=api_key,
             transport=transport,
+            tool_caller=tool_caller,
+            max_tool_rounds=max_tool_rounds,
             timeout_s=timeout_s,
             max_retries=max_retries,
             backoff_base_s=backoff_base_s,
@@ -353,46 +510,97 @@ class GeminiGenerateContentExecutor(_BaseHTTPExecutor):
             "content-type": "application/json",
             "x-goog-api-key": key,
         }
-        payload: dict[str, Any] = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": float(temperature)},
-        }
-        if context:
-            payload["systemInstruction"] = {"parts": [{"text": context}]}
-        data = _post_json_with_retry(
-            provider="gemini",
-            url=url,
-            headers=headers,
-            payload=payload,
-            api_key=key,
-            transport=self._transport,
-            timeout_s=self.timeout_s,
-            max_retries=self.max_retries,
-            backoff_base_s=self.backoff_base_s,
-            sleep=self._sleep,
+        contents: list[dict[str, Any]] = [{"role": "user", "parts": [{"text": prompt}]}]
+        tools_payload = (
+            [
+                {
+                    "functionDeclarations": [
+                        {
+                            "name": spec["name"],
+                            "description": spec["description"],
+                            "parameters": _sanitize_gemini_schema(spec["input_schema"]),
+                        }
+                        for spec in _mcp_tool_schemas()
+                    ]
+                }
+            ]
+            if ablation != "bare"
+            else None
         )
-        candidates = data.get("candidates")
-        if not isinstance(candidates, list) or not candidates:
-            raise ExecutorError("gemini response missing candidates")
-        first = candidates[0]
-        content_obj = first.get("content") if isinstance(first, dict) else None
-        if not isinstance(content_obj, dict):
-            raise ExecutorError("gemini response malformed candidate")
-        parts = content_obj.get("parts", [])
-        if not isinstance(parts, list):
-            raise ExecutorError("gemini response malformed parts")
-        texts = [
-            part["text"]
-            for part in parts
-            if isinstance(part, dict) and isinstance(part.get("text"), str)
-        ]
-        if not texts:
-            raise ExecutorError("gemini response contained no text parts")
-        return "\n".join(texts)
+
+        for _round in range(max(1, self.max_tool_rounds + 1)):
+            payload: dict[str, Any] = {
+                "contents": contents,
+                "generationConfig": {"temperature": float(temperature)},
+            }
+            if context:
+                payload["systemInstruction"] = {"parts": [{"text": context}]}
+            if tools_payload:
+                payload["tools"] = tools_payload
+
+            data = _post_json_with_retry(
+                provider="gemini",
+                url=url,
+                headers=headers,
+                payload=payload,
+                api_key=key,
+                transport=self._transport,
+                timeout_s=self.timeout_s,
+                max_retries=self.max_retries,
+                backoff_base_s=self.backoff_base_s,
+                sleep=self._sleep,
+            )
+            candidates = data.get("candidates")
+            if not isinstance(candidates, list) or not candidates:
+                raise ExecutorError("gemini response missing candidates")
+            first = candidates[0]
+            content_obj = first.get("content") if isinstance(first, dict) else None
+            if not isinstance(content_obj, dict):
+                raise ExecutorError("gemini response malformed candidate")
+            parts = content_obj.get("parts", [])
+            if not isinstance(parts, list):
+                raise ExecutorError("gemini response malformed parts")
+
+            fn_calls = [
+                part["functionCall"]
+                for part in parts
+                if isinstance(part, dict) and isinstance(part.get("functionCall"), dict)
+            ]
+            if tools_payload and fn_calls and _round < self.max_tool_rounds:
+                contents.append(content_obj)
+                fn_responses = []
+                for call in fn_calls:
+                    fn_name = str(call.get("name", ""))
+                    raw_args = call.get("args")
+                    args = raw_args if isinstance(raw_args, Mapping) else {}
+                    output = self._tool_caller(fn_name, args)
+                    try:
+                        parsed_out: Any = json.loads(output)
+                        resp_obj = (
+                            parsed_out if isinstance(parsed_out, dict) else {"result": parsed_out}
+                        )
+                    except json.JSONDecodeError:
+                        resp_obj = {"result": output}
+                    fn_responses.append(
+                        {"functionResponse": {"name": fn_name, "response": resp_obj}}
+                    )
+                contents.append({"role": "user", "parts": fn_responses})
+                continue
+
+            texts = [
+                part["text"]
+                for part in parts
+                if isinstance(part, dict) and isinstance(part.get("text"), str)
+            ]
+            if not texts:
+                raise ExecutorError("gemini response contained no text parts")
+            return "\n".join(texts)
+
+        raise ExecutorError("gemini tool-call loop exceeded max_tool_rounds")
 
 
 class OpenAIChatCompletionsExecutor(_BaseHTTPExecutor):
-    """Executor for OpenAI-compatible ``/chat/completions`` endpoints."""
+    """Executor for OpenAI-compatible ``/chat/completions`` with MCP tool loop."""
 
     def __init__(
         self,
@@ -400,6 +608,8 @@ class OpenAIChatCompletionsExecutor(_BaseHTTPExecutor):
         api_key: str | None = None,
         base_url: str = DEFAULT_OPENAI_BASE_URL,
         transport: Transport | None = None,
+        tool_caller: ToolCaller | None = None,
+        max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
         timeout_s: float = DEFAULT_TIMEOUT_S,
         max_retries: int = DEFAULT_MAX_RETRIES,
         backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
@@ -409,6 +619,8 @@ class OpenAIChatCompletionsExecutor(_BaseHTTPExecutor):
             env_var="OPENAI_API_KEY",
             api_key=api_key,
             transport=transport,
+            tool_caller=tool_caller,
+            max_tool_rounds=max_tool_rounds,
             timeout_s=timeout_s,
             max_retries=max_retries,
             backoff_base_s=backoff_base_s,
@@ -430,45 +642,101 @@ class OpenAIChatCompletionsExecutor(_BaseHTTPExecutor):
             "content-type": "application/json",
             "Authorization": f"Bearer {key}",
         }
-        messages: list[dict[str, str]] = []
+        messages: list[dict[str, Any]] = []
         if context:
             messages.append({"role": "system", "content": context})
         messages.append({"role": "user", "content": prompt})
-        payload: dict[str, Any] = {"model": model_id, "messages": messages}
-        if not _O_SERIES_RE.match(model_id):
-            # o-series reasoning models reject a non-default temperature (HTTP 400).
-            payload["temperature"] = float(temperature)
-        data = _post_json_with_retry(
-            provider="openai",
-            url=url,
-            headers=headers,
-            payload=payload,
-            api_key=key,
-            transport=self._transport,
-            timeout_s=self.timeout_s,
-            max_retries=self.max_retries,
-            backoff_base_s=self.backoff_base_s,
-            sleep=self._sleep,
-        )
-        choices = data.get("choices")
-        if not isinstance(choices, list) or not choices:
-            raise ExecutorError("openai response missing choices")
-        first_choice = choices[0]
-        message = first_choice.get("message") if isinstance(first_choice, dict) else None
-        if not isinstance(message, dict):
-            raise ExecutorError("openai response malformed choice")
-        content = message.get("content")
-        if isinstance(content, str):
-            return content
-        if isinstance(content, list):
-            texts = [
-                part["text"]
-                for part in content
-                if isinstance(part, dict) and isinstance(part.get("text"), str)
+        tools_payload = (
+            [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": spec["name"],
+                        "description": spec["description"],
+                        "parameters": spec["input_schema"],
+                    },
+                }
+                for spec in _mcp_tool_schemas()
             ]
-            if texts:
-                return "\n".join(texts)
-        raise ExecutorError("openai response contained no text content")
+            if ablation != "bare"
+            else None
+        )
+
+        for _round in range(max(1, self.max_tool_rounds + 1)):
+            payload: dict[str, Any] = {"model": model_id, "messages": messages}
+            if not _O_SERIES_RE.match(model_id):
+                # o-series reasoning models reject a non-default temperature (HTTP 400).
+                payload["temperature"] = float(temperature)
+            if tools_payload:
+                payload["tools"] = tools_payload
+
+            data = _post_json_with_retry(
+                provider="openai",
+                url=url,
+                headers=headers,
+                payload=payload,
+                api_key=key,
+                transport=self._transport,
+                timeout_s=self.timeout_s,
+                max_retries=self.max_retries,
+                backoff_base_s=self.backoff_base_s,
+                sleep=self._sleep,
+            )
+            choices = data.get("choices")
+            if not isinstance(choices, list) or not choices:
+                raise ExecutorError("openai response missing choices")
+            first_choice = choices[0]
+            message = first_choice.get("message") if isinstance(first_choice, dict) else None
+            if not isinstance(message, dict):
+                raise ExecutorError("openai response malformed choice")
+
+            tool_calls = message.get("tool_calls")
+            if (
+                tools_payload
+                and isinstance(tool_calls, list)
+                and tool_calls
+                and _round < self.max_tool_rounds
+            ):
+                messages.append(message)
+                for call in tool_calls:
+                    if not isinstance(call, dict):
+                        continue
+                    fn_obj = call.get("function")
+                    if not isinstance(fn_obj, dict):
+                        continue
+                    fn_name = str(fn_obj.get("name", ""))
+                    raw_args = fn_obj.get("arguments", "{}")
+                    try:
+                        parsed_args = (
+                            json.loads(raw_args) if isinstance(raw_args, str) else raw_args
+                        )
+                    except json.JSONDecodeError:
+                        parsed_args = {}
+                    args = parsed_args if isinstance(parsed_args, Mapping) else {}
+                    output = self._tool_caller(fn_name, args)
+                    messages.append(
+                        {
+                            "role": "tool",
+                            "tool_call_id": str(call.get("id", "")),
+                            "content": output,
+                        }
+                    )
+                continue
+
+            content = message.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                texts = [
+                    part["text"]
+                    for part in content
+                    if isinstance(part, dict) and isinstance(part.get("text"), str)
+                ]
+                if texts:
+                    return "\n".join(texts)
+            raise ExecutorError("openai response contained no text content")
+
+        raise ExecutorError("openai tool-call loop exceeded max_tool_rounds")
 
 
 class CLIExecutor:
@@ -502,35 +770,298 @@ class CLIExecutor:
             for token in self.argv_template
         ]
         stdin_payload = f"{context}\n\n{prompt}" if context else prompt
+        return _run_cli_subprocess(
+            self._runner,
+            argv,
+            stdin_payload=stdin_payload,
+            timeout_s=self.timeout_s,
+            cwd=None,
+        )
+
+
+def _run_cli_subprocess(
+    runner: SubprocessRunner,
+    argv: list[str],
+    *,
+    stdin_payload: str | None,
+    timeout_s: float,
+    cwd: Path | str | None,
+) -> str:
+    try:
+        proc = runner(
+            argv,
+            input=stdin_payload,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            capture_output=True,
+            shell=False,
+            timeout=timeout_s,
+            check=False,
+            cwd=str(cwd) if cwd is not None else None,
+        )
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
+        raise ExecutorError(f"CLI executor failed to run: {exc}") from None
+    if proc.returncode != 0:
+        stderr = (proc.stderr or "").strip() or (proc.stdout or "").strip()
+        for var in _SECRET_ENV_VARS:
+            stderr = _redact_secret(stderr, os.environ.get(var, "").strip())
+        if len(stderr) > _MAX_ERROR_SNIPPET:
+            stderr = stderr[:_MAX_ERROR_SNIPPET] + "..."
+        detail = f": {stderr}" if stderr else ""
+        raise ExecutorError(f"CLI executor exited with code {proc.returncode}{detail}")
+    return proc.stdout
+
+
+def _resolve_workbench_python(repo_root: Path = _REPO_ROOT) -> str:
+    """Locate the workbench virtualenv Python interpreter for stdio MCP server launches."""
+    candidates = (
+        repo_root / ".venv" / "Scripts" / "python.exe",
+        repo_root / ".venv" / "bin" / "python",
+    )
+    for path in candidates:
+        if path.is_file():
+            return str(path)
+    return sys.executable
+
+
+def _build_stdio_mcp_config(repo_root: Path) -> dict[str, Any]:
+    py_exe = _resolve_workbench_python(repo_root)
+    return {
+        "mcpServers": {
+            "nanotox": {
+                "command": py_exe,
+                "args": ["-c", _MCP_LAUNCH_CODE, str(repo_root)],
+            }
+        }
+    }
+
+
+class SubscriptionCLIExecutor:
+    """Subscription-authenticated CLI executor isolating ``bare``, ``mcp``, and ``mcp_skills``.
+
+    Routes ``claude`` models to ``claude`` (Claude Code), ``gemini`` models to ``agy``
+    (Antigravity CLI), and ``openai`` models to ``codex``. Every invocation executes inside a
+    fresh empty temporary directory so the agent cannot read repository source or eval YAML
+    files; ``mcp`` attaches only the stdio ``nanotox_workbench`` MCP server, and ``mcp_skills``
+    adds the six ``SKILL.md`` guides without exceeding Windows Win32 command-line limits.
+    """
+
+    def __init__(
+        self,
+        allowlist: Sequence[dict[str, Any]],
+        *,
+        timeout_s: float = DEFAULT_SUBSCRIPTION_TIMEOUT_S,
+        runner: SubprocessRunner | None = None,
+        repo_root: Path | str = _REPO_ROOT,
+        skills_dir: Path | str | None = None,
+    ) -> None:
+        self._family_by_model = {
+            entry["id"]: str(entry["provider_family"]).lower()
+            for entry in allowlist
+            if entry.get("status") == "ga" and "id" in entry and "provider_family" in entry
+        }
+        self.timeout_s = float(timeout_s)
+        self._runner: SubprocessRunner = runner if runner is not None else subprocess.run
+        self._repo_root = Path(repo_root).resolve()
+        self._skills_dir = (
+            Path(skills_dir).resolve()
+            if skills_dir is not None
+            else (self._repo_root / "skills").resolve()
+        )
+
+    def __call__(
+        self,
+        model_id: str,
+        ablation: str,
+        prompt: str,
+        temperature: float = 0.0,
+    ) -> str:
+        if ablation not in ABLATIONS:
+            raise ValueError(f"unknown ablation: {ablation!r} (expected one of {ABLATIONS})")
+        if not _SAFE_MODEL_ID_RE.match(model_id):
+            raise ExecutorError("unsafe model_id for subscription CLI executor")
+        family = self._family_by_model.get(model_id)
+        if family is None:
+            raise ValueError(f"model ID not in allowlist: {model_id!r}")
+
+        tmp_dir = Path(tempfile.mkdtemp(prefix=f"nanotox_eval_{ablation}_"))
         try:
-            proc = self._runner(
-                argv,
-                input=stdin_payload,
-                text=True,
+            if family in ("claude", "anthropic"):
+                return self._invoke_claude(tmp_dir, model_id, ablation, prompt)
+            if family in ("gemini", "google"):
+                return self._invoke_agy(tmp_dir, model_id, ablation, prompt)
+            if family == "openai":
+                return self._invoke_codex(tmp_dir, model_id, ablation, prompt)
+            raise ValueError(f"unsupported provider_family: {family!r}")
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    def _invoke_claude(self, tmp_dir: Path, model_id: str, ablation: str, prompt: str) -> str:
+        argv = [
+            "claude",
+            "-p",
+            "--model",
+            model_id,
+            "--output-format",
+            "text",
+            "--no-session-persistence",
+            "--disable-slash-commands",
+            "--strict-mcp-config",
+            "--tools=",
+        ]
+        stdin_payload = prompt
+        if ablation in ("mcp", "mcp_skills"):
+            mcp_cfg_path = tmp_dir / "mcp_config.json"
+            mcp_cfg_path.write_text(
+                json.dumps(_build_stdio_mcp_config(self._repo_root), indent=2),
                 encoding="utf-8",
-                errors="replace",
-                capture_output=True,
-                shell=False,
-                timeout=self.timeout_s,
-                check=False,
             )
-        except (OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
-            raise ExecutorError(f"CLI executor failed to run: {exc}") from None
-        if proc.returncode != 0:
-            stderr = (proc.stderr or "").strip()
-            for var in _SECRET_ENV_VARS:
-                stderr = _redact_secret(stderr, os.environ.get(var, "").strip())
-            if len(stderr) > _MAX_ERROR_SNIPPET:
-                stderr = stderr[:_MAX_ERROR_SNIPPET] + "..."
-            detail = f": {stderr}" if stderr else ""
-            raise ExecutorError(f"CLI executor exited with code {proc.returncode}{detail}")
-        return proc.stdout
+            argv.extend(
+                [
+                    "--mcp-config",
+                    str(mcp_cfg_path),
+                    "--permission-mode",
+                    "bypassPermissions",
+                ]
+            )
+        if ablation == "mcp_skills":
+            skills_text = _load_skills_text(self._skills_dir)
+            stdin_payload = (
+                f"Domain SKILL.md reference guides:\n\n{skills_text}\n\n---\n\nTask:\n{prompt}"
+            )
+        return _run_cli_subprocess(
+            self._runner,
+            argv,
+            stdin_payload=stdin_payload,
+            timeout_s=self.timeout_s,
+            cwd=tmp_dir,
+        )
+
+    def _invoke_agy(self, tmp_dir: Path, model_id: str, ablation: str, prompt: str) -> str:
+        log_path = tmp_dir / "agy_eval.log"
+        argv = [
+            "agy",
+            "--model",
+            model_id,
+            "--output-format",
+            "text",
+            "--no-server",
+            "--new-project",
+            "--disable-slash-commands",
+            "--log-file",
+            str(log_path),
+        ]
+        if ablation == "bare":
+            (tmp_dir / "AGENTS.md").write_text(
+                "# Evaluation Isolation Rules (Bare Mode)\n"
+                "- Do NOT call any tools, terminal commands, file readers, or web searches.\n"
+                "- Answer strictly from your own knowledge and return ONLY the requested JSON object.\n",
+                encoding="utf-8",
+            )
+            argv.extend(["--mode", "plan", f"-p={prompt}"])
+        else:
+            plugin_dir = tmp_dir / ".agents" / "plugins" / "nanotox"
+            plugin_dir.mkdir(parents=True, exist_ok=True)
+            (plugin_dir / "plugin.json").write_text(
+                json.dumps({"name": "nanotox"}, indent=2),
+                encoding="utf-8",
+            )
+            (plugin_dir / "mcp_config.json").write_text(
+                json.dumps(_build_stdio_mcp_config(self._repo_root), indent=2),
+                encoding="utf-8",
+            )
+            rules_lines = [
+                "# Evaluation Isolation Rules",
+                "- Use ONLY the `nanotox` MCP server tools to compute exact scientific quantities and checks.",
+                "- Do NOT execute shell/terminal commands, web searches, or read files outside this temporary directory.",
+                "- Return ONLY the requested JSON object in your final response.",
+            ]
+            if ablation == "mcp_skills":
+                skills_text = _load_skills_text(self._skills_dir)
+                for src_skill in sorted(self._skills_dir.glob("*/SKILL.md")):
+                    dest_dir = plugin_dir / "skills" / src_skill.parent.name
+                    dest_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src_skill, dest_dir / "SKILL.md")
+                rules_lines.extend(["", "# Domain SKILL.md Reference Guides", "", skills_text])
+            (tmp_dir / "AGENTS.md").write_text("\n".join(rules_lines) + "\n", encoding="utf-8")
+            argv.extend(
+                [
+                    "--mode",
+                    "auto",
+                    "--dangerously-skip-permissions",
+                    f"-p={prompt}",
+                ]
+            )
+        return _run_cli_subprocess(
+            self._runner,
+            argv,
+            stdin_payload=None,
+            timeout_s=self.timeout_s,
+            cwd=tmp_dir,
+        )
+
+    def _invoke_codex(self, tmp_dir: Path, model_id: str, ablation: str, prompt: str) -> str:
+        argv = [
+            "codex",
+            "exec",
+            "-m",
+            model_id,
+            "--skip-git-repo-check",
+            "-s",
+            "read-only",
+        ]
+        stdin_payload = prompt
+        if ablation in ("mcp", "mcp_skills"):
+            py_exe = _resolve_workbench_python(self._repo_root)
+            args_json = json.dumps(["-c", _MCP_LAUNCH_CODE, str(self._repo_root)])
+            argv.extend(
+                [
+                    "-c",
+                    f"mcp_servers.nanotox.command={json.dumps(py_exe)}",
+                    "-c",
+                    f"mcp_servers.nanotox.args={args_json}",
+                ]
+            )
+        if ablation == "mcp_skills":
+            skills_text = _load_skills_text(self._skills_dir)
+            stdin_payload = (
+                f"Domain SKILL.md reference guides:\n\n{skills_text}\n\n---\n\nTask:\n{prompt}"
+            )
+        argv.append("-")
+        return _run_cli_subprocess(
+            self._runner,
+            argv,
+            stdin_payload=stdin_payload,
+            timeout_s=self.timeout_s,
+            cwd=tmp_dir,
+        )
+
+
+def build_subscription_executor(
+    allowlist: Sequence[dict[str, Any]],
+    *,
+    timeout_s: float = DEFAULT_SUBSCRIPTION_TIMEOUT_S,
+    runner: SubprocessRunner | None = None,
+    repo_root: Path | str = _REPO_ROOT,
+    skills_dir: Path | str | None = None,
+) -> Callable[[str, str, str, float], str]:
+    """Build a subscription-CLI executor routing Claude to ``claude`` and Gemini to ``agy``."""
+    return SubscriptionCLIExecutor(
+        allowlist,
+        timeout_s=timeout_s,
+        runner=runner,
+        repo_root=repo_root,
+        skills_dir=skills_dir,
+    )
 
 
 def build_live_executor(
     allowlist: Sequence[dict[str, Any]],
     *,
     transport: Transport | None = None,
+    tool_caller: ToolCaller | None = None,
+    max_tool_rounds: int = DEFAULT_MAX_TOOL_ROUNDS,
     timeout_s: float = DEFAULT_TIMEOUT_S,
     max_retries: int = DEFAULT_MAX_RETRIES,
     backoff_base_s: float = DEFAULT_BACKOFF_BASE_S,
@@ -549,6 +1080,8 @@ def build_live_executor(
             return cache[family]
         kwargs: dict[str, Any] = {
             "transport": transport,
+            "tool_caller": tool_caller,
+            "max_tool_rounds": max_tool_rounds,
             "timeout_s": timeout_s,
             "max_retries": max_retries,
             "backoff_base_s": backoff_base_s,
