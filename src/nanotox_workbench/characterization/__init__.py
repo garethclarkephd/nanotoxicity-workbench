@@ -19,6 +19,22 @@ from nanotox_workbench.characterization.qc import (
     read_fair_bundle,
     write_fair_bundle,
 )
+from nanotox_workbench.characterization.vsm import (
+    ShellMaterial,
+    VSMHysteresisAnalysis,
+    analyze_vsm_hysteresis,
+    check_vsm_core_mass_dilution,
+    core_mass_fraction,
+)
+from nanotox_workbench.characterization.xps_ftir import (
+    beer_lambert_overlayer_thickness_nm,
+    check_ftir_ligand_binding,
+    check_xps_c1s_calibration,
+    check_xps_fe_oxidation_ratio,
+    check_xps_shell_attenuation,
+)
+from nanotox_workbench.schemas.magnetometry import VSMRecord
+from nanotox_workbench.schemas.surface_spectroscopy import FTIRRecord, XPSRecord
 
 __all__ = [
     "BUNDLE_MANIFEST_FILENAME",
@@ -31,11 +47,24 @@ __all__ = [
     "MAGNETITE_FE3O4_311_D_ANGSTROM",
     "MAGNETITE_FE3O4_A_ANGSTROM",
     "CharacterizationBundle",
+    "FTIRRecord",
+    "ShellMaterial",
+    "VSMHysteresisAnalysis",
+    "VSMRecord",
+    "XPSRecord",
+    "analyze_vsm_hysteresis",
+    "beer_lambert_overlayer_thickness_nm",
     "bragg_d_spacing_angstrom",
     "bragg_two_theta_deg",
     "check_bioassay_interference",
     "check_dls_vs_tem_delta",
+    "check_ftir_ligand_binding",
+    "check_vsm_core_mass_dilution",
+    "check_xps_c1s_calibration",
+    "check_xps_fe_oxidation_ratio",
+    "check_xps_shell_attenuation",
     "check_xrd_wavelength_consistency",
+    "core_mass_fraction",
     "read_fair_bundle",
     "write_fair_bundle",
 ]

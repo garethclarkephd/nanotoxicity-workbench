@@ -15,23 +15,30 @@ EXPECTED_TOOLS = {
     "run_leakage_safe_mva",
     "screen_corona_interface",
     "generate_toxicity_scorecard",
+    "qc_xps_ftir",
+    "qc_vsm_magnetometry",
+    "plan_remote_gpu_worker",
+    "generate_oecd_aop_report",
 }
 PLUGIN_PATH = Path(__file__).resolve().parents[2] / "plugin.json"
 
 
-def test_build_server_registers_exactly_six_tools() -> None:
+def test_build_server_registers_exactly_ten_tools() -> None:
     tools = asyncio.run(build_server().list_tools())
     assert {tool.name for tool in tools} == EXPECTED_TOOLS
-    assert len(tools) == len(EXPECTED_TOOLS)
+    assert len(tools) == len(EXPECTED_TOOLS) == 10
 
 
 def test_plugin_manifest_lists_same_tools() -> None:
     manifest = json.loads(PLUGIN_PATH.read_text(encoding="utf-8"))
     assert manifest["name"] == "nanotoxicity-workbench"
-    assert manifest["version"] == "0.0.1"
+    assert manifest["version"] == "0.2.0"
     assert manifest["license"] == "Apache-2.0"
     assert set(manifest["tools"]) == EXPECTED_TOOLS
     assert len(manifest["tools"]) == len(EXPECTED_TOOLS)
+    assert len(manifest["skills"]) == 6
+    for skill in manifest["skills"]:
+        assert (PLUGIN_PATH.parent / skill).is_file()
     assert "nanotox_workbench.mcp_server" in " ".join(
         [manifest["server"]["command"], *manifest["server"]["args"]]
     )
@@ -50,3 +57,118 @@ def test_analyze_np_geometry_end_to_end() -> None:
     assert math.isfinite(sav)
     assert sav > 0.0
     json.dumps(data)
+
+
+def _call(name: str, payload: dict) -> dict:
+    result = asyncio.run(build_server().call_tool(name, payload))
+    data = result.structured_content
+    assert isinstance(data, dict)
+    json.dumps(data)
+    return data
+
+
+_XPS = {
+    "data_origin": "unit_test_synthetic",
+    "pass_energy_eV": 20.0,
+    "sampling_depth_nm": 6.0,
+    "imfp_nm": 2.0,
+    "c1s_observed_eV": 284.8,
+    "core_peak_area": 100.0 * math.exp(-1.0),
+    "core_reference_peak_area": 100.0,
+    "fe2_peak_area": 50.0,
+    "fe3_peak_area": 100.0,
+}
+_VSM = {
+    "data_origin": "unit_test_synthetic",
+    "temperature_K": 300.0,
+    "max_field_T": 2.0,
+    "mass_normalization_basis": "total_np_mass",
+    "Ms_emu_per_g": 60.0,
+    "Mr_emu_per_g": 0.5,
+    "Hc_Oe": 5.0,
+}
+
+
+def test_qc_xps_ftir_happy_path() -> None:
+    data = _call("qc_xps_ftir", {"xps_record": _XPS, "reference_shell_thickness_nm": 2.0})
+    assert data["provenance_badge"] == "measured"
+    names = {c["check_name"] for c in data["checks"]}
+    assert len(names) == 3
+    assert all(c["status"] in {"pass", "warn", "fail"} for c in data["checks"])
+    assert data["skipped"] == ["ftir_ligand_binding"]
+
+
+def test_qc_xps_ftir_invalid_input_is_structured_error() -> None:
+    data = _call("qc_xps_ftir", {"xps_record": {"pass_energy_eV": -1}})
+    assert data["error"]["type"] == "invalid_input"
+    assert data["error"]["details"]
+
+
+def test_qc_vsm_magnetometry_happy_path() -> None:
+    data = _call(
+        "qc_vsm_magnetometry",
+        {
+            "vsm_record": _VSM,
+            "core_diameter_nm": 10.0,
+            "shell_thickness_nm": 5.0,
+            "shell_material": "SiO2",
+        },
+    )
+    assert data["provenance_badge"] == "measured"
+    assert data["superparamagnetic"] is True
+    assert len(data["checks"]) == 2
+    assert data["skipped"] == []
+
+
+def test_qc_vsm_magnetometry_invalid_input_is_structured_error() -> None:
+    data = _call("qc_vsm_magnetometry", {"vsm_record": {**_VSM, "Mr_emu_per_g": 999.0}})
+    assert data["error"]["type"] == "invalid_input"
+
+
+def test_plan_remote_gpu_worker_happy_path_is_dry_run() -> None:
+    data = _call(
+        "plan_remote_gpu_worker",
+        {
+            "backend": "ssh_docker",
+            "config": {"host": "gpu.example.org", "user": "researcher"},
+            "folding_tool": "boltz",
+            "input_sha256": {"corona.fasta": "a" * 64},
+            "available_vram_gb": 80.0,
+        },
+    )
+    assert data["dry_run"] is True
+    assert data["spec"]["dry_run"] is True
+    assert data["checks"][0]["status"] in {"pass", "warn", "fail"}
+    assert data["provenance_badge"] == "not_modeled"
+
+
+def test_plan_remote_gpu_worker_invalid_input_is_structured_error() -> None:
+    bad_host = _call(
+        "plan_remote_gpu_worker",
+        {
+            "backend": "ssh_docker",
+            "config": {"host": "gpu.example.org; rm -rf /", "user": "researcher"},
+            "folding_tool": "boltz",
+            "input_sha256": {"corona.fasta": "a" * 64},
+        },
+    )
+    assert bad_host["error"]["type"] == "invalid_input"
+    bad_backend = _call(
+        "plan_remote_gpu_worker",
+        {"backend": "ftp", "config": {}, "folding_tool": "boltz", "input_sha256": {}},
+    )
+    assert bad_backend["error"]["type"] == "invalid_input"
+
+
+def test_generate_oecd_aop_report_happy_path() -> None:
+    data = _call("generate_oecd_aop_report", {"sample_id": "mcp-sample"})
+    assert data["graph"]["sample_id"] == "mcp-sample"
+    assert data["node_provenance"]
+    assert data["refused"] is False
+    assert "flowchart" in data["mermaid"] or "graph" in data["mermaid"]
+    assert data["markdown"]
+
+
+def test_generate_oecd_aop_report_invalid_input_is_structured_error() -> None:
+    data = _call("generate_oecd_aop_report", {"payload": {"not_a_param": 1}})
+    assert data["error"]["type"] == "invalid_input"

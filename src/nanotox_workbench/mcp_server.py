@@ -1,18 +1,29 @@
 """MCP server exposing the v0.1 nanotoxicity-workbench tools as typed JSON endpoints."""
 
 import dataclasses
+import functools
 import importlib
 from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
 from mcp.server.mcpserver import MCPServer
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from nanotox_workbench.characterization.qc import (
     check_bioassay_interference,
     check_dls_vs_tem_delta,
     check_xrd_wavelength_consistency,
+)
+from nanotox_workbench.characterization.vsm import (
+    analyze_vsm_hysteresis,
+    check_vsm_core_mass_dilution,
+)
+from nanotox_workbench.characterization.xps_ftir import (
+    check_ftir_ligand_binding,
+    check_xps_c1s_calibration,
+    check_xps_fe_oxidation_ratio,
+    check_xps_shell_attenuation,
 )
 from nanotox_workbench.geometry import (
     compute_exposed_core_fraction,
@@ -25,7 +36,24 @@ from nanotox_workbench.schemas.characterization import (
     DLSZetaRecord,
     TEMRecord,
 )
+from nanotox_workbench.schemas.magnetometry import VSMRecord
 from nanotox_workbench.schemas.nanoparticle import LayerSpec, LigandSpec
+from nanotox_workbench.schemas.surface_spectroscopy import FTIRRecord, XPSRecord
+from nanotox_workbench.schemas.verification import ProvenanceBadge
+from nanotox_workbench.toxicity.aop import (
+    build_oecd_aop_graph,
+    render_aop_markdown,
+    render_aop_mermaid,
+)
+from nanotox_workbench.toxicity.scorecard import build_endpoint_scorecard
+from nanotox_workbench.workers.remote import (
+    FoldingRuntimeOptions,
+    OpenMMRelaxationConfig,
+    SlurmConfig,
+    SlurmWorkerAdapter,
+    SSHDockerConfig,
+    SSHDockerWorkerAdapter,
+)
 
 SERVER_NAME = "nanotoxicity-workbench"
 TOOL_NAMES: tuple[str, ...] = (
@@ -35,6 +63,10 @@ TOOL_NAMES: tuple[str, ...] = (
     "run_leakage_safe_mva",
     "screen_corona_interface",
     "generate_toxicity_scorecard",
+    "qc_xps_ftir",
+    "qc_vsm_magnetometry",
+    "plan_remote_gpu_worker",
+    "generate_oecd_aop_report",
 )
 
 
@@ -66,6 +98,25 @@ def _resolve(module: str, names: Sequence[str]) -> Callable[..., Any]:
             return func
     msg = f"{module} exposes none of {list(names)}"
     raise AttributeError(msg)
+
+
+def _structured_errors(func: Callable[..., dict[str, Any]]) -> Callable[..., dict[str, Any]]:
+    """Return invalid input as a structured error payload instead of raising."""
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        try:
+            return func(*args, **kwargs)
+        except ValidationError as exc:
+            details = [
+                {"loc": [str(p) for p in err["loc"]], "msg": err["msg"], "type": err["type"]}
+                for err in exc.errors()
+            ]
+            return {"error": {"type": "invalid_input", "message": str(exc), "details": details}}
+        except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+            return {"error": {"type": "invalid_input", "message": str(exc), "details": []}}
+
+    return wrapper
 
 
 def analyze_np_geometry(
@@ -191,6 +242,143 @@ def generate_toxicity_scorecard(payload: dict[str, Any]) -> dict[str, Any]:
     return _jsonable(func(**payload))
 
 
+@_structured_errors
+def qc_xps_ftir(
+    xps_record: dict[str, Any] | None = None,
+    reference_shell_thickness_nm: float | None = None,
+    expected_fe2_fe3_ratio: float | None = None,
+    ftir_record: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """XPS shell-attenuation, Fe 2p oxidation, C 1s calibration and FTIR ligand-binding QC."""
+    checks: list[Any] = []
+    skipped: list[str] = []
+    if xps_record is not None:
+        xps = XPSRecord.model_validate(xps_record)
+        if reference_shell_thickness_nm is not None:
+            checks.append(check_xps_shell_attenuation(xps, reference_shell_thickness_nm))
+        else:
+            skipped.append("xps_shell_attenuation")
+        if expected_fe2_fe3_ratio is not None:
+            checks.append(check_xps_fe_oxidation_ratio(xps, expected_ratio=expected_fe2_fe3_ratio))
+        else:
+            checks.append(check_xps_fe_oxidation_ratio(xps))
+        checks.append(check_xps_c1s_calibration(xps))
+    else:
+        skipped.extend(["xps_shell_attenuation", "xps_fe_oxidation_ratio", "xps_c1s_calibration"])
+    if ftir_record is not None:
+        checks.append(check_ftir_ligand_binding(FTIRRecord.model_validate(ftir_record)))
+    else:
+        skipped.append("ftir_ligand_binding")
+    return {
+        "checks": _jsonable(checks),
+        "skipped": skipped,
+        "provenance_badge": ProvenanceBadge.MEASURED.value,
+    }
+
+
+@_structured_errors
+def qc_vsm_magnetometry(
+    vsm_record: dict[str, Any],
+    core_diameter_nm: float | None = None,
+    shell_thickness_nm: float | None = None,
+    shell_material: str | None = None,
+) -> dict[str, Any]:
+    """VSM hysteresis (Mr/Ms, superparamagnetism) and optional core-mass dilution QC."""
+    record = VSMRecord.model_validate(vsm_record)
+    analysis = analyze_vsm_hysteresis(record)
+    checks: list[Any] = [analysis.check]
+    skipped: list[str] = []
+    if core_diameter_nm is not None and shell_thickness_nm is not None and shell_material:
+        checks.append(
+            check_vsm_core_mass_dilution(
+                record,
+                core_diameter_nm=core_diameter_nm,
+                shell_thickness_nm=shell_thickness_nm,
+                shell_material=shell_material,
+            )
+        )
+    else:
+        skipped.append("vsm_core_mass_dilution")
+    return {
+        "remanence_ratio": analysis.remanence_ratio,
+        "superparamagnetic": analysis.superparamagnetic,
+        "checks": _jsonable(checks),
+        "skipped": skipped,
+        "provenance_badge": ProvenanceBadge.MEASURED.value,
+    }
+
+
+@_structured_errors
+def plan_remote_gpu_worker(
+    backend: str,
+    config: dict[str, Any],
+    folding_tool: str,
+    input_sha256: dict[str, str],
+    timeout_s: int = 3600,
+    min_vram_gb: float | None = None,
+    available_vram_gb: float | None = None,
+    folding_options: dict[str, Any] | None = None,
+    relaxation: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Dry-run plan for an SSH+Docker or Slurm GPU job; never opens a connection."""
+    relax = OpenMMRelaxationConfig.model_validate(relaxation) if relaxation else None
+    options = FoldingRuntimeOptions.model_validate(folding_options) if folding_options else None
+    adapter: SSHDockerWorkerAdapter | SlurmWorkerAdapter
+    if backend == "ssh_docker":
+        adapter = SSHDockerWorkerAdapter(SSHDockerConfig.model_validate(config))
+    elif backend == "slurm":
+        adapter = SlurmWorkerAdapter(SlurmConfig.model_validate(config))
+    else:
+        msg = f"backend must be 'ssh_docker' or 'slurm', got {backend!r}"
+        raise ValueError(msg)
+    request = adapter.build_request(
+        folding_tool,
+        input_sha256,
+        timeout_s=timeout_s,
+        min_vram_gb=min_vram_gb,
+        relaxation=relax,
+    )
+    spec = adapter.build_spec(
+        request,
+        folding_options=options,
+        relaxation=relax,
+        available_vram_gb=available_vram_gb,
+        dry_run=True,
+    )
+    return {
+        "dry_run": True,
+        "backend": backend,
+        "spec": _jsonable(spec),
+        "checks": _jsonable([spec.vram_check]),
+        "provenance_badge": ProvenanceBadge.NOT_MODELED.value,
+    }
+
+
+@_structured_errors
+def generate_oecd_aop_report(
+    payload: dict[str, Any] | None = None,
+    sample_id: str | None = None,
+    out_of_domain: bool = False,
+    refusal_reason: str | None = None,
+) -> dict[str, Any]:
+    """OECD AOP graph with provenance badges, Markdown/Mermaid renders and an OOD refusal guard."""
+    scorecard = build_endpoint_scorecard(**payload) if payload else None
+    graph = build_oecd_aop_graph(
+        scorecard=scorecard,
+        sample_id=sample_id,
+        out_of_domain=out_of_domain,
+        refusal_reason=refusal_reason,
+    )
+    return {
+        "graph": _jsonable(graph),
+        "checks": _jsonable(graph.checks),
+        "refused": graph.refused,
+        "node_provenance": {node.node_id: node.provenance.value for node in graph.nodes},
+        "markdown": render_aop_markdown(graph),
+        "mermaid": render_aop_mermaid(graph),
+    }
+
+
 _TOOL_FUNCS: tuple[Callable[..., dict[str, Any]], ...] = (
     analyze_np_geometry,
     analyze_ligand_sterics,
@@ -198,11 +386,15 @@ _TOOL_FUNCS: tuple[Callable[..., dict[str, Any]], ...] = (
     run_leakage_safe_mva,
     screen_corona_interface,
     generate_toxicity_scorecard,
+    qc_xps_ftir,
+    qc_vsm_magnetometry,
+    plan_remote_gpu_worker,
+    generate_oecd_aop_report,
 )
 
 
 def build_server() -> MCPServer:
-    """Create an MCPServer with the six v0.1 tools registered."""
+    """Create an MCPServer with the ten tools registered."""
     server = MCPServer(SERVER_NAME)
     for func in _TOOL_FUNCS:
         server.tool(name=func.__name__)(func)

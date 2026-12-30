@@ -1,0 +1,406 @@
+# new-file: unit tests for OECD AOP graph builder
+"""Unit tests for the OECD AOP schemas, graph builder, renderers, and OOD refusal."""
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from nanotox_workbench.mva import evaluate_applicability_domain
+from nanotox_workbench.schemas.aop import AOPEdge, AOPGraph, AOPNode, AOPStage
+from nanotox_workbench.schemas.characterization import (
+    DLSAnalysisMethod,
+    DLSZetaRecord,
+    TEMRecord,
+)
+from nanotox_workbench.schemas.nanoparticle import (
+    AnchorType,
+    CoreDistribution,
+    DistributionKind,
+    LayerSpec,
+    LigandSpec,
+    NanoparticleSpec,
+)
+from nanotox_workbench.schemas.verification import (
+    CheckStatus,
+    DataOrigin,
+    ProvenanceBadge,
+    VerificationCheck,
+)
+from nanotox_workbench.toxicity.aop import (
+    build_oecd_aop_graph,
+    render_aop_markdown,
+    render_aop_mermaid,
+)
+from nanotox_workbench.toxicity.scorecard import build_endpoint_scorecard
+
+
+def _synthetic_np() -> NanoparticleSpec:
+    return NanoparticleSpec(
+        name="synthetic-aop-np",
+        core_material="SyntheticOxide",
+        core_density_g_cm3=5.0,
+        core=CoreDistribution(
+            distribution=DistributionKind.LOGNORMAL,
+            radius_nm=5.0,
+            sigma_ln=0.2,
+            min_radius_nm=2.0,
+            max_radius_nm=12.0,
+        ),
+        layers=(
+            LayerSpec(
+                material="SyntheticSilica",
+                density_g_cm3=2.1,
+                thickness_nm=3.0,
+                thickness_sd_nm=0.3,
+                porosity=0.05,
+                eccentricity_offset_nm=(0.2, 0.0, 0.0),
+                coverage_fraction=0.95,
+                data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+            ),
+        ),
+        ligands=(
+            LigandSpec(
+                name="synthetic-spacer",
+                smiles="COCCOCCOCCO",
+                mw_da=164.2,
+                anchor_type=AnchorType.COVALENT_CONJUGATE,
+                grafting_density_per_nm2=1.5,
+            ),
+        ),
+        data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+    )
+
+
+def _synthetic_dls() -> DLSZetaRecord:
+    return DLSZetaRecord(
+        data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        solvent="PBS",
+        viscosity_mPa_s=0.89,
+        refractive_index=1.333,
+        temperature_C=25.0,
+        pH=7.4,
+        ionic_strength_mM=150.0,
+        scattering_angle_deg=173.0,
+        analysis_method=DLSAnalysisMethod.CUMULANT,
+        Dh_nm=22.0,
+        PDI=0.18,
+        zeta_mV=-28.0,
+    )
+
+
+def _synthetic_tem() -> TEMRecord:
+    return TEMRecord(
+        data_origin=DataOrigin.UNIT_TEST_SYNTHETIC,
+        accelerating_voltage_kV=200.0,
+        pixel_calibration_nm_per_px=0.25,
+        stained=False,
+        n_particles_counted=120,
+        d_TEM_nm=10.0,
+        shell_thickness_nm=3.0,
+    )
+
+
+def test_aop_graph_structure_and_pathways() -> None:
+    """Graph maps all required pathways with MIE/KE/AO stages and valid badges."""
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        dls_record=_synthetic_dls(),
+        tem_record=_synthetic_tem(),
+        measured_ros_fold_change=2.2,
+        measured_ic50=45.0,
+        corona_result={
+            "debye_length_nm": 0.78,
+            "binding_risk": 0.4,
+            "unfolding_risk": 0.55,
+            "complement_activation_risk": 0.45,
+        },
+    )
+    graph = build_oecd_aop_graph(scorecard=scorecard)
+
+    assert isinstance(graph, AOPGraph)
+    assert graph.sample_id == "synthetic-aop-np"
+    assert graph.out_of_domain is False
+    assert graph.refused is False
+
+    node_by_id = {n.node_id: n for n in graph.nodes}
+    assert {n.stage for n in graph.nodes} == {AOPStage.MIE, AOPStage.KE, AOPStage.AO}
+    assert all(isinstance(n.provenance, ProvenanceBadge) for n in graph.nodes)
+    assert all(isinstance(e.provenance, ProvenanceBadge) for e in graph.edges)
+
+    expected_pathways = {
+        "fenton_ros_cytotoxicity",
+        "lysosomal_inflammation",
+        "corona_immunotoxicity",
+        "colloidal_aggregation",
+        "hyperthermia_safety",
+    }
+    assert {n.pathway for n in graph.nodes} == expected_pathways
+
+    edge_pairs = {(e.source_id, e.target_id) for e in graph.edges}
+    assert ("fenton_ros_generation", "lipid_peroxidation") in edge_pairs
+    assert ("lipid_peroxidation", "cytotoxicity_ao") in edge_pairs
+    assert ("lysosomal_overload", "lysosomal_membrane_disruption") in edge_pairs
+    assert ("lysosomal_membrane_disruption", "inflammation_ao") in edge_pairs
+    assert ("corona_unfolding", "complement_activation") in edge_pairs
+    assert ("complement_activation", "immunotoxicity_ao") in edge_pairs
+    assert ("colloidal_destabilization", "colloidal_aggregation") in edge_pairs
+    assert ("colloidal_aggregation", "altered_biodistribution_ao") in edge_pairs
+    assert ("hyperthermia_sar", "hyperthermia_cem43") in edge_pairs
+    assert ("hyperthermia_cem43", "thermal_tissue_injury_ao") in edge_pairs
+
+    assert node_by_id["fenton_ros_generation"].provenance is ProvenanceBadge.MEASURED
+    assert node_by_id["lipid_peroxidation"].provenance is ProvenanceBadge.MEASURED
+    assert node_by_id["cytotoxicity_ao"].provenance is ProvenanceBadge.MEASURED
+    assert node_by_id["corona_unfolding"].provenance is ProvenanceBadge.MECHANISTIC_MODEL
+    assert node_by_id["complement_activation"].provenance is ProvenanceBadge.MECHANISTIC_MODEL
+    assert node_by_id["colloidal_aggregation"].provenance is ProvenanceBadge.MEASURED
+
+    # No AOP-Wiki IDs should be fabricated in rendered output.
+    md = render_aop_markdown(graph)
+    assert "AOP:" not in md
+
+
+def test_hyperthermia_slot_always_not_modeled_without_values() -> None:
+    """Hyperthermia SAR/CEM43 nodes and edges stay NOT_MODELED with value=None."""
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        hyperthermia_data={"sar_w_per_g": 150.0, "cem43_min": 30.0},
+    )
+    graph_with_data = build_oecd_aop_graph(scorecard=scorecard)
+    graph_empty = build_oecd_aop_graph()
+
+    for graph in (graph_with_data, graph_empty):
+        hyp_nodes = [n for n in graph.nodes if n.pathway == "hyperthermia_safety"]
+        assert len(hyp_nodes) == 3
+        for node in hyp_nodes:
+            assert node.provenance is ProvenanceBadge.NOT_MODELED
+            assert node.value is None
+            assert node.confidence is None
+            assert node.status_note == "requires_hyperthermia_data"
+
+        hyp_edges = [
+            e
+            for e in graph.edges
+            if e.source_id in {n.node_id for n in hyp_nodes}
+            or e.target_id in {n.node_id for n in hyp_nodes}
+        ]
+        assert len(hyp_edges) == 2
+        for edge in hyp_edges:
+            assert edge.provenance is ProvenanceBadge.NOT_MODELED
+            assert edge.evidence_weight is None
+
+
+def test_markdown_and_mermaid_renders_include_badges_for_every_node_and_edge() -> None:
+    """Every node and edge carries its provenance badge in both Markdown and Mermaid renders."""
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        dls_record=_synthetic_dls(),
+        tem_record=_synthetic_tem(),
+        corona_result={"unfolding_risk": 0.42, "complement_activation_risk": 0.38},
+    )
+    graph = build_oecd_aop_graph(scorecard=scorecard)
+
+    md = render_aop_markdown(graph)
+    mermaid = render_aop_mermaid(graph)
+
+    assert mermaid.startswith("flowchart LR")
+    assert "```" not in mermaid
+    assert "<br" not in mermaid.lower()
+
+    md_lines = md.splitlines()
+    mermaid_lines = mermaid.splitlines()
+
+    for node in graph.nodes:
+        badge = node.provenance.value
+        matching_md = [
+            line
+            for line in md_lines
+            if line.startswith(f"| `{node.node_id}` | {node.stage.value} |")
+        ]
+        assert len(matching_md) == 1
+        assert f"`{badge}`" in matching_md[0]
+
+        matching_mm = [
+            line for line in mermaid_lines if line.strip().startswith(f'{node.node_id}["')
+        ]
+        assert len(matching_mm) == 1
+        assert f"| {badge}]" in matching_mm[0]
+
+    for edge in graph.edges:
+        badge = edge.provenance.value
+        matching_md = [
+            line
+            for line in md_lines
+            if line.startswith(
+                f"| `{edge.source_id}` | `{edge.relationship}` | `{edge.target_id}` |"
+            )
+        ]
+        assert len(matching_md) == 1
+        assert f"`{badge}`" in matching_md[0]
+
+        matching_mm = [
+            line
+            for line in mermaid_lines
+            if f"{edge.source_id} -->|" in line and line.strip().endswith(f"| {edge.target_id}")
+        ]
+        assert len(matching_mm) == 1
+        assert f"[{badge}]" in matching_mm[0]
+
+
+def test_ood_refusal_guardrail_blocks_confident_claims() -> None:
+    """OOD applicability domain emits WARN refusal check and downgrades nodes/edges."""
+    rng = np.random.default_rng(13)
+    x_train = rng.normal(loc=0.0, scale=1.0, size=(30, 4))
+    x_ood = np.array([[25.0, -25.0, 20.0, -30.0]])
+    ad_result = evaluate_applicability_domain(x_train, x_ood, n_components=2, alpha=0.05)
+
+    scorecard = build_endpoint_scorecard(
+        nanoparticle=_synthetic_np(),
+        dls_record=_synthetic_dls(),
+        tem_record=_synthetic_tem(),
+        applicability_domain=ad_result,
+        cytotoxicity_prediction=120.0,
+        corona_result={"unfolding_risk": 0.6, "complement_activation_risk": 0.5},
+    )
+    graph = build_oecd_aop_graph(scorecard=scorecard)
+
+    assert graph.out_of_domain is True
+    assert graph.refused is True
+    assert graph.refusal_reason is not None
+    assert "domain" in graph.refusal_reason.lower()
+
+    warn_checks = [
+        c
+        for c in graph.checks
+        if c.check_name == "aop_ood_refusal_guardrail" and c.status is CheckStatus.WARN
+    ]
+    assert len(warn_checks) == 1
+    assert "out_of_domain=True" in warn_checks[0].measured_vs_threshold
+
+    for node in graph.nodes:
+        if node.pathway == "hyperthermia_safety":
+            assert node.provenance is ProvenanceBadge.NOT_MODELED
+        else:
+            assert node.provenance is ProvenanceBadge.OUT_OF_DOMAIN
+        assert node.value is None
+        assert node.confidence is None
+
+    for edge in graph.edges:
+        if edge.source_id.startswith("hyperthermia_") or edge.target_id.startswith("thermal_"):
+            assert edge.provenance is ProvenanceBadge.NOT_MODELED
+        else:
+            assert edge.provenance is ProvenanceBadge.OUT_OF_DOMAIN
+        assert edge.evidence_weight is None
+
+    md = render_aop_markdown(graph)
+    mermaid = render_aop_mermaid(graph)
+    assert "Out-of-Domain Refusal" in md
+    assert "OUT_OF_DOMAIN REFUSAL" in mermaid
+
+
+def test_ood_via_explicit_flag_and_check() -> None:
+    """Explicit out_of_domain flag or FAIL AD check triggers refusal guardrail."""
+    graph_flag = build_oecd_aop_graph(sample_id="ood-flag-sample", out_of_domain=True)
+    assert graph_flag.out_of_domain is True
+    assert graph_flag.refused is True
+    assert any(
+        c.check_name == "aop_ood_refusal_guardrail" and c.status is CheckStatus.WARN
+        for c in graph_flag.checks
+    )
+
+    fail_check = VerificationCheck(
+        check_name="applicability_domain_hotelling_t2",
+        status=CheckStatus.FAIL,
+        mechanism="PCA Hotelling T2 check",
+        trigger_condition="FAIL if T2 exceeds limit",
+        scientific_rationale="Extrapolation invalidates mechanistic attribution.",
+        measured_vs_threshold="n_ood=1/1",
+    )
+    graph_check = build_oecd_aop_graph(sample_id="ood-chk-sample", qc_checks=[fail_check])
+    assert graph_check.out_of_domain is True
+    assert graph_check.refused is True
+
+
+@pytest.mark.parametrize("bad_float", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_floats_rejected(bad_float: float) -> None:
+    """AOPNode and AOPEdge reject NaN, +Inf, and -Inf on every float field."""
+    with pytest.raises(ValidationError):
+        AOPNode(
+            node_id="ros_node",
+            label="ROS",
+            stage=AOPStage.MIE,
+            pathway="fenton_ros_cytotoxicity",
+            provenance=ProvenanceBadge.MEASURED,
+            value=bad_float,
+        )
+
+    with pytest.raises(ValidationError):
+        AOPNode(
+            node_id="ros_node",
+            label="ROS",
+            stage=AOPStage.MIE,
+            pathway="fenton_ros_cytotoxicity",
+            provenance=ProvenanceBadge.MEASURED,
+            confidence=bad_float,
+        )
+
+    with pytest.raises(ValidationError):
+        AOPEdge(
+            source_id="src_node",
+            target_id="dst_node",
+            relationship="induces",
+            provenance=ProvenanceBadge.MECHANISTIC_MODEL,
+            evidence_weight=bad_float,
+        )
+
+
+def test_schema_rejects_unmodeled_values_extra_fields_and_bad_edges() -> None:
+    """Strict schema rejects invented NOT_MODELED values, extras, self-loops, and dangling edges."""
+    with pytest.raises(ValidationError, match="value must be None"):
+        AOPNode(
+            node_id="sar_slot",
+            label="SAR",
+            stage=AOPStage.MIE,
+            pathway="hyperthermia_safety",
+            provenance=ProvenanceBadge.NOT_MODELED,
+            value=0.0,
+        )
+
+    with pytest.raises(ValidationError):
+        AOPNode(
+            node_id="ros_node",
+            label="ROS",
+            stage=AOPStage.MIE,
+            pathway="fenton_ros_cytotoxicity",
+            provenance=ProvenanceBadge.MEASURED,
+            extra_field="forbidden",  # type: ignore[call-arg]
+        )
+
+    with pytest.raises(ValidationError, match="self-loop"):
+        AOPEdge(
+            source_id="ros_node",
+            target_id="ros_node",
+            relationship="induces",
+            provenance=ProvenanceBadge.MEASURED,
+        )
+
+    node = AOPNode(
+        node_id="ros_node",
+        label="ROS",
+        stage=AOPStage.MIE,
+        pathway="fenton_ros_cytotoxicity",
+        provenance=ProvenanceBadge.MEASURED,
+    )
+    with pytest.raises(ValidationError, match="does not match any node"):
+        AOPGraph(
+            sample_id="bad-graph",
+            nodes=(node,),
+            edges=(
+                AOPEdge(
+                    source_id="ros_node",
+                    target_id="missing_node",
+                    relationship="induces",
+                    provenance=ProvenanceBadge.MEASURED,
+                ),
+            ),
+        )

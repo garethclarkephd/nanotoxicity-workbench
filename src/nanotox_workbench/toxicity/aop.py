@@ -1,0 +1,853 @@
+"""OECD Adverse Outcome Pathway (AOP) graph builder and provenance-badged renderers."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+
+from nanotox_workbench.mva import ApplicabilityDomainResult
+from nanotox_workbench.schemas.aop import AOPEdge, AOPGraph, AOPNode, AOPStage
+from nanotox_workbench.schemas.verification import (
+    CheckStatus,
+    ProvenanceBadge,
+    VerificationCheck,
+)
+from nanotox_workbench.toxicity.scorecard import (
+    EndpointAssessment,
+    EndpointScorecard,
+    RiskLevel,
+    ScorecardMetric,
+)
+
+_PROVENANCE_STRENGTH: dict[ProvenanceBadge, int] = {
+    ProvenanceBadge.OUT_OF_DOMAIN: 0,
+    ProvenanceBadge.UNAVAILABLE: 1,
+    ProvenanceBadge.NOT_MODELED: 2,
+    ProvenanceBadge.CALIBRATED_ML: 3,
+    ProvenanceBadge.MECHANISTIC_MODEL: 4,
+    ProvenanceBadge.MEASURED: 5,
+}
+
+_UNMODELED_BADGES: frozenset[ProvenanceBadge] = frozenset(
+    {ProvenanceBadge.NOT_MODELED, ProvenanceBadge.UNAVAILABLE}
+)
+
+_PATHWAY_TITLES: dict[str, str] = {
+    "fenton_ros_cytotoxicity": "Fenton/ROS -> Lipid Peroxidation -> Cytotoxicity",
+    "lysosomal_inflammation": "Lysosomal Overload -> Inflammation",
+    "corona_immunotoxicity": "Corona Unfolding -> Complement / Immunotoxicity",
+    "colloidal_aggregation": "Colloidal Aggregation",
+    "hyperthermia_safety": "Hyperthermia SAR/CEM43 (not_modeled)",
+}
+
+
+def _is_ad_check(check: VerificationCheck) -> bool:
+    name = check.check_name.lower()
+    return (
+        name == "applicability_domain_hotelling_t2"
+        or "applicability_domain" in name
+        or "ood" in name
+    )
+
+
+def _metric_numeric_value(metric: ScorecardMetric | None) -> float | None:
+    if metric is None or isinstance(metric.value, bool) or metric.value is None:
+        return None
+    if isinstance(metric.value, int | float):
+        fval = float(metric.value)
+        if math.isfinite(fval):
+            return fval
+    return None
+
+
+def _find_metric(
+    scorecard: EndpointScorecard | None,
+    endpoint_name: str,
+    candidate_names: tuple[str, ...],
+) -> ScorecardMetric | None:
+    if scorecard is None:
+        return None
+    endpoint = scorecard.endpoints.get(endpoint_name)
+    if endpoint is None:
+        return None
+    by_name = {m.name: m for m in endpoint.metrics}
+    for name in candidate_names:
+        metric = by_name.get(name)
+        if metric is not None and metric.provenance not in _UNMODELED_BADGES:
+            return metric
+    return None
+
+
+def _endpoint_provenance(
+    endpoint: EndpointAssessment | None,
+    *,
+    fallback: ProvenanceBadge = ProvenanceBadge.NOT_MODELED,
+) -> ProvenanceBadge:
+    if endpoint is None:
+        return fallback
+    return endpoint.provenance
+
+
+def _weaker_provenance(a: ProvenanceBadge, b: ProvenanceBadge) -> ProvenanceBadge:
+    if _PROVENANCE_STRENGTH[a] <= _PROVENANCE_STRENGTH[b]:
+        return a
+    return b
+
+
+def _node_from_metric(
+    *,
+    node_id: str,
+    label: str,
+    stage: AOPStage,
+    pathway: str,
+    endpoint: str,
+    metric: ScorecardMetric | None,
+    fallback_provenance: ProvenanceBadge = ProvenanceBadge.NOT_MODELED,
+    evidence_summary: str,
+    out_of_domain: bool,
+) -> AOPNode:
+    if out_of_domain:
+        return AOPNode(
+            node_id=node_id,
+            label=label,
+            stage=stage,
+            pathway=pathway,
+            provenance=ProvenanceBadge.OUT_OF_DOMAIN,
+            endpoint=endpoint,
+            metric_name=metric.name if metric is not None else None,
+            value=None,
+            unit=metric.unit if metric is not None else None,
+            confidence=None,
+            evidence_summary="Refused: input lies outside applicability domain.",
+            status_note="out_of_domain_refusal",
+        )
+
+    if metric is not None and metric.provenance not in _UNMODELED_BADGES:
+        return AOPNode(
+            node_id=node_id,
+            label=label,
+            stage=stage,
+            pathway=pathway,
+            provenance=metric.provenance,
+            endpoint=endpoint,
+            metric_name=metric.name,
+            value=_metric_numeric_value(metric),
+            unit=metric.unit,
+            confidence=None,
+            evidence_summary=evidence_summary,
+        )
+
+    return AOPNode(
+        node_id=node_id,
+        label=label,
+        stage=stage,
+        pathway=pathway,
+        provenance=fallback_provenance,
+        endpoint=endpoint,
+        metric_name=metric.name if metric is not None else None,
+        value=None,
+        unit=metric.unit if metric is not None else None,
+        confidence=None,
+        evidence_summary=evidence_summary,
+        status_note=("input_not_provided" if fallback_provenance in _UNMODELED_BADGES else None),
+    )
+
+
+def _edge_between(
+    nodes_by_id: dict[str, AOPNode],
+    source_id: str,
+    target_id: str,
+    relationship: str,
+    mechanism_note: str,
+    *,
+    force_not_modeled: bool = False,
+    out_of_domain: bool = False,
+) -> AOPEdge:
+    if force_not_modeled:
+        return AOPEdge(
+            source_id=source_id,
+            target_id=target_id,
+            relationship=relationship,
+            provenance=ProvenanceBadge.NOT_MODELED,
+            evidence_weight=None,
+            mechanism_note=mechanism_note,
+        )
+    if out_of_domain:
+        return AOPEdge(
+            source_id=source_id,
+            target_id=target_id,
+            relationship=relationship,
+            provenance=ProvenanceBadge.OUT_OF_DOMAIN,
+            evidence_weight=None,
+            mechanism_note="Refused: input lies outside applicability domain.",
+        )
+
+    src = nodes_by_id[source_id]
+    dst = nodes_by_id[target_id]
+    if src.provenance in _UNMODELED_BADGES or dst.provenance in _UNMODELED_BADGES:
+        prov = ProvenanceBadge.NOT_MODELED
+    else:
+        prov = _weaker_provenance(src.provenance, dst.provenance)
+
+    return AOPEdge(
+        source_id=source_id,
+        target_id=target_id,
+        relationship=relationship,
+        provenance=prov,
+        evidence_weight=None,
+        mechanism_note=mechanism_note,
+    )
+
+
+def _detect_ood(
+    *,
+    scorecard: EndpointScorecard | None,
+    applicability_domain: ApplicabilityDomainResult | None,
+    checks: Sequence[VerificationCheck],
+    explicit_ood: bool,
+    explicit_reason: str | None,
+) -> tuple[bool, str | None]:
+    reasons: list[str] = []
+    if explicit_ood:
+        reasons.append(
+            explicit_reason.strip()
+            if isinstance(explicit_reason, str) and explicit_reason.strip()
+            else "Input explicitly flagged outside applicability domain."
+        )
+    if applicability_domain is not None and (
+        applicability_domain.n_ood > 0
+        or any(applicability_domain.ood_flags)
+        or applicability_domain.check.status is CheckStatus.FAIL
+        or applicability_domain.provenance is ProvenanceBadge.OUT_OF_DOMAIN
+    ):
+        reasons.append(
+            f"Applicability domain exceeded ({applicability_domain.n_ood}/"
+            f"{len(applicability_domain.ood_flags)} OOD; "
+            f"{applicability_domain.check.measured_vs_threshold})."
+        )
+    if scorecard is not None:
+        if scorecard.modality_provenance.get("mva_ad") is ProvenanceBadge.OUT_OF_DOMAIN:
+            reasons.append("Scorecard MVA/AD modality flagged out_of_domain.")
+        if any(
+            ep.provenance is ProvenanceBadge.OUT_OF_DOMAIN
+            or ep.risk_level is RiskLevel.OUT_OF_DOMAIN
+            for ep in scorecard.endpoints.values()
+        ):
+            reasons.append("One or more scorecard endpoints flagged out_of_domain.")
+
+    for chk in checks:
+        if _is_ad_check(chk) and chk.status is CheckStatus.FAIL:
+            reasons.append(
+                f"Applicability domain check '{chk.check_name}' failed: {chk.measured_vs_threshold}"
+            )
+
+    if not reasons:
+        return False, None
+    # Deduplicate while preserving order.
+    unique_reasons = list(dict.fromkeys(reasons))
+    return True, "; ".join(unique_reasons)
+
+
+def build_oecd_aop_graph(
+    *,
+    scorecard: EndpointScorecard | None = None,
+    sample_id: str | None = None,
+    applicability_domain: ApplicabilityDomainResult | None = None,
+    qc_checks: Sequence[VerificationCheck] | None = None,
+    out_of_domain: bool = False,
+    refusal_reason: str | None = None,
+) -> AOPGraph:
+    """Build a provenance-badged OECD AOP graph with an OOD refusal guardrail.
+
+    Pathways mapped (well-established mechanisms; no unverified AOP-Wiki IDs cited):
+    1. Fenton/ROS generation -> lipid peroxidation -> cytotoxicity
+    2. Lysosomal overload -> lysosomal membrane disruption -> inflammation
+    3. Corona unfolding -> complement activation -> immunotoxicity
+    4. Colloidal destabilization -> aggregation -> altered biodistribution
+    5. Hyperthermia SAR -> CEM43 -> thermal tissue injury (always ``not_modeled``)
+
+    When inputs lie outside the applicability domain, a ``WARN`` guardrail
+    ``VerificationCheck`` is emitted, ``refused=True`` is set, and affected
+    mechanistic/ML nodes and edges are downgraded to ``out_of_domain`` with no
+    numeric values or confident claims.
+    """
+    resolved_sample_id = (
+        sample_id.strip()
+        if isinstance(sample_id, str) and sample_id.strip()
+        else (scorecard.sample_id if scorecard is not None else "unspecified_sample")
+    )
+
+    checks: list[VerificationCheck] = []
+    if scorecard is not None:
+        checks.extend(scorecard.checks)
+    if qc_checks is not None:
+        checks.extend(qc_checks)
+    if applicability_domain is not None:
+        checks.append(applicability_domain.check)
+
+    is_ood, resolved_refusal_reason = _detect_ood(
+        scorecard=scorecard,
+        applicability_domain=applicability_domain,
+        checks=checks,
+        explicit_ood=out_of_domain,
+        explicit_reason=refusal_reason,
+    )
+
+    fenton_ep = scorecard.endpoints.get("fenton_ros_risk") if scorecard else None
+    membrane_ep = scorecard.endpoints.get("membrane_disruption") if scorecard else None
+    cyto_ep = scorecard.endpoints.get("cytotoxicity") if scorecard else None
+    corona_ep = scorecard.endpoints.get("corona_immune_activation") if scorecard else None
+    colloidal_ep = scorecard.endpoints.get("colloidal_aggregation_risk") if scorecard else None
+
+    # Pathway 1: Fenton/ROS -> lipid peroxidation -> cytotoxicity
+    fenton_metric = _find_metric(
+        scorecard,
+        "fenton_ros_risk",
+        ("ros_fold_change", "exposed_core_fraction", "sa_to_volume_per_nm"),
+    )
+    ros_metric = _find_metric(scorecard, "fenton_ros_risk", ("ros_fold_change",))
+    cyto_metric = _find_metric(
+        scorecard,
+        "cytotoxicity",
+        ("cytotoxicity_ic50_measured", "cytotoxicity_predicted"),
+    )
+
+    fenton_node = _node_from_metric(
+        node_id="fenton_ros_generation",
+        label="Fenton / Surface ROS Generation",
+        stage=AOPStage.MIE,
+        pathway="fenton_ros_cytotoxicity",
+        endpoint="fenton_ros_risk",
+        metric=fenton_metric,
+        fallback_provenance=_endpoint_provenance(fenton_ep),
+        evidence_summary=(
+            "Catalytic surface reactivity or exposed redox-active core drives "
+            "reactive oxygen species (ROS) generation."
+        ),
+        out_of_domain=is_ood,
+    )
+    lipid_node = _node_from_metric(
+        node_id="lipid_peroxidation",
+        label="Lipid Peroxidation & Oxidative Stress",
+        stage=AOPStage.KE,
+        pathway="fenton_ros_cytotoxicity",
+        endpoint="fenton_ros_risk",
+        metric=ros_metric,
+        fallback_provenance=(
+            ProvenanceBadge.MECHANISTIC_MODEL
+            if fenton_metric is not None
+            else ProvenanceBadge.NOT_MODELED
+        ),
+        evidence_summary=(
+            "Excess ROS oxidizes polyunsaturated membrane lipids, impairing membrane integrity."
+        ),
+        out_of_domain=is_ood,
+    )
+    cyto_node = _node_from_metric(
+        node_id="cytotoxicity_ao",
+        label="Cytotoxicity / Cell Viability Loss",
+        stage=AOPStage.AO,
+        pathway="fenton_ros_cytotoxicity",
+        endpoint="cytotoxicity",
+        metric=cyto_metric,
+        fallback_provenance=_endpoint_provenance(cyto_ep),
+        evidence_summary=("Sustained oxidative damage and membrane failure result in cell death."),
+        out_of_domain=is_ood,
+    )
+
+    # Pathway 2: Lysosomal overload -> inflammation
+    lyso_metric = _find_metric(
+        scorecard,
+        "membrane_disruption",
+        ("max_ligand_charge_ph50",),
+    )
+    hemo_metric = _find_metric(
+        scorecard,
+        "membrane_disruption",
+        ("hemolysis_percent",),
+    )
+    lyso_node = _node_from_metric(
+        node_id="lysosomal_overload",
+        label="Lysosomal Overload & Acidification",
+        stage=AOPStage.MIE,
+        pathway="lysosomal_inflammation",
+        endpoint="membrane_disruption",
+        metric=lyso_metric,
+        fallback_provenance=_endpoint_provenance(membrane_ep),
+        evidence_summary=(
+            "Endosomal/lysosomal accumulation and low-pH surface protonation stress "
+            "vesicular homeostasis."
+        ),
+        out_of_domain=is_ood,
+    )
+    lmp_node = _node_from_metric(
+        node_id="lysosomal_membrane_disruption",
+        label="Lysosomal Membrane Disruption",
+        stage=AOPStage.KE,
+        pathway="lysosomal_inflammation",
+        endpoint="membrane_disruption",
+        metric=hemo_metric,
+        fallback_provenance=_endpoint_provenance(membrane_ep),
+        evidence_summary=(
+            "Membrane destabilization releases lysosomal enzymes and triggers "
+            "innate inflammasome signaling."
+        ),
+        out_of_domain=is_ood,
+    )
+    inflam_node = _node_from_metric(
+        node_id="inflammation_ao",
+        label="Pro-Inflammatory Response",
+        stage=AOPStage.AO,
+        pathway="lysosomal_inflammation",
+        endpoint="membrane_disruption",
+        metric=None,
+        fallback_provenance=ProvenanceBadge.NOT_MODELED,
+        evidence_summary=(
+            "No direct cytokine or in vivo inflammation measurement supplied; "
+            "reported explicitly as not_modeled."
+        ),
+        out_of_domain=is_ood,
+    )
+
+    # Pathway 3: Corona unfolding -> complement / immunotoxicity
+    unfold_metric = _find_metric(
+        scorecard,
+        "corona_immune_activation",
+        ("corona_unfolding_risk", "corona_binding_risk"),
+    )
+    comp_metric = _find_metric(
+        scorecard,
+        "corona_immune_activation",
+        ("corona_complement_activation_risk",),
+    )
+    corona_node = _node_from_metric(
+        node_id="corona_unfolding",
+        label="Protein Corona Unfolding",
+        stage=AOPStage.MIE,
+        pathway="corona_immunotoxicity",
+        endpoint="corona_immune_activation",
+        metric=unfold_metric,
+        fallback_provenance=_endpoint_provenance(corona_ep),
+        evidence_summary=(
+            "Adsorption onto nanoparticle surfaces can perturb native protein conformation."
+        ),
+        out_of_domain=is_ood,
+    )
+    complement_node = _node_from_metric(
+        node_id="complement_activation",
+        label="Complement Activation & Opsonization",
+        stage=AOPStage.KE,
+        pathway="corona_immunotoxicity",
+        endpoint="corona_immune_activation",
+        metric=comp_metric,
+        fallback_provenance=_endpoint_provenance(corona_ep),
+        evidence_summary=(
+            "Exposed neo-epitopes on unfolded corona proteins promote complement activation."
+        ),
+        out_of_domain=is_ood,
+    )
+    immuno_node = _node_from_metric(
+        node_id="immunotoxicity_ao",
+        label="Complement-Mediated Immunotoxicity",
+        stage=AOPStage.AO,
+        pathway="corona_immunotoxicity",
+        endpoint="corona_immune_activation",
+        metric=None,
+        fallback_provenance=_endpoint_provenance(corona_ep),
+        evidence_summary=(
+            "Sustained complement activation drives opsonization and innate immune clearance."
+        ),
+        out_of_domain=is_ood,
+    )
+
+    # Pathway 4: Colloidal aggregation
+    destab_metric = _find_metric(
+        scorecard,
+        "colloidal_aggregation_risk",
+        ("zeta_potential_mv",),
+    )
+    if destab_metric is None:
+        destab_metric = _find_metric(
+            scorecard,
+            "membrane_disruption",
+            ("flory_ratio_d_over_rf",),
+        )
+    agg_metric = _find_metric(
+        scorecard,
+        "colloidal_aggregation_risk",
+        ("dls_to_tem_ratio", "hydrodynamic_diameter_nm"),
+    )
+    destab_node = _node_from_metric(
+        node_id="colloidal_destabilization",
+        label="Loss of Colloidal Stabilization",
+        stage=AOPStage.MIE,
+        pathway="colloidal_aggregation",
+        endpoint="colloidal_aggregation_risk",
+        metric=destab_metric,
+        fallback_provenance=_endpoint_provenance(colloidal_ep),
+        evidence_summary=(
+            "Weak zeta potential, ionic screening, or insufficient steric brush coverage "
+            "reduces inter-particle repulsion."
+        ),
+        out_of_domain=is_ood,
+    )
+    agg_node = _node_from_metric(
+        node_id="colloidal_aggregation",
+        label="Colloidal Aggregation & Sedimentation",
+        stage=AOPStage.KE,
+        pathway="colloidal_aggregation",
+        endpoint="colloidal_aggregation_risk",
+        metric=agg_metric,
+        fallback_provenance=_endpoint_provenance(colloidal_ep),
+        evidence_summary=(
+            "Particle clustering increases effective hydrodynamic diameter and sedimentation rate."
+        ),
+        out_of_domain=is_ood,
+    )
+    biodist_node = _node_from_metric(
+        node_id="altered_biodistribution_ao",
+        label="Altered Biodistribution & Effective Dose",
+        stage=AOPStage.AO,
+        pathway="colloidal_aggregation",
+        endpoint="colloidal_aggregation_risk",
+        metric=None,
+        fallback_provenance=_endpoint_provenance(colloidal_ep),
+        evidence_summary=(
+            "Aggregates alter cellular uptake, dosimetry, and mononuclear phagocyte clearance."
+        ),
+        out_of_domain=is_ood,
+    )
+
+    # Pathway 5: Hyperthermia SAR/CEM43 slot (explicitly always not_modeled; no invented values)
+    sar_node = AOPNode(
+        node_id="hyperthermia_sar",
+        label="Hyperthermia SAR Slot",
+        stage=AOPStage.MIE,
+        pathway="hyperthermia_safety",
+        provenance=ProvenanceBadge.NOT_MODELED,
+        endpoint="hyperthermia_safety",
+        metric_name="hyperthermia_sar_w_per_g",
+        value=None,
+        unit="W/g",
+        confidence=None,
+        evidence_summary="Reserved SAR slot; never imputed or fabricated.",
+        status_note="requires_hyperthermia_data",
+    )
+    cem43_node = AOPNode(
+        node_id="hyperthermia_cem43",
+        label="Hyperthermia CEM43 Slot",
+        stage=AOPStage.KE,
+        pathway="hyperthermia_safety",
+        provenance=ProvenanceBadge.NOT_MODELED,
+        endpoint="hyperthermia_safety",
+        metric_name="hyperthermia_cem43_min",
+        value=None,
+        unit="min",
+        confidence=None,
+        evidence_summary="Reserved CEM43 thermal-dose slot; never imputed or fabricated.",
+        status_note="requires_hyperthermia_data",
+    )
+    thermal_ao_node = AOPNode(
+        node_id="thermal_tissue_injury_ao",
+        label="Thermal Tissue Injury",
+        stage=AOPStage.AO,
+        pathway="hyperthermia_safety",
+        provenance=ProvenanceBadge.NOT_MODELED,
+        endpoint="hyperthermia_safety",
+        metric_name=None,
+        value=None,
+        unit=None,
+        confidence=None,
+        evidence_summary="Thermal safety outcome not modeled without hyperthermia data.",
+        status_note="requires_hyperthermia_data",
+    )
+
+    nodes: tuple[AOPNode, ...] = (
+        fenton_node,
+        lipid_node,
+        cyto_node,
+        lyso_node,
+        lmp_node,
+        inflam_node,
+        corona_node,
+        complement_node,
+        immuno_node,
+        destab_node,
+        agg_node,
+        biodist_node,
+        sar_node,
+        cem43_node,
+        thermal_ao_node,
+    )
+    nodes_by_id = {node.node_id: node for node in nodes}
+
+    edges: tuple[AOPEdge, ...] = (
+        _edge_between(
+            nodes_by_id,
+            "fenton_ros_generation",
+            "lipid_peroxidation",
+            "induces",
+            "ROS initiates oxidative attack on membrane lipids.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "lipid_peroxidation",
+            "cytotoxicity_ao",
+            "leads_to",
+            "Oxidative membrane damage drives loss of cell viability.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "lysosomal_overload",
+            "lysosomal_membrane_disruption",
+            "triggers",
+            "Lysosomal accumulation and acidification destabilize vesicle membranes.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "lysosomal_membrane_disruption",
+            "inflammation_ao",
+            "leads_to",
+            "Membrane disruption promotes inflammasome and pro-inflammatory signaling.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "corona_unfolding",
+            "complement_activation",
+            "promotes",
+            "Unfolded corona conformations expose complement-activating surfaces.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "complement_activation",
+            "immunotoxicity_ao",
+            "leads_to",
+            "Complement cascade activation drives innate immune responses.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "colloidal_destabilization",
+            "colloidal_aggregation",
+            "drives",
+            "Reduced electrostatic or steric repulsion induces clustering.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "colloidal_aggregation",
+            "altered_biodistribution_ao",
+            "leads_to",
+            "Aggregation changes effective dosimetry and clearance pathways.",
+            out_of_domain=is_ood,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "hyperthermia_sar",
+            "hyperthermia_cem43",
+            "not_modeled_link",
+            "requires_hyperthermia_data",
+            force_not_modeled=True,
+        ),
+        _edge_between(
+            nodes_by_id,
+            "hyperthermia_cem43",
+            "thermal_tissue_injury_ao",
+            "not_modeled_link",
+            "requires_hyperthermia_data",
+            force_not_modeled=True,
+        ),
+    )
+
+    if is_ood:
+        guardrail_check = VerificationCheck(
+            check_name="aop_ood_refusal_guardrail",
+            status=CheckStatus.WARN,
+            mechanism=("Applicability-domain refusal gate on OECD AOP pathway synthesis."),
+            trigger_condition=(
+                "WARN and refuse confident mechanistic claims when inputs fall outside "
+                "the applicability domain."
+            ),
+            scientific_rationale=(
+                "Mechanistic AOP attributions extrapolated outside the applicability "
+                "domain risk misleading causal claims."
+            ),
+            measured_vs_threshold=(f"out_of_domain=True, refused=True; {resolved_refusal_reason}"),
+        )
+    else:
+        guardrail_check = VerificationCheck(
+            check_name="aop_ood_refusal_guardrail",
+            status=CheckStatus.PASS,
+            mechanism=("Applicability-domain refusal gate on OECD AOP pathway synthesis."),
+            trigger_condition=(
+                "WARN and refuse confident mechanistic claims when inputs fall outside "
+                "the applicability domain."
+            ),
+            scientific_rationale=(
+                "Mechanistic AOP attributions extrapolated outside the applicability "
+                "domain risk misleading causal claims."
+            ),
+            measured_vs_threshold="out_of_domain=False, refused=False",
+        )
+    checks.append(guardrail_check)
+
+    # Deduplicate exact VerificationCheck objects while preserving order.
+    unique_checks: list[VerificationCheck] = []
+    seen_checks: set[VerificationCheck] = set()
+    for chk in checks:
+        if chk not in seen_checks:
+            seen_checks.add(chk)
+            unique_checks.append(chk)
+
+    return AOPGraph(
+        sample_id=resolved_sample_id,
+        nodes=nodes,
+        edges=edges,
+        checks=tuple(unique_checks),
+        out_of_domain=is_ood,
+        refused=is_ood,
+        refusal_reason=resolved_refusal_reason,
+    )
+
+
+def _format_node_value(node: AOPNode) -> str:
+    if node.value is None:
+        return "None"
+    unit_suffix = f" {node.unit}" if node.unit else ""
+    return f"{node.value:.4g}{unit_suffix}"
+
+
+def _mermaid_escape(text: str) -> str:
+    return text.replace('"', "'").replace("\r", " ").replace("\n", " ").strip()
+
+
+def render_aop_markdown(graph: AOPGraph) -> str:
+    """Render an ``AOPGraph`` as Markdown with a ProvenanceBadge on every node and edge."""
+    lines: list[str] = [
+        f"# OECD AOP Graph: {graph.sample_id}",
+        "",
+    ]
+
+    if graph.out_of_domain or graph.refused:
+        reason = graph.refusal_reason or "Input lies outside the applicability domain."
+        lines.extend(
+            [
+                "> [!WARNING]",
+                (
+                    f"> **Out-of-Domain Refusal:** {reason} "
+                    "No confident mechanistic claim is issued for affected pathways."
+                ),
+                "",
+            ]
+        )
+
+    lines.extend(
+        [
+            "## Nodes",
+            "",
+            "| ID | Stage | Pathway | Label | Value | Provenance | Note |",
+            "| :--- | :---: | :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
+    for node in graph.nodes:
+        note_parts = [p for p in (node.status_note, node.endpoint) if p]
+        note = "; ".join(note_parts) if note_parts else "-"
+        lines.append(
+            f"| `{node.node_id}` | {node.stage.value} | `{node.pathway}` | "
+            f"{node.label} | {_format_node_value(node)} | `{node.provenance.value}` | {note} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Key-Event Relationships",
+            "",
+            "| Source | Relationship | Target | Provenance | Mechanism Note |",
+            "| :--- | :--- | :--- | :--- | :--- |",
+        ]
+    )
+    for edge in graph.edges:
+        note = edge.mechanism_note or "-"
+        lines.append(
+            f"| `{edge.source_id}` | `{edge.relationship}` | `{edge.target_id}` | "
+            f"`{edge.provenance.value}` | {note} |"
+        )
+
+    if graph.checks:
+        lines.extend(
+            [
+                "",
+                "## Verification Checks",
+                "",
+                "| Check | Status | Measured vs. Threshold |",
+                "| :--- | :---: | :--- |",
+            ]
+        )
+        for chk in graph.checks:
+            lines.append(
+                f"| `{chk.check_name}` | `{chk.status.value}` | {chk.measured_vs_threshold} |"
+            )
+
+    lines.extend(
+        [
+            "",
+            (
+                "_Note: Hyperthermia SAR/CEM43 slots remain explicitly `not_modeled` "
+                "(`requires_hyperthermia_data`). No unverified AOP-Wiki IDs are cited._"
+            ),
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_aop_mermaid(graph: AOPGraph) -> str:
+    """Render an ``AOPGraph`` as a valid Mermaid ``flowchart LR`` with badges on every item."""
+    lines: list[str] = ["flowchart LR"]
+    if graph.out_of_domain or graph.refused:
+        lines.append("    %% OUT_OF_DOMAIN REFUSAL: no confident mechanistic claims issued")
+
+    by_pathway: dict[str, list[AOPNode]] = {}
+    for node in graph.nodes:
+        by_pathway.setdefault(node.pathway, []).append(node)
+
+    for pathway, pathway_nodes in by_pathway.items():
+        title = _mermaid_escape(_PATHWAY_TITLES.get(pathway, pathway))
+        lines.append(f'    subgraph {pathway}["{title}"]')
+        for node in pathway_nodes:
+            val_part = f" ({_format_node_value(node)})" if node.value is not None else ""
+            label = _mermaid_escape(
+                f"{node.label}{val_part} [{node.stage.value} | {node.provenance.value}]"
+            )
+            lines.append(f'        {node.node_id}["{label}"]')
+        lines.append("    end")
+
+    for edge in graph.edges:
+        edge_label = _mermaid_escape(f"{edge.relationship} [{edge.provenance.value}]")
+        lines.append(f'    {edge.source_id} -->|"{edge_label}"| {edge.target_id}')
+
+    not_modeled_ids = [n.node_id for n in graph.nodes if n.provenance in _UNMODELED_BADGES]
+    ood_ids = [n.node_id for n in graph.nodes if n.provenance is ProvenanceBadge.OUT_OF_DOMAIN]
+    if not_modeled_ids:
+        lines.append(
+            "    classDef notModeled fill:#f3f4f6,stroke:#6b7280,stroke-dasharray:5 5,color:#374151"
+        )
+        lines.append(f"    class {','.join(not_modeled_ids)} notModeled")
+    if ood_ids:
+        lines.append(
+            "    classDef outOfDomain fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f"
+        )
+        lines.append(f"    class {','.join(ood_ids)} outOfDomain")
+
+    return "\n".join(lines)
+
+
+__all__ = [
+    "build_oecd_aop_graph",
+    "render_aop_markdown",
+    "render_aop_mermaid",
+]
