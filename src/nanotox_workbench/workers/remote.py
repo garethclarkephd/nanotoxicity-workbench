@@ -956,12 +956,18 @@ class _RemoteTarget:
             return ("cp", "--", str(local_path), remote_path)
         local_arg = str(local_path)
         if ":" in local_arg:
-            # A Windows drive spec ("C:\...") would be parsed by scp as host "C".
+            # Prefer a relative POSIX path on same-drive Windows so MSYS/POSIX scp
+            # never misreads "C:\..." as host "C". When local_path lies on a different
+            # Windows drive from cwd (e.g., C:\Temp\... vs D:\a\... on Windows CI),
+            # os.path.relpath raises ValueError; allow a single leading Windows drive
+            # designator ("X:/...") accepted by Win32-OpenSSH scp while rejecting any
+            # other ':' (remote host:path specs or NTFS alternate data streams).
             try:
                 local_arg = Path(os.path.relpath(local_arg)).as_posix()
-            except ValueError:  # different drive: cannot be made relative
-                pass
-            if ":" in local_arg:
+            except ValueError:  # different drive on Windows: cannot be made relative
+                local_arg = local_path.as_posix()
+            rest = local_arg[2:] if re.match(r"^[A-Za-z]:/", local_arg) else local_arg
+            if ":" in rest:
                 msg = f"local upload path must not contain ':': {local_arg!r}"
                 raise ValueError(msg)
         return (*self.scp_prefix, "--", local_arg, f"{self.destination}:{remote_path}")

@@ -629,8 +629,14 @@ def test_ssh_docker_stages_inputs_runs_and_verifies_artifacts(
         assert "BatchMode=yes" in scp_argv
         assert scp_argv[scp_argv.index("-P") + 1] == "2222"
         assert scp_argv[-3] == "--"
-        assert ":" not in scp_argv[-2]
-        assert Path(scp_argv[-2]).resolve() == paths[name].resolve()
+        local_token = scp_argv[-2]
+        colon_tail = (
+            local_token[2:]
+            if len(local_token) >= 3 and local_token[0].isalpha() and local_token[1:3] == ":/"
+            else local_token
+        )
+        assert ":" not in colon_tail
+        assert Path(local_token).resolve() == paths[name].resolve()
         assert scp_argv[-1] == f"researcher@gpu-lab.example.org:{remote_inputs}/{name}"
         assert timeout_s == 900
 
@@ -646,6 +652,63 @@ def test_ssh_docker_stages_inputs_runs_and_verifies_artifacts(
     assert result.provenance_badge is ProvenanceBadge.MECHANISTIC_MODEL
     assert result.relaxation_metrics is None
     assert result.slurm_job_id is None
+
+
+def test_copy_to_remote_handles_windows_cross_drive_and_rejects_extra_colons(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cross-drive Windows drive paths ('C:/...') stage cleanly while other colons fail."""
+    import os
+
+    from nanotox_workbench.workers.remote import _RemoteTarget
+
+    target = _RemoteTarget(
+        ssh_prefix=("ssh",),
+        scp_prefix=("scp", "-P", "22"),
+        destination="researcher@gpu-lab.example.org",
+    )
+
+    def _cross_drive_relpath(_path: object, _start: object = None) -> str:
+        msg = "path is on mount 'C:', start on mount 'D:'"
+        raise ValueError(msg)
+
+    monkeypatch.setattr(os.path, "relpath", _cross_drive_relpath)
+
+    class _FakeWinDrivePath:
+        def __str__(self) -> str:
+            return r"C:\Temp\pytest-0\complex_a.yaml"
+
+        def as_posix(self) -> str:
+            return "C:/Temp/pytest-0/complex_a.yaml"
+
+    argv = target.copy_to_remote(_FakeWinDrivePath(), "/srv/nanotox/jobs/inputs/complex_a.yaml")  # type: ignore[arg-type]
+    assert argv == (
+        "scp",
+        "-P",
+        "22",
+        "--",
+        "C:/Temp/pytest-0/complex_a.yaml",
+        "researcher@gpu-lab.example.org:/srv/nanotox/jobs/inputs/complex_a.yaml",
+    )
+
+    for bad_posix in (
+        "C:/Temp/pytest-0/complex_a.yaml:ads_stream",
+        "/var/tmp/host:injected.yaml",
+        "c:relative_without_slash.yaml",
+    ):
+
+        class _BadPath:
+            def __init__(self, p: str) -> None:
+                self._p = p
+
+            def __str__(self) -> str:
+                return self._p
+
+            def as_posix(self) -> str:
+                return self._p
+
+        with pytest.raises(ValueError, match="must not contain ':'"):
+            target.copy_to_remote(_BadPath(bad_posix), "/srv/nanotox/jobs/inputs/complex_a.yaml")  # type: ignore[arg-type]
 
 
 def test_slurm_stages_inputs_and_script_before_sbatch(
