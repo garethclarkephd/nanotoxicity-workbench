@@ -1,0 +1,237 @@
+schema_version: 1
+verified_on: "2026-12-30"
+source:
+  name: "AOP-Wiki"
+  index_url: "https://aopwiki.org/aops.json"
+  total_aops_indexed: 599
+  citation_format: "Society for Advancement of AOPs. 2026. AOP-Wiki. Cited 2026-12-30. Available from https://aopwiki.org."
+  disclaimer_url: "https://aopwiki.org/info_pages/10"
+  citation_info_url: "https://aopwiki.org/info_pages/4"
+  endorsement_info_url: "https://aopwiki.org/info_pages/11"
+
+citation_policy:
+  preferred_oecd_statuses:
+    - "WPHA/WNT Endorsed"
+    - "Under Review"
+    - "Under Development"
+  allowed_licenses:
+    - "CC BY-SA"
+  excluded_licenses:
+    - "All Rights Reserved"
+  content_rule: >-
+    Record factual metadata only (ID, verbatim title, short_name, OECD project/status,
+    verbatim licence notice, canonical URL, and linked event IDs). Do not copy prose
+    descriptions from CC BY-SA AOP-Wiki pages.
+
+pathways:
+  fenton_ros_cytotoxicity:
+    mapping_type: partial
+    aops:
+      - aop_id: 331
+        title: "Increase in reactive oxygen species leading to growth inhibition via lipid peroxidation and cell death"
+        short_name: "ROS leading to growth inhibition via LPO and cell death"
+        url: "https://aopwiki.org/aops/331"
+        oecd_project: null
+        oecd_status: "Under Review"
+        license: "CC BY-SA"
+        license_notice: "This AOP is licensed under the BY-SA license."
+        citability_note: "OECD Status: Under Review; BY-SA licensed; no do-not-cite restriction."
+        last_modified: "November 25, 2026 13:58"
+        relevant_stressors:
+          - "Hydrogen peroxide"
+          - "Heavy metals (cadmium, lead, copper, iron, nickel)"
+          - "Silver nanoparticles"
+      - aop_id: 326
+        title: "Increase in reactive oxygen species leading to growth inhibition via lipid peroxidation and decreased cell proliferation"
+        short_name: "ROS leading to growth inhibition via LPO and decreased cell proliferation"
+        url: "https://aopwiki.org/aops/326"
+        oecd_project: null
+        oecd_status: "Under Review"
+        license: "CC BY-SA"
+        license_notice: "This AOP is licensed under the BY-SA license."
+        citability_note: "OECD Status: Under Review; BY-SA licensed; no do-not-cite restriction."
+        last_modified: "November 25, 2026 14:00"
+        relevant_stressors:
+          - "Hydrogen peroxide"
+          - "Heavy metals (cadmium, lead, copper, iron, nickel)"
+    events:
+      - event_id: 1115
+        title: "Increase, Reactive oxygen species"
+        short_name: "Increase, ROS"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/1115"
+        maps_to_node_id: "fenton_ros_generation"
+        role_in_aop: "MIE"
+      - event_id: 1392
+        title: "Increase, Oxidative Stress"
+        short_name: "Increase, Oxidative Stress"
+        biological_organization: "Molecular"
+        url: "https://aopwiki.org/events/1392"
+        maps_to_node_id: "lipid_peroxidation"
+        role_in_aop: "KE"
+      - event_id: 1445
+        title: "Increase, Lipid peroxidation"
+        short_name: "Increase, LPO"
+        biological_organization: "Molecular"
+        url: "https://aopwiki.org/events/1445"
+        maps_to_node_id: "lipid_peroxidation"
+        role_in_aop: "KE"
+      - event_id: 55
+        title: "Increase, Cell injury/death"
+        short_name: "Cell injury/death"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/55"
+        maps_to_node_id: "cytotoxicity_ao"
+        role_in_aop: "KE"
+    rationale: >-
+      AOP:331 directly connects ROS increase (Event:1115) -> oxidative stress (Event:1392) ->
+      lipid peroxidation (Event:1445) -> cell injury/death (Event:55) and lists hydrogen peroxide,
+      iron/heavy metals, and silver nanoparticles as stressors. AOP:326 is the sibling Under Review
+      pathway sharing ROS -> lipid peroxidation before branching to decreased cell proliferation.
+    caveats: >-
+      Classified as partial because AOP:331/326 initiate at general ROS increase rather than
+      Fenton-specific surface catalysis, include intermediate mitochondrial uncoupling (Event:1446)
+      and ATP depletion (Event:1771), and terminate at organism-level growth inhibition (Event:1521)
+      whereas aop.py terminates at cellular cytotoxicity (cytotoxicity_ao).
+
+  lysosomal_inflammation:
+    mapping_type: partial
+    aops:
+      - aop_id: 144
+        title: "Endocytic lysosomal uptake leading to liver fibrosis"
+        short_name: "lysosomal uptake induced liver fibrosis"
+        url: "https://aopwiki.org/aops/144"
+        oecd_project: "1.47"
+        oecd_status: "Under Review"
+        license: "CC BY-SA"
+        license_notice: "This AOP is licensed under the BY-SA license."
+        citability_note: "OECD Project 1.47; OECD Status: Under Review; BY-SA licensed."
+        last_modified: "April 29, 2023 16:02"
+        relevant_stressors:
+          - "nanoparticles"
+          - "ROS"
+      - aop_id: 173
+        title: "Substance interaction with the pulmonary resident cell membrane components leading to pulmonary fibrosis"
+        short_name: "Substance interaction with the pulmonary cell membrane leading to pulmonary fibrosis"
+        url: "https://aopwiki.org/aops/173"
+        oecd_project: "1.32"
+        oecd_status: "WPHA/WNT Endorsed"
+        license: "CC BY-SA"
+        license_notice: "This AOP is licensed under the BY-SA license."
+        citability_note: "OECD Project 1.32; WPHA/WNT Endorsed (OECD iLibrary published); BY-SA licensed."
+        last_modified: "June 22, 2026 21:36"
+        relevant_stressors:
+          - "Carbon nanotubes, Multi-walled carbon nanotubes, single-walled carbon nanotubes, carbon nanofibres"
+      - aop_id: 257
+        title: "Receptor mediated endocytosis and lysosomal overload leading to kidney toxicity"
+        short_name: "Receptor mediated endocytosis and lysosomal overload leading to kidney toxicity"
+        url: "https://aopwiki.org/aops/257"
+        oecd_project: "1.43"
+        oecd_status: "Under Development"
+        license: "CC BY-SA"
+        license_notice: "This AOP is licensed under the BY-SA license."
+        citability_note: "OECD Project 1.43; OECD Status: Under Development; BY-SA licensed."
+        last_modified: "April 29, 2023 16:03"
+        relevant_stressors:
+          - "Cadmium"
+          - "Aminoglycosides"
+    events:
+      - event_id: 1539
+        title: "Endocytotic lysosomal uptake"
+        short_name: "Endocytosis"
+        biological_organization: "Molecular"
+        url: "https://aopwiki.org/events/1539"
+        maps_to_node_id: "lysosomal_overload"
+        role_in_aop: "MIE"
+      - event_id: 831
+        title: "Disturbance, Lysosomal function"
+        short_name: "Disturbance, Lysosomal function"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/831"
+        maps_to_node_id: "lysosomal_overload"
+        role_in_aop: "KE"
+      - event_id: 898
+        title: "Disruption, Lysosome"
+        short_name: "Disruption, Lysosome"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/898"
+        maps_to_node_id: "lysosomal_membrane_disruption"
+        role_in_aop: "KE"
+      - event_id: 1493
+        title: "Increased Pro-inflammatory mediators"
+        short_name: "Increased pro-inflammatory mediators"
+        biological_organization: "Tissue"
+        url: "https://aopwiki.org/events/1493"
+        maps_to_node_id: "inflammation_ao"
+        role_in_aop: "KE"
+      - event_id: 1494
+        title: "Leukocyte recruitment/activation"
+        short_name: "Leukocyte recruitment/activation"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/1494"
+        maps_to_node_id: "inflammation_ao"
+        role_in_aop: "KE"
+      - event_id: 1496
+        title: "Increased, secretion of proinflammatory mediators"
+        short_name: "Increased proinflammatory mediators"
+        biological_organization: "Cellular"
+        url: "https://aopwiki.org/events/1496"
+        maps_to_node_id: "inflammation_ao"
+        role_in_aop: "KE"
+      - event_id: 1497
+        title: "Increased, recruitment of inflammatory cells"
+        short_name: "Recruitment of inflammatory cells"
+        biological_organization: "Tissue"
+        url: "https://aopwiki.org/events/1497"
+        maps_to_node_id: "inflammation_ao"
+        role_in_aop: "KE"
+    rationale: >-
+      AOP:144 (Under Review, nanoparticle stressor) directly links endocytotic lysosomal uptake
+      (Event:1539) -> lysosomal disruption (Event:898) -> pro-inflammatory mediators (Event:1493)
+      and leukocyte recruitment/activation (Event:1494). AOP:257 explicitly captures lysosomal
+      overload/disturbance (Event:831) -> lysosomal disruption (Event:898), and AOP:173
+      (WPHA/WNT Endorsed, nanomaterial stressor) provides the mature endorsed inflammation KEs
+      (Event:1496, Event:1497).
+    caveats: >-
+      Classified as partial because all three AOPs are organ-specific and extend beyond
+      inflammation: AOP:144 terminates in liver fibrosis (Event:344), AOP:173 initiates at
+      pulmonary cell membrane interaction (Event:1495) rather than lysosomal disruption and
+      terminates in pulmonary fibrosis (Event:1458), and AOP:257 is kidney-specific without
+      an explicit inflammation KE.
+
+  corona_immunotoxicity:
+    mapping_type: null
+    aops: []
+    events: []
+    rationale: >-
+      Across all 599 AOP-Wiki entries, 0 AOPs cover protein corona / biocorona unfolding,
+      complement cascade/system activation, or opsonization-driven immunotoxicity.
+    caveats: >-
+      Existing OECD-endorsed immunotoxicity AOPs (e.g., AOP:154, AOP:277) model adaptive
+      immunosuppression (impaired TDAR), and nanomaterial-linked AOP:392 models
+      fibrinolysis/bradykinin-driven hyperinflammation rather than protein corona unfolding
+      or complement activation.
+
+  colloidal_aggregation:
+    mapping_type: null
+    aops: []
+    events: []
+    rationale: >-
+      Across all 599 AOP-Wiki entries, 0 AOPs cover colloidal destabilization, nanoparticle
+      aggregation/agglomeration, sedimentation, or altered biodistribution/dosimetry.
+    caveats: >-
+      Under the OECD AOP framework, colloidal stability, aggregation, and biodistribution
+      belong to exposure characterization and toxicokinetics/dosimetry upstream of the MIE
+      rather than biological Key Events.
+
+  hyperthermia_safety:
+    mapping_type: null
+    aops: []
+    events: []
+    rationale: >-
+      Across all 599 AOP-Wiki entries, 0 AOPs cover magnetic/nanoparticle hyperthermia SAR,
+      CEM43 thermal dose, or thermal tissue injury. Consistent with aop.py keeping this
+      pathway permanently not_modeled.
+    caveats: >-
+      The only index hit for "hyperthermia" (AOP:11, Pentachlorophenol) refers to chemical
+      uncoupling-induced hyperthermia and has no populated KEs/AOs.

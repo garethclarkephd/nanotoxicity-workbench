@@ -86,7 +86,29 @@ Policy reference: `https://www.ncbi.nlm.nih.gov/home/about/policies/` (U.S. Gove
 
 ---
 
-## 5. Verification Summary, Deferred Sources & Exclusions
+## 5. AOP-Wiki Reference Identifiers
+
+**Machine-readable manifest:** [`data/manifests/aop_wiki_refs.yaml`](../data/manifests/aop_wiki_refs.yaml)  
+**Verified snapshot:** `2026-12-30` (`599` AOPs indexed via `https://aopwiki.org/aops.json`)
+
+> **Metadata-only & ShareAlike separation rule:** AOP-Wiki entries are licensed under **CC BY-SA** (some in-development AOPs carry **All Rights Reserved** and are excluded). To keep this repository's **CC-BY-4.0** documentation unaffected by ShareAlike wiki prose, the workbench records **factual metadata only** (ID, verbatim title, `short_name`, OECD project/status, verbatim licence notice, canonical URL, and linked Event IDs) and copies **no prose descriptions** from AOP-Wiki pages. Reports follow the OECD AOP framework structure but are **not endorsed by the OECD** (see `https://aopwiki.org/info_pages/10` and `https://aopwiki.org/info_pages/11`).
+
+| Pathway | Mapping | Reference | Verbatim Title | OECD Project / Status | Licence | Canonical URL | Verified On |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| `fenton_ros_cytotoxicity` | `partial` | `AOP:331` | Increase in reactive oxygen species leading to growth inhibition via lipid peroxidation and cell death | `null` / Under Review | `CC BY-SA` | `https://aopwiki.org/aops/331` | 2026-12-30 |
+| `fenton_ros_cytotoxicity` | `partial` | `AOP:326` | Increase in reactive oxygen species leading to growth inhibition via lipid peroxidation and decreased cell proliferation | `null` / Under Review | `CC BY-SA` | `https://aopwiki.org/aops/326` | 2026-12-30 |
+| `lysosomal_inflammation` | `partial` | `AOP:144` | Endocytic lysosomal uptake leading to liver fibrosis | `1.47` / Under Review | `CC BY-SA` | `https://aopwiki.org/aops/144` | 2026-12-30 |
+| `lysosomal_inflammation` | `partial` | `AOP:173` | Substance interaction with the pulmonary resident cell membrane components leading to pulmonary fibrosis | `1.32` / WPHA/WNT Endorsed | `CC BY-SA` | `https://aopwiki.org/aops/173` | 2026-12-30 |
+| `lysosomal_inflammation` | `partial` | `AOP:257` | Receptor mediated endocytosis and lysosomal overload leading to kidney toxicity | `1.43` / Under Development | `CC BY-SA` | `https://aopwiki.org/aops/257` | 2026-12-30 |
+
+- **Linked Event IDs (11 verified):** `Event:1115`, `Event:1392`, `Event:1445`, `Event:55` (`fenton_ros_cytotoxicity`); `Event:1539`, `Event:831`, `Event:898`, `Event:1493`, `Event:1494`, `Event:1496`, `Event:1497` (`lysosomal_inflammation`). All 11 IDs are pinned in `data/manifests/aop_wiki_refs.yaml`.
+- **Unmapped pathways (`mapping_type: null`):** `corona_immunotoxicity`, `colloidal_aggregation`, and `hyperthermia_safety` have 0 verified matches across the 599 indexed AOP-Wiki entries.
+- **Citation format:** Society for Advancement of AOPs. 2026. AOP-Wiki. Cited 2026-12-30. Available from `https://aopwiki.org` (citation info: `https://aopwiki.org/info_pages/4`).
+- **Excluded due to licence:** `AOP:648` is excluded because it carries an `All Rights Reserved` licence notice; `AOPWikiRef` rejects `All Rights Reserved` entries at schema validation time.
+
+---
+
+## 6. Verification Summary, Deferred Sources & Exclusions
 
 ### Live Fetch & Checksum Verification
 - **Manifest coverage:** All 27 entries in `data/manifests/v01_sources.yaml` were downloaded live on `2026-12-30` and pinned with full 64-character SHA-256 digests and exact byte counts (`27/27` cache hits verified via `data_loader.cache_status`).

@@ -13,7 +13,7 @@ Apply this skill when validating surface-spectroscopy (`XPSRecord`, `FTIRRecord`
 - Checking XPS adventitious C 1s charge referencing (`284.8 eV`), Beer-Lambert overlayer attenuation and shell coverage, and magnetite `Fe2+/Fe3+` surface stoichiometry alongside FTIR bound-versus-free ligand wavenumber shifts (`ATR` vs. `KBr`).
 - Checking VSM hysteresis parameters (`Ms`, `Mr`, `Hc`) for superparamagnetic behavior and non-magnetic `SiO2` or `Au` shell core-mass dilution on `Fe3O4` cores.
 - Combining geometry, ligand sterics, characterization QC, MVA/AD, and corona screening results into an `EndpointScorecard` with `ProvenanceBadge` tracking and automatic OOD or critical-QC refusal.
-- Connecting molecular initiating events (MIEs), key events (KEs), and adverse outcomes (AOs) in an `AOPGraph` report (JSON, Markdown, and Mermaid). Reports adopt the MIE/KE/AO structure of the OECD AOP framework; they are not endorsed by the OECD and cite no AOP-Wiki identifiers.
+- Connecting molecular initiating events (MIEs), key events (KEs), and adverse outcomes (AOs) in an `AOPGraph` report (JSON, Markdown, and Mermaid). Reports adopt the MIE/KE/AO structure of the OECD AOP framework; they are not endorsed by the OECD and cite only verified AOP-Wiki metadata entries from `data/manifests/aop_wiki_refs.yaml` (`partial` for two pathways, `null` for three; no unverified or fabricated IDs).
 
 ## Bound MCP Tools
 
@@ -27,8 +27,8 @@ Apply this skill when validating surface-spectroscopy (`XPSRecord`, `FTIRRecord`
   - **Backing module:** `nanotox_workbench.toxicity.scorecard`
   - **Core function and types:** `build_endpoint_scorecard(...) -> EndpointScorecard` evaluating `fenton_ros_risk`, `cytotoxicity`, `membrane_disruption`, `corona_immune_activation`, `colloidal_aggregation_risk`, and `hyperthermia_safety`, using `ScorecardMetric`, `EndpointAssessment`, `RiskLevel`, and `SafetyVerdict` (`low_concern`, `moderate_concern`, `high_concern`, `insufficient_data`, `refused`).
 - **Tool:** `generate_oecd_aop_report`
-  - **Backing modules:** `nanotox_workbench.schemas.aop` (`AOPGraph`, `AOPNode`, `AOPEdge`, `AOPStage`) and `nanotox_workbench.toxicity.aop`
-  - **Core functions:** `build_oecd_aop_graph(*, scorecard=None, sample_id=None, applicability_domain=None, qc_checks=None, out_of_domain=False, refusal_reason=None) -> AOPGraph`, `render_aop_markdown(graph) -> str`, and `render_aop_mermaid(graph) -> str`, covering five pathways (`fenton_ros_cytotoxicity`, `lysosomal_inflammation`, `corona_immunotoxicity`, `colloidal_aggregation`, and `hyperthermia_safety`).
+  - **Backing modules:** `nanotox_workbench.schemas.aop` (`AOPGraph`, `AOPNode`, `AOPEdge`, `AOPStage`, `AOPWikiRef`, `AOPWikiMappingType`) and `nanotox_workbench.toxicity.aop`
+  - **Core functions:** `build_oecd_aop_graph(*, scorecard=None, sample_id=None, applicability_domain=None, qc_checks=None, out_of_domain=False, refusal_reason=None) -> AOPGraph`, `load_aop_wiki_refs() -> AOPWikiCatalog`, `render_aop_markdown(graph) -> str`, and `render_aop_mermaid(graph) -> str`, covering five pathways (`fenton_ros_cytotoxicity`, `lysosomal_inflammation`, `corona_immunotoxicity`, `colloidal_aggregation`, and `hyperthermia_safety`).
 
 ### Implemented Methods and Equations
 
@@ -61,5 +61,5 @@ Check every emitted `VerificationCheck` before stating any endpoint risk level, 
 2. Run `qc_xps_ftir` and `qc_vsm_magnetometry`, inspect `xps_c1s_calibration`, `xps_shell_attenuation`, `xps_fe_oxidation_ratio`, `ftir_ligand_binding`, `vsm_hysteresis_regime`, and `vsm_core_mass_dilution`, and resolve any `fail` before downstream aggregation.
 3. Call `generate_toxicity_scorecard` with the available geometry, sterics, characterization QC, MVA/AD, and corona outputs, leaving absent modalities omitted rather than zero-filled.
 4. Report the `ProvenanceBadge` alongside every metric and endpoint, check `scorecard_verdict_guardrail`, and uphold refusal whenever `verdict == "refused"` or `unqualified_verdict_allowed` is `False`.
-5. Call `generate_oecd_aop_report` to construct the `AOPGraph` and its Markdown/Mermaid views, check `aop_ood_refusal_guardrail`, preserve all node and edge `ProvenanceBadge` labels, and cite no AOP-Wiki identifiers.
+5. Call `generate_oecd_aop_report` to construct the `AOPGraph` and its Markdown/Mermaid views, check `aop_ood_refusal_guardrail`, preserve all node/edge `ProvenanceBadge` labels and the verified `aop_wiki_refs` / `pathway_refs` emitted from `data/manifests/aop_wiki_refs.yaml`, and never invent or cite unverified AOP-Wiki IDs.
 6. Keep `hyperthermia_safety` (`SAR`, `CEM43`) marked `not_modeled` (`requires_hyperthermia_data`) unless measured hyperthermia inputs were supplied, and do not estimate thermal dose from static VSM `Ms`.

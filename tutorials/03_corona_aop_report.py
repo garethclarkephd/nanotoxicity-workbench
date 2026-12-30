@@ -177,7 +177,9 @@ def _():
            intervals ($Q^2$, CV-RMSE, 95% band), and six-protein corona screening.
         3. **AOP graph and refusal checks:** MIE $\\rightarrow$ KE $\\rightarrow$ AO
            pathways rendered in Markdown and Mermaid following the structure of the OECD
-           AOP framework (without implying OECD endorsement or citing AOP-Wiki IDs). Every
+           AOP framework (not endorsed by the OECD; citing only verified AOP-Wiki
+           metadata entries from `data/manifests/aop_wiki_refs.yaml` — `partial` for two
+           pathways and `null` for three, with no unverified or fabricated IDs). Every
            node and edge carries a `ProvenanceBadge`, magnetic hyperthermia `SAR` and
            `CEM43` remain `not_modeled` (`requires_hyperthermia_data`), and out-of-domain
            queries mark the graph refused.
@@ -695,6 +697,10 @@ def _():
         - **PubChem Chemical Structure Identifiers (`U.S. Government Work / Public Domain`, NCBI):**
           `CID:8200`, `CID:78798`, `CID:526558`, `CID:13521`, `CID:10465720`,
           `CID:3328704`, and `CID:10196873`.
+        - **AOP-Wiki Reference Identifiers (`CC BY-SA`, metadata only, verified `2026-12-30`):**
+          Society for Advancement of AOPs (`https://aopwiki.org`); verified partial pathway
+          and event metadata pinned in `data/manifests/aop_wiki_refs.yaml` (no wiki prose
+          copied; not endorsed by the OECD).
         """
     )
     return ()

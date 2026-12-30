@@ -106,7 +106,7 @@ Each `SKILL.md` module documents when to invoke its bound MCP tools, the underly
 | [`corona-structure-interface`](skills/corona-structure-interface/SKILL.md) | Offline AFDB/PDB cache lookup, Debye-Hückel electrostatics at pH 7.4 and 5.0, and dry-run SSH+Docker or Slurm GPU job plans | `screen_corona_interface`, `plan_remote_gpu_worker` | None |
 | [`nanotox-aop-reporting`](skills/nanotox-aop-reporting/SKILL.md) | XPS/FTIR and VSM magnetometry QC, provenance-badged toxicity scorecards, and AOP reports (OECD framework) | `qc_xps_ftir`, `qc_vsm_magnetometry`, `generate_toxicity_scorecard`, `generate_oecd_aop_report` | None |
 
-AOP reports follow the molecular initiating event → key event → adverse outcome structure of the OECD AOP framework; they are not endorsed by the OECD and do not cite AOP-Wiki identifiers.
+AOP reports follow the molecular initiating event → key event → adverse outcome structure of the OECD AOP framework; they are not endorsed by the OECD and cite only verified AOP-Wiki metadata entries from [`data/manifests/aop_wiki_refs.yaml`](data/manifests/aop_wiki_refs.yaml) (`partial` mappings for two pathways, `null` for three; no unverified or fabricated IDs).
 
 ## Tutorials
 

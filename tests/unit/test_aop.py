@@ -1,12 +1,25 @@
 # new-file: unit tests for OECD AOP graph builder
 """Unit tests for the OECD AOP schemas, graph builder, renderers, and OOD refusal."""
 
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 from pydantic import ValidationError
 
 from nanotox_workbench.mva import evaluate_applicability_domain
-from nanotox_workbench.schemas.aop import AOPEdge, AOPGraph, AOPNode, AOPStage
+from nanotox_workbench.schemas.aop import (
+    AOPEdge,
+    AOPGraph,
+    AOPNode,
+    AOPStage,
+    AOPWikiMappingType,
+    AOPWikiRef,
+)
 from nanotox_workbench.schemas.characterization import (
     DLSAnalysisMethod,
     DLSZetaRecord,
@@ -28,6 +41,7 @@ from nanotox_workbench.schemas.verification import (
 )
 from nanotox_workbench.toxicity.aop import (
     build_oecd_aop_graph,
+    load_aop_wiki_refs,
     render_aop_markdown,
     render_aop_mermaid,
 )
@@ -155,9 +169,16 @@ def test_aop_graph_structure_and_pathways() -> None:
     assert node_by_id["complement_activation"].provenance is ProvenanceBadge.MECHANISTIC_MODEL
     assert node_by_id["colloidal_aggregation"].provenance is ProvenanceBadge.MEASURED
 
-    # No AOP-Wiki IDs should be fabricated in rendered output.
+    # Only verified AOP-Wiki IDs from data/manifests/aop_wiki_refs.yaml may appear.
+    catalog = load_aop_wiki_refs()
+    verified_ids = {ref.ref_id for refs in catalog.pathway_refs.values() for ref in refs} | {
+        ref.ref_id for refs in catalog.node_refs.values() for ref in refs
+    }
     md = render_aop_markdown(graph)
-    assert "AOP:" not in md
+    cited_ids = set(re.findall(r"\b(?:AOP|Event):\d+\b", md))
+    assert cited_ids
+    assert cited_ids <= verified_ids
+    assert "AOP:648" not in md
 
 
 def test_hyperthermia_slot_always_not_modeled_without_values() -> None:
@@ -490,3 +511,210 @@ def test_ood_check_matching_is_token_based_and_edges_never_measured() -> None:
             assert node.provenance is ProvenanceBadge.NOT_MODELED
     for edge in graph.edges:
         assert edge.provenance is not ProvenanceBadge.MEASURED
+
+
+def test_aop_wiki_refs_manifest_loads_cleanly_and_excludes_restricted_entries() -> None:
+    """Verified AOP-Wiki manifest loads with expected partial/null mappings and no ARR entries."""
+    catalog = load_aop_wiki_refs()
+    assert catalog.verified_on == "2026-12-30"
+    assert "AOP-Wiki" in catalog.citation_format
+
+    assert catalog.pathway_mapping_types == {
+        "fenton_ros_cytotoxicity": AOPWikiMappingType.PARTIAL,
+        "lysosomal_inflammation": AOPWikiMappingType.PARTIAL,
+        "corona_immunotoxicity": None,
+        "colloidal_aggregation": None,
+        "hyperthermia_safety": None,
+    }
+
+    assert [r.ref_id for r in catalog.pathway_refs["fenton_ros_cytotoxicity"]] == [
+        "AOP:331",
+        "AOP:326",
+    ]
+    assert [r.ref_id for r in catalog.pathway_refs["lysosomal_inflammation"]] == [
+        "AOP:144",
+        "AOP:173",
+        "AOP:257",
+    ]
+    for unmapped in ("corona_immunotoxicity", "colloidal_aggregation", "hyperthermia_safety"):
+        assert catalog.pathway_refs[unmapped] == ()
+
+    expected_node_events = {
+        "fenton_ros_generation": ["Event:1115"],
+        "lipid_peroxidation": ["Event:1392", "Event:1445"],
+        "cytotoxicity_ao": ["Event:55"],
+        "lysosomal_overload": ["Event:1539", "Event:831"],
+        "lysosomal_membrane_disruption": ["Event:898"],
+        "inflammation_ao": ["Event:1493", "Event:1494", "Event:1496", "Event:1497"],
+    }
+    assert {k: [r.ref_id for r in v] for k, v in catalog.node_refs.items()} == expected_node_events
+
+    all_refs = [r for refs in catalog.pathway_refs.values() for r in refs] + [
+        r for refs in catalog.node_refs.values() for r in refs
+    ]
+    assert all(r.ref_id != "AOP:648" for r in all_refs)
+    assert all(
+        r.license is None or "all rights reserved" not in r.license.lower() for r in all_refs
+    )
+    assert all(r.mapping_type is AOPWikiMappingType.PARTIAL for r in all_refs)
+
+
+def test_aop_graph_attaches_verified_pathway_and_node_refs() -> None:
+    """Built graphs attach partial AOP/Event refs to mapped pathways and empty tuples elsewhere."""
+    graph = build_oecd_aop_graph()
+    assert graph.aop_wiki_verified_on == "2026-12-30"
+    assert [r.ref_id for r in graph.pathway_refs["fenton_ros_cytotoxicity"]] == [
+        "AOP:331",
+        "AOP:326",
+    ]
+    assert [r.ref_id for r in graph.pathway_refs["lysosomal_inflammation"]] == [
+        "AOP:144",
+        "AOP:173",
+        "AOP:257",
+    ]
+    assert graph.pathway_refs["corona_immunotoxicity"] == ()
+    assert graph.pathway_refs["colloidal_aggregation"] == ()
+    assert graph.pathway_refs["hyperthermia_safety"] == ()
+
+    by_id = {n.node_id: n for n in graph.nodes}
+    assert [r.ref_id for r in by_id["fenton_ros_generation"].aop_wiki_refs] == ["Event:1115"]
+    assert [r.ref_id for r in by_id["lipid_peroxidation"].aop_wiki_refs] == [
+        "Event:1392",
+        "Event:1445",
+    ]
+    assert [r.ref_id for r in by_id["cytotoxicity_ao"].aop_wiki_refs] == ["Event:55"]
+    assert [r.ref_id for r in by_id["lysosomal_overload"].aop_wiki_refs] == [
+        "Event:1539",
+        "Event:831",
+    ]
+    assert [r.ref_id for r in by_id["lysosomal_membrane_disruption"].aop_wiki_refs] == ["Event:898"]
+    assert [r.ref_id for r in by_id["inflammation_ao"].aop_wiki_refs] == [
+        "Event:1493",
+        "Event:1494",
+        "Event:1496",
+        "Event:1497",
+    ]
+    for unmapped_node_id in (
+        "corona_unfolding",
+        "complement_activation",
+        "immunotoxicity_ao",
+        "colloidal_destabilization",
+        "colloidal_aggregation",
+        "altered_biodistribution_ao",
+        "hyperthermia_sar",
+        "hyperthermia_cem43",
+        "thermal_tissue_injury_ao",
+    ):
+        assert by_id[unmapped_node_id].aop_wiki_refs == ()
+
+
+def test_aop_wiki_ref_rejects_all_rights_reserved_and_malformed_ids(tmp_path: Path) -> None:
+    """AOPWikiRef rejects excluded licences, malformed IDs, and bad URLs; loader fails loudly."""
+    with pytest.raises(ValidationError, match="All Rights Reserved"):
+        AOPWikiRef(
+            ref_id="AOP:648",
+            title="Restricted entry",
+            url="https://aopwiki.org/aops/648",
+            oecd_status="Under Development",
+            license="All Rights Reserved",
+            mapping_type=AOPWikiMappingType.PARTIAL,
+            verified_on="2026-12-30",
+        )
+
+    for bad_id in ("AOP:abc", "KE:1115", "331", "Event:", "AOP:-1"):
+        with pytest.raises(ValidationError):
+            AOPWikiRef(
+                ref_id=bad_id,
+                title="Malformed",
+                url="https://aopwiki.org/aops/331",
+                license="CC BY-SA",
+                mapping_type=AOPWikiMappingType.PARTIAL,
+                verified_on="2026-12-30",
+            )
+
+    with pytest.raises(ValidationError, match="must start with"):
+        AOPWikiRef(
+            ref_id="AOP:331",
+            title="Wrong URL prefix",
+            url="https://aopwiki.org/events/331",
+            license="CC BY-SA",
+            mapping_type=AOPWikiMappingType.PARTIAL,
+            verified_on="2026-12-30",
+        )
+
+    with pytest.raises(FileNotFoundError):
+        load_aop_wiki_refs(tmp_path / "missing_aop_wiki_refs.yaml")
+
+    bad_manifest = tmp_path / "bad_arr.yaml"
+    bad_manifest.write_text(
+        """
+schema_version: 1
+verified_on: "2026-12-30"
+source:
+  citation_format: "AOP-Wiki"
+citation_policy:
+  allowed_licenses: ["CC BY-SA"]
+  excluded_licenses: ["All Rights Reserved"]
+pathways:
+  demo:
+    mapping_type: partial
+    aops:
+      - aop_id: 648
+        title: "Restricted"
+        url: "https://aopwiki.org/aops/648"
+        oecd_status: "Under Development"
+        license: "All Rights Reserved"
+    events: []
+""".strip()
+        + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="excluded licence"):
+        load_aop_wiki_refs(bad_manifest)
+
+
+def test_markdown_and_mermaid_render_verified_aop_wiki_section() -> None:
+    """Markdown lists verified AOPs/statuses/unmapped pathways; Mermaid stays clean and valid."""
+    graph = build_oecd_aop_graph()
+    md = render_aop_markdown(graph)
+    mermaid = render_aop_mermaid(graph)
+
+    assert "## Verified AOP-Wiki References (CC BY-SA metadata only; verified 2026-12-30)" in md
+    for aop_id in ("AOP:331", "AOP:326", "AOP:144", "AOP:173", "AOP:257"):
+        assert f"[`{aop_id}`]" in md
+    for status in ("Under Review", "WPHA/WNT Endorsed", "Under Development"):
+        assert status in md
+    assert "CC BY-SA" in md
+    assert "| `fenton_ros_cytotoxicity` | `partial` |" in md
+    assert "| `lysosomal_inflammation` | `partial` |" in md
+    for unmapped in ("corona_immunotoxicity", "colloidal_aggregation", "hyperthermia_safety"):
+        assert f"| `{unmapped}` | `null` | no verified AOP-Wiki match | - | - |" in md
+    assert "not endorsed by the OECD" in md
+    assert "no unverified AOP-Wiki IDs" in md
+    assert "AOP:648" not in md
+
+    assert mermaid.startswith("flowchart LR")
+    assert "https://" not in mermaid
+    assert "AOP:648" not in mermaid
+
+
+def test_toxicity_aop_has_no_heavy_scientific_imports() -> None:
+    """Importing and running toxicity.aop loads none of numpy/scipy/sklearn/shap/rdkit."""
+    code = (
+        "import json, sys; "
+        "from nanotox_workbench.toxicity import aop; "
+        "g = aop.build_oecd_aop_graph(); "
+        "aop.render_aop_markdown(g); "
+        "aop.render_aop_mermaid(g); "
+        "heavy = [m for m in ('numpy', 'scipy', 'sklearn', 'shap', 'rdkit') if m in sys.modules]; "
+        "print(json.dumps({'heavy': heavy, 'verified_on': g.aop_wiki_verified_on}))"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    payload = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert payload["heavy"] == []
+    assert payload["verified_on"] == "2026-12-30"

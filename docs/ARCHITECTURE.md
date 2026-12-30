@@ -182,7 +182,7 @@ Every deterministic check—XRD wavelength verification, DLS-versus-TEM comparis
 - `scientific_rationale`: domain reason why violating the check invalidates downstream interpretation.
 - `measured_vs_threshold`: observed value with units compared against the reference bound.
 
-Toxicity reporting connects molecular initiating events (MIEs) through key events (KEs) to adverse outcomes (AOs) in JSON, Markdown, and Mermaid formats. Reports adopt the structural convention of the OECD AOP framework without implying OECD endorsement or citing AOP-Wiki identifiers:
+Toxicity reporting connects molecular initiating events (MIEs) through key events (KEs) to adverse outcomes (AOs) in JSON, Markdown, and Mermaid formats. Reports adopt the structural convention of the OECD AOP framework without implying OECD endorsement, citing only verified AOP-Wiki metadata entries from [`data/manifests/aop_wiki_refs.yaml`](../data/manifests/aop_wiki_refs.yaml) (`partial` for two pathways, `null` for three; no unverified or fabricated IDs):
 
 - **Tracked endpoints:** Fenton/ion-release ROS risk, cytotoxicity (`IC50`/`EC50`), membrane disruption/hemolysis, protein-corona opsonization and immune activation, colloidal aggregation risk, and magnetic hyperthermia safety (`SAR`, `CEM43` — left `not_modeled` with `requires_hyperthermia_data` unless measured thermal inputs are supplied).
 - **Provenance badge on every reported metric** (`ProvenanceBadge`, six values in `schemas/verification.py`):

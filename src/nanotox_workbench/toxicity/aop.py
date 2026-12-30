@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+import functools
 import math
 import re
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any
 
-from nanotox_workbench.schemas.aop import AOPEdge, AOPGraph, AOPNode, AOPStage
+import yaml
+
+from nanotox_workbench.schemas.aop import (
+    AOPEdge,
+    AOPGraph,
+    AOPNode,
+    AOPStage,
+    AOPWikiMappingType,
+    AOPWikiRef,
+)
 from nanotox_workbench.schemas.verification import (
     CheckStatus,
     ProvenanceBadge,
@@ -43,6 +56,172 @@ _PATHWAY_TITLES: dict[str, str] = {
     "colloidal_aggregation": "Colloidal Aggregation",
     "hyperthermia_safety": "Hyperthermia SAR/CEM43 (not_modeled)",
 }
+
+
+@dataclass(frozen=True)
+class AOPWikiCatalog:
+    """Validated, immutable lookup of verified AOP-Wiki pathway and event references."""
+
+    verified_on: str
+    citation_format: str
+    pathway_mapping_types: Mapping[str, AOPWikiMappingType | None]
+    pathway_refs: Mapping[str, tuple[AOPWikiRef, ...]]
+    node_refs: Mapping[str, tuple[AOPWikiRef, ...]]
+
+
+def _default_aop_wiki_refs_path() -> Path:
+    repo_candidate = (
+        Path(__file__).resolve().parents[3] / "data" / "manifests" / "aop_wiki_refs.yaml"
+    )
+    if repo_candidate.is_file():
+        return repo_candidate
+    cwd_candidate = Path("data/manifests/aop_wiki_refs.yaml")
+    if cwd_candidate.is_file():
+        return cwd_candidate
+    return repo_candidate
+
+
+@functools.lru_cache(maxsize=4)
+def _load_aop_wiki_refs_cached(resolved_path: Path) -> AOPWikiCatalog:
+    if not resolved_path.is_file():
+        msg = f"verified AOP-Wiki reference manifest not found: {resolved_path}"
+        raise FileNotFoundError(msg)
+
+    try:
+        raw: Any = yaml.safe_load(resolved_path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        msg = f"invalid YAML in AOP-Wiki reference manifest {resolved_path.name}: {exc}"
+        raise ValueError(msg) from exc
+
+    if not isinstance(raw, dict):
+        msg = f"AOP-Wiki reference manifest {resolved_path.name} must be a YAML mapping"
+        raise TypeError(msg)
+
+    verified_on = raw.get("verified_on")
+    if not isinstance(verified_on, str) or not verified_on.strip():
+        msg = "AOP-Wiki reference manifest requires a non-empty 'verified_on' date string"
+        raise ValueError(msg)
+    verified_on = verified_on.strip()
+
+    source = raw.get("source")
+    if not isinstance(source, dict):
+        msg = "AOP-Wiki reference manifest requires a 'source' mapping"
+        raise TypeError(msg)
+    citation_format = source.get("citation_format")
+    if not isinstance(citation_format, str) or not citation_format.strip():
+        msg = "AOP-Wiki reference manifest requires a non-empty 'source.citation_format'"
+        raise ValueError(msg)
+
+    policy = raw.get("citation_policy") or {}
+    if not isinstance(policy, dict):
+        msg = "AOP-Wiki reference manifest 'citation_policy' must be a mapping"
+        raise TypeError(msg)
+    allowed_licenses = {str(lic).strip() for lic in (policy.get("allowed_licenses") or [])}
+    excluded_licenses = {
+        str(lic).strip().lower() for lic in (policy.get("excluded_licenses") or [])
+    }
+
+    pathways_raw = raw.get("pathways")
+    if not isinstance(pathways_raw, dict) or not pathways_raw:
+        msg = "AOP-Wiki reference manifest requires a non-empty 'pathways' mapping"
+        raise ValueError(msg)
+
+    pathway_mapping_types: dict[str, AOPWikiMappingType | None] = {}
+    pathway_refs: dict[str, tuple[AOPWikiRef, ...]] = {}
+    node_refs_acc: dict[str, list[AOPWikiRef]] = {}
+
+    for pathway_name, entry in pathways_raw.items():
+        if not isinstance(entry, dict):
+            msg = f"pathway {pathway_name!r} in AOP-Wiki manifest must be a mapping"
+            raise TypeError(msg)
+        raw_mapping = entry.get("mapping_type")
+        raw_aops = entry.get("aops")
+        raw_events = entry.get("events")
+        if not isinstance(raw_aops, list) or not isinstance(raw_events, list):
+            msg = f"pathway {pathway_name!r} requires list fields 'aops' and 'events'"
+            raise TypeError(msg)
+
+        if raw_mapping is None:
+            if raw_aops or raw_events:
+                msg = f"pathway {pathway_name!r} has mapping_type=null but lists AOP or Event refs"
+                raise ValueError(msg)
+            pathway_mapping_types[pathway_name] = None
+            pathway_refs[pathway_name] = ()
+            continue
+
+        mapping_type = AOPWikiMappingType(raw_mapping)
+        pathway_mapping_types[pathway_name] = mapping_type
+
+        validated_aops: list[AOPWikiRef] = []
+        pathway_licenses: set[str] = set()
+        for aop in raw_aops:
+            if not isinstance(aop, dict):
+                msg = f"AOP entry in pathway {pathway_name!r} must be a mapping"
+                raise TypeError(msg)
+            aop_id = aop.get("aop_id")
+            if isinstance(aop_id, bool) or not isinstance(aop_id, int):
+                msg = f"AOP entry in pathway {pathway_name!r} requires integer 'aop_id'"
+                raise TypeError(msg)
+            lic = aop.get("license")
+            if isinstance(lic, str):
+                lic_clean = lic.strip()
+                if lic_clean.lower() in excluded_licenses:
+                    msg = f"AOP:{aop_id} uses excluded licence {lic!r}"
+                    raise ValueError(msg)
+                if allowed_licenses and lic_clean not in allowed_licenses:
+                    msg = f"AOP:{aop_id} licence {lic!r} is not in allowed_licenses"
+                    raise ValueError(msg)
+                pathway_licenses.add(lic_clean)
+            validated_aops.append(
+                AOPWikiRef(
+                    ref_id=f"AOP:{aop_id}",
+                    title=aop.get("title"),
+                    url=aop.get("url"),
+                    oecd_status=aop.get("oecd_status"),
+                    license=lic,
+                    mapping_type=mapping_type,
+                    verified_on=verified_on,
+                )
+            )
+        pathway_refs[pathway_name] = tuple(validated_aops)
+
+        event_license = next(iter(pathway_licenses)) if len(pathway_licenses) == 1 else None
+        for ev in raw_events:
+            if not isinstance(ev, dict):
+                msg = f"Event entry in pathway {pathway_name!r} must be a mapping"
+                raise TypeError(msg)
+            event_id = ev.get("event_id")
+            if isinstance(event_id, bool) or not isinstance(event_id, int):
+                msg = f"Event entry in pathway {pathway_name!r} requires integer 'event_id'"
+                raise TypeError(msg)
+            node_id = ev.get("maps_to_node_id")
+            if not isinstance(node_id, str) or not node_id.strip():
+                msg = f"Event:{event_id} in pathway {pathway_name!r} requires 'maps_to_node_id'"
+                raise ValueError(msg)
+            ev_ref = AOPWikiRef(
+                ref_id=f"Event:{event_id}",
+                title=ev.get("title"),
+                url=ev.get("url"),
+                oecd_status=None,
+                license=event_license,
+                mapping_type=mapping_type,
+                verified_on=verified_on,
+            )
+            node_refs_acc.setdefault(node_id.strip(), []).append(ev_ref)
+
+    return AOPWikiCatalog(
+        verified_on=verified_on,
+        citation_format=citation_format.strip(),
+        pathway_mapping_types=MappingProxyType(pathway_mapping_types),
+        pathway_refs=MappingProxyType(pathway_refs),
+        node_refs=MappingProxyType({k: tuple(v) for k, v in node_refs_acc.items()}),
+    )
+
+
+def load_aop_wiki_refs(manifest_path: str | Path | None = None) -> AOPWikiCatalog:
+    """Load and validate verified AOP-Wiki references from ``data/manifests/aop_wiki_refs.yaml``."""
+    target = Path(manifest_path) if manifest_path is not None else _default_aop_wiki_refs_path()
+    return _load_aop_wiki_refs_cached(target.resolve())
 
 
 def _is_ad_check(check: VerificationCheck) -> bool:
@@ -109,6 +288,7 @@ def _node_from_metric(
     fallback_provenance: ProvenanceBadge = ProvenanceBadge.NOT_MODELED,
     evidence_summary: str,
     out_of_domain: bool,
+    aop_wiki_refs: tuple[AOPWikiRef, ...] = (),
 ) -> AOPNode:
     if out_of_domain:
         return AOPNode(
@@ -124,6 +304,7 @@ def _node_from_metric(
             confidence=None,
             evidence_summary="Refused: input lies outside applicability domain.",
             status_note="out_of_domain_refusal",
+            aop_wiki_refs=aop_wiki_refs,
         )
 
     if metric is not None and metric.provenance not in _UNMODELED_BADGES:
@@ -139,6 +320,7 @@ def _node_from_metric(
             unit=metric.unit,
             confidence=None,
             evidence_summary=evidence_summary,
+            aop_wiki_refs=aop_wiki_refs,
         )
 
     if metric is None and fallback_provenance not in _UNMODELED_BADGES:
@@ -156,6 +338,7 @@ def _node_from_metric(
             confidence=None,
             evidence_summary=evidence_summary,
             status_note="no_metric_for_node",
+            aop_wiki_refs=aop_wiki_refs,
         )
 
     return AOPNode(
@@ -171,6 +354,7 @@ def _node_from_metric(
         confidence=None,
         evidence_summary=evidence_summary,
         status_note=("input_not_provided" if fallback_provenance in _UNMODELED_BADGES else None),
+        aop_wiki_refs=aop_wiki_refs,
     )
 
 
@@ -283,18 +467,21 @@ def build_oecd_aop_graph(
 ) -> AOPGraph:
     """Build a provenance-badged OECD AOP graph with an OOD refusal guardrail.
 
-    Pathways mapped (well-established mechanisms; no unverified AOP-Wiki IDs cited):
-    1. Fenton/ROS generation -> lipid peroxidation -> cytotoxicity
-    2. Lysosomal overload -> lysosomal membrane disruption -> inflammation
-    3. Corona unfolding -> complement activation -> immunotoxicity
-    4. Colloidal destabilization -> aggregation -> altered biodistribution
-    5. Hyperthermia SAR -> CEM43 -> thermal tissue injury (always ``not_modeled``)
+    Pathways mapped (only verified AOP-Wiki metadata from
+    ``data/manifests/aop_wiki_refs.yaml`` are cited; no unverified or fabricated IDs):
+    1. Fenton/ROS generation -> lipid peroxidation -> cytotoxicity (``partial``)
+    2. Lysosomal overload -> lysosomal membrane disruption -> inflammation (``partial``)
+    3. Corona unfolding -> complement activation -> immunotoxicity (unmapped / ``null``)
+    4. Colloidal destabilization -> aggregation -> altered biodistribution (unmapped / ``null``)
+    5. Hyperthermia SAR -> CEM43 -> thermal tissue injury (always ``not_modeled``; ``null``)
 
     When inputs lie outside the applicability domain, a ``WARN`` guardrail
     ``VerificationCheck`` is emitted, ``refused=True`` is set, and affected
     mechanistic/ML nodes and edges are downgraded to ``out_of_domain`` with no
     numeric values or confident claims.
     """
+    catalog = load_aop_wiki_refs()
+
     resolved_sample_id = (
         sample_id.strip()
         if isinstance(sample_id, str) and sample_id.strip()
@@ -349,6 +536,7 @@ def build_oecd_aop_graph(
             "reactive oxygen species (ROS) generation."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("fenton_ros_generation", ()),
     )
     lipid_node = _node_from_metric(
         node_id="lipid_peroxidation",
@@ -366,6 +554,7 @@ def build_oecd_aop_graph(
             "Excess ROS oxidizes polyunsaturated membrane lipids, impairing membrane integrity."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("lipid_peroxidation", ()),
     )
     cyto_node = _node_from_metric(
         node_id="cytotoxicity_ao",
@@ -377,6 +566,7 @@ def build_oecd_aop_graph(
         fallback_provenance=_endpoint_provenance(cyto_ep),
         evidence_summary=("Sustained oxidative damage and membrane failure result in cell death."),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("cytotoxicity_ao", ()),
     )
 
     # Pathway 2: Lysosomal overload -> inflammation
@@ -403,6 +593,7 @@ def build_oecd_aop_graph(
             "vesicular homeostasis."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("lysosomal_overload", ()),
     )
     lmp_node = _node_from_metric(
         node_id="lysosomal_membrane_disruption",
@@ -417,6 +608,7 @@ def build_oecd_aop_graph(
             "innate inflammasome signaling."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("lysosomal_membrane_disruption", ()),
     )
     inflam_node = _node_from_metric(
         node_id="inflammation_ao",
@@ -431,6 +623,7 @@ def build_oecd_aop_graph(
             "reported explicitly as not_modeled."
         ),
         out_of_domain=is_ood,
+        aop_wiki_refs=catalog.node_refs.get("inflammation_ao", ()),
     )
 
     # Pathway 3: Corona unfolding -> complement / immunotoxicity
@@ -733,6 +926,8 @@ def build_oecd_aop_graph(
         nodes=nodes,
         edges=edges,
         checks=tuple(unique_checks),
+        pathway_refs={pw: catalog.pathway_refs.get(pw, ()) for pw in _PATHWAY_TITLES},
+        aop_wiki_verified_on=catalog.verified_on,
         out_of_domain=is_ood,
         refused=is_ood,
         refusal_reason=resolved_refusal_reason,
@@ -845,12 +1040,56 @@ def render_aop_markdown(graph: AOPGraph) -> str:
                 f"{_md_escape(chk.measured_vs_threshold)} |"
             )
 
+    if graph.pathway_refs:
+        verified_suffix = (
+            f"; verified {_md_escape(graph.aop_wiki_verified_on)}"
+            if graph.aop_wiki_verified_on
+            else ""
+        )
+        lines.extend(
+            [
+                "",
+                f"## Verified AOP-Wiki References (CC BY-SA metadata only{verified_suffix})",
+                "",
+                "| Pathway | Mapping | Reference | OECD Status | Licence |",
+                "| :--- | :---: | :--- | :--- | :--- |",
+            ]
+        )
+        for pathway, refs in graph.pathway_refs.items():
+            if not refs:
+                lines.append(
+                    f"| `{_md_escape(pathway)}` | `null` | no verified AOP-Wiki match | - | - |"
+                )
+                continue
+            for ref in refs:
+                link = f"[`{_md_escape(ref.ref_id)}`]({ref.url})"
+                title = _md_escape(ref.title)
+                status = _md_escape(ref.oecd_status) if ref.oecd_status else "-"
+                lic = _md_escape(ref.license) if ref.license else "-"
+                lines.append(
+                    f"| `{_md_escape(pathway)}` | `{ref.mapping_type.value}` | "
+                    f"{link} — {title} | {status} | {lic} |"
+                )
+
+        mapped_nodes = [n for n in graph.nodes if n.aop_wiki_refs]
+        if mapped_nodes:
+            lines.extend(["", "**Verified node-level Event links:**", ""])
+            for node in mapped_nodes:
+                ev_links = ", ".join(
+                    f"[`{_md_escape(ref.ref_id)}`]({ref.url}) ({_md_escape(ref.title)})"
+                    for ref in node.aop_wiki_refs
+                )
+                lines.append(f"- `{node.node_id}`: {ev_links}")
+
     lines.extend(
         [
             "",
             (
                 "_Note: Hyperthermia SAR/CEM43 slots remain explicitly `not_modeled` "
-                "(`requires_hyperthermia_data`). No unverified AOP-Wiki IDs are cited._"
+                "(`requires_hyperthermia_data`). Reports follow the OECD AOP framework "
+                "structure, are not endorsed by the OECD, and cite only verified AOP-Wiki "
+                "metadata entries from `data/manifests/aop_wiki_refs.yaml`; no unverified "
+                "AOP-Wiki IDs are cited._"
             ),
         ]
     )
@@ -862,6 +1101,25 @@ def render_aop_mermaid(graph: AOPGraph) -> str:
     lines: list[str] = ["flowchart LR"]
     if graph.out_of_domain or graph.refused:
         lines.append("    %% OUT_OF_DOMAIN REFUSAL: no confident mechanistic claims issued")
+    if graph.pathway_refs:
+        mapped_parts = [
+            f"{pw}={','.join(ref.ref_id for ref in refs)}"
+            for pw, refs in graph.pathway_refs.items()
+            if refs
+        ]
+        unmapped_parts = [pw for pw, refs in graph.pathway_refs.items() if not refs]
+        verified_tag = (
+            f"verified {graph.aop_wiki_verified_on}; " if graph.aop_wiki_verified_on else ""
+        )
+        summary_bits = []
+        if mapped_parts:
+            summary_bits.append("partial: " + "; ".join(mapped_parts))
+        if unmapped_parts:
+            summary_bits.append("unmapped: " + ", ".join(unmapped_parts))
+        if summary_bits:
+            lines.append(
+                f"    %% Verified AOP-Wiki metadata ({verified_tag}{'; '.join(summary_bits)})"
+            )
 
     by_pathway: dict[str, list[AOPNode]] = {}
     for node in graph.nodes:
@@ -901,7 +1159,9 @@ def render_aop_mermaid(graph: AOPGraph) -> str:
 
 
 __all__ = [
+    "AOPWikiCatalog",
     "build_oecd_aop_graph",
+    "load_aop_wiki_refs",
     "render_aop_markdown",
     "render_aop_mermaid",
 ]

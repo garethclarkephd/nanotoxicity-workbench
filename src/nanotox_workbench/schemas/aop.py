@@ -11,6 +11,7 @@ from nanotox_workbench.schemas.verification import ProvenanceBadge, Verification
 
 NonEmptyStr = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 NodeId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]*$")]
+AOPWikiRefId = Annotated[str, Field(pattern=r"^(?:AOP|Event):\d+$")]
 
 _UNMODELED_BADGES: frozenset[ProvenanceBadge] = frozenset(
     {
@@ -76,6 +77,44 @@ class AOPStage(StrEnum):
     AO = "AO"
 
 
+class AOPWikiMappingType(StrEnum):
+    """Granularity of a verified mapping to an AOP-Wiki entry."""
+
+    EXACT = "exact"
+    PARTIAL = "partial"
+
+
+class AOPWikiRef(BaseModel):
+    """Verified factual metadata reference to an AOP-Wiki AOP or Key Event."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    ref_id: AOPWikiRefId
+    title: NonEmptyStr
+    url: NonEmptyStr
+    oecd_status: str | None = None
+    license: str | None = None
+    mapping_type: AOPWikiMappingType
+    verified_on: NonEmptyStr
+
+    @model_validator(mode="after")
+    def _validate_aop_wiki_ref(self) -> AOPWikiRef:
+        if self.license is not None and "all rights reserved" in self.license.strip().lower():
+            msg = (
+                f"AOP-Wiki entry {self.ref_id!r} carries an excluded 'All Rights Reserved' licence"
+            )
+            raise ValueError(msg)
+        expected_prefix = (
+            "https://aopwiki.org/aops/"
+            if self.ref_id.startswith("AOP:")
+            else "https://aopwiki.org/events/"
+        )
+        if not self.url.startswith(expected_prefix):
+            msg = f"URL {self.url!r} for {self.ref_id!r} must start with {expected_prefix!r}"
+            raise ValueError(msg)
+        return self
+
+
 class AOPNode(BaseModel):
     """Single MIE, KE, or AO node carrying a mandatory provenance badge."""
 
@@ -93,6 +132,7 @@ class AOPNode(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0, allow_inf_nan=False)
     evidence_summary: str | None = None
     status_note: str | None = None
+    aop_wiki_refs: tuple[AOPWikiRef, ...] = ()
 
     @model_validator(mode="after")
     def _validate_unmodeled_fields(self) -> AOPNode:
@@ -151,6 +191,8 @@ class AOPGraph(BaseModel):
     nodes: tuple[AOPNode, ...]
     edges: tuple[AOPEdge, ...]
     checks: tuple[VerificationCheck, ...] = ()
+    pathway_refs: dict[str, tuple[AOPWikiRef, ...]] = Field(default_factory=dict)
+    aop_wiki_verified_on: str | None = None
     out_of_domain: bool = False
     refused: bool = False
     refusal_reason: str | None = None
@@ -197,4 +239,6 @@ __all__ = [
     "AOPGraph",
     "AOPNode",
     "AOPStage",
+    "AOPWikiMappingType",
+    "AOPWikiRef",
 ]

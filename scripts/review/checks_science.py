@@ -12,7 +12,18 @@ from __future__ import annotations
 import json
 import textwrap
 
-from _harness import FAIL, INFO, PASS, WARN, Context, Result, check, python_snippet, tail
+from _harness import (
+    FAIL,
+    INFO,
+    PASS,
+    WARN,
+    Context,
+    Result,
+    check,
+    python_snippet,
+    tail,
+    yaml_documents,
+)
 
 S3 = "3. Scientific correctness"
 
@@ -665,33 +676,107 @@ def vsm_constants(ctx: Context) -> Result:
     )
 
 
-@check("3.11", S3, "No AOP-Wiki identifier leaks into reports, skills or docs")
+@check("3.11", S3, "Every AOP-Wiki citation is verified in data/manifests/aop_wiki_refs.yaml")
 def no_aopwiki_ids(ctx: Context) -> Result:
     import re as _re
 
-    pattern = _re.compile(
-        r"(aop[- ]?wiki|\bAOP:\s*\d+|\bKE\s*[:#]?\s*\d{2,}|\bMIE\s*[:#]\s*\d+)", _re.IGNORECASE
-    )
-    hits: list[str] = []
-    targets = [p for p in ctx.repo.glob("skills/*/SKILL.md")]
-    targets += [ctx.path(p) for p in ("README.md", "docs/ARCHITECTURE.md")]
-    targets += list(ctx.repo.glob("src/nanotox_workbench/toxicity/*.py"))
-    targets += list(ctx.repo.glob("tutorials/*.py"))
-    for path in targets:
+    manifest_path = ctx.path("data/manifests/aop_wiki_refs.yaml")
+    if not manifest_path.is_file():
+        return Result(FAIL, "data/manifests/aop_wiki_refs.yaml is missing")
+
+    manifest_text = manifest_path.read_text(encoding="utf-8", errors="replace")
+    parsed = yaml_documents(manifest_text)
+    verified_aops: set[str] = set()
+    verified_events: set[str] = set()
+    arr_violations: list[str] = []
+
+    if isinstance(parsed, dict) and isinstance(parsed.get("pathways"), dict):
+        for pw_name, entry in parsed["pathways"].items():
+            if not isinstance(entry, dict) or entry.get("mapping_type") is None:
+                continue
+            for aop in entry.get("aops") or []:
+                if isinstance(aop, dict) and isinstance(aop.get("aop_id"), int):
+                    aid = f"AOP:{aop['aop_id']}"
+                    lic = str(aop.get("license") or "")
+                    if "all rights reserved" in lic.lower():
+                        arr_violations.append(f"{pw_name}: {aid} ({lic})")
+                    verified_aops.add(aid)
+            for ev in entry.get("events") or []:
+                if isinstance(ev, dict) and isinstance(ev.get("event_id"), int):
+                    verified_events.add(f"Event:{ev['event_id']}")
+    else:
+        for m in _re.finditer(r"^\s*-\s*aop_id:\s*(\d+)\b", manifest_text, _re.MULTILINE):
+            verified_aops.add(f"AOP:{m.group(1)}")
+        for m in _re.finditer(r"^\s*-\s*event_id:\s*(\d+)\b", manifest_text, _re.MULTILINE):
+            verified_events.add(f"Event:{m.group(1)}")
+
+    if arr_violations:
+        return Result(FAIL, "All Rights Reserved AOP-Wiki entry mapped in manifest").with_evidence(
+            *arr_violations
+        )
+
+    verified_ids = verified_aops | verified_events
+    id_pattern = _re.compile(r"\b(AOP|Event):\s*(\d+)\b", _re.IGNORECASE)
+    url_pattern = _re.compile(r"aopwiki\.org/(aops|events)/(\d+)\b", _re.IGNORECASE)
+
+    targets: list = [ctx.path("README.md"), ctx.path("NOTICE")]
+    targets.extend(sorted(ctx.repo.glob("src/**/*.py")))
+    targets.extend(sorted(ctx.repo.glob("docs/**/*.md")))
+    targets.extend(sorted(ctx.repo.glob("skills/**/*.md")))
+    targets.extend(sorted(ctx.repo.glob("tutorials/**/*.py")))
+
+    unverified_hits: list[str] = []
+    seen_verified: set[str] = set()
+    total_citations = 0
+
+    for path in dict.fromkeys(targets):
         if not path.is_file():
             continue
-        for num, line in enumerate(
-            path.read_text(encoding="utf-8", errors="replace").splitlines(), 1
-        ):
-            if pattern.search(line) and "not endorsed" not in line and "do not cite" not in line:
-                hits.append(f"{path.relative_to(ctx.repo).as_posix()}:{num}: {line.strip()[:130]}")
-    if hits:
+        rel = path.relative_to(ctx.repo).as_posix()
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        for idx, line in enumerate(lines):
+            num = idx + 1
+            found: list[str] = []
+            for kind, digits in id_pattern.findall(line):
+                canonical = f"{'AOP' if kind.lower() == 'aop' else 'Event'}:{digits}"
+                found.append(canonical)
+            for kind, digits in url_pattern.findall(line):
+                canonical = f"{'AOP' if kind.lower() == 'aops' else 'Event'}:{digits}"
+                found.append(canonical)
+            if not found:
+                continue
+            window = " ".join(lines[max(0, idx - 1) : idx + 2]).lower()
+            is_exclusion_note = "exclud" in window or "all rights reserved" in window
+            for cid in found:
+                if cid == "AOP:648" and is_exclusion_note:
+                    continue
+                total_citations += 1
+                if cid in verified_ids:
+                    seen_verified.add(cid)
+                else:
+                    unverified_hits.append(f"{rel}:{num}: unverified {cid} — {line.strip()[:120]}")
+
+    evidence = [
+        (
+            f"verified manifest entries: {len(verified_aops)} AOPs ({sorted(verified_aops)}), "
+            f"{len(verified_events)} Events"
+        ),
+        (
+            f"scanned {len(targets)} files; {total_citations} citation(s) matched "
+            f"({len(seen_verified)} unique verified IDs)"
+        ),
+    ]
+    if unverified_hits:
         return Result(
-            WARN,
-            f"{len(hits)} possible AOP-Wiki reference(s); the README disclaims citing them, so "
-            "each hit needs to be either removed or re-worded",
-        ).with_evidence(*hits[:15])
-    return Result(PASS, "no AOP-Wiki identifiers found")
+            FAIL,
+            f"{len(unverified_hits)} unverified AOP-Wiki citation(s) not in "
+            "data/manifests/aop_wiki_refs.yaml",
+        ).with_evidence(*evidence, *unverified_hits[:20])
+    return Result(
+        PASS,
+        f"all {total_citations} AOP-Wiki citation(s) verified against "
+        "data/manifests/aop_wiki_refs.yaml",
+    ).with_evidence(*evidence)
 
 
 @check("3.12", S3, "VerificationCheck narrative fields are schema-enforced, not conventional")

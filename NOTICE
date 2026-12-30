@@ -36,3 +36,9 @@ data/manifests/v01_sources.yaml.
 - PubChem chemical identifiers (CIDs, structures and properties):
   public domain factual identifiers under the NCBI/NLM policy,
   https://www.ncbi.nlm.nih.gov/home/about/policies/
+- AOP-Wiki reference identifiers (Society for Advancement of AOPs):
+  CC BY-SA metadata-only references (IDs, verbatim titles, OECD statuses,
+  licence notices, canonical URLs, and linked event IDs; no wiki prose
+  copied), https://aopwiki.org, verified snapshot 2026-12-30 with per-entry
+  licence and status checks in data/manifests/aop_wiki_refs.yaml
+  (AOP:648 excluded as All Rights Reserved).
