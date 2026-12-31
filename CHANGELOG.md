@@ -2,6 +2,15 @@
 
 Notable changes in each release. Planned work is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Unreleased
+
+### Added
+- `mcp_config.json`, so that installing the plugin in Google Antigravity registers the MCP server as well as the six skills.
+- Antigravity install steps in the README.
+
+### Changed
+- `plugin.json` follows the Antigravity plugin schema. The server command moved to `mcp_config.json`, and the tool list is now defined only in `mcp_server.py`.
+
 ## 1.0.0 — 2026-12-30
 
 ### Added

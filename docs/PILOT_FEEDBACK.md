@@ -22,7 +22,7 @@ Verify that domain researchers can clone `nanotoxicity-workbench`, pass `nanotox
 
 ### Pre-Session Setup
 1. Confirm the participant is using a standard Windows, macOS, or Linux workstation with `git`, Python `>=3.12`, and [`uv`](https://docs.astral.sh/uv/) installed (if `uv` is absent, include its installation within the timed setup window).
-2. For sessions exercising agent skills and MCP tools interactively, verify that an MCP client is configured against `plugin.json` (`uv run python -m nanotox_workbench.mcp_server`).
+2. For sessions exercising agent skills and MCP tools interactively, verify that an MCP client is configured against `mcp_config.json` (`uv run python -m nanotox_workbench.mcp_server`).
 3. Start a timer when the participant runs the first setup command.
 
 ### Step 1 — Clean Install & `nanotox doctor` (Target `< 5 min`)

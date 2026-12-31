@@ -231,37 +231,28 @@ def roadmap_ticks(ctx: Context) -> Result:
     return Result(PASS, f"{ticked} ticked item(s); every named file is tracked")
 
 
-@check("2.8", S2, "Tool list agrees across plugin.json, server, README and skills")
+@check("2.8", S2, "Tool list agrees across server, README and skills")
 def tool_list_agreement(ctx: Context) -> Result:
-    plugin = json.loads(ctx.read("plugin.json"))
-    plugin_tools = set(plugin.get("tools", []))
     server_src = ctx.read("src/nanotox_workbench/mcp_server.py")
     block = re.search(r"TOOL_NAMES[^=]*=\s*\((.*?)\)", server_src, re.DOTALL)
     server_tools = set(re.findall(r'"([a-z0-9_]+)"', block.group(1))) if block else set()
     defined = set(re.findall(r"^def ([a-z0-9_]+)\(", server_src, re.MULTILINE))
     readme = ctx.read("README.md")
     readme_tools = {
-        name
-        for name in re.findall(r"`([a-z][a-z0-9_]{4,})`", readme)
-        if name in plugin_tools | server_tools
+        name for name in re.findall(r"`([a-z][a-z0-9_]{4,})`", readme) if name in server_tools
     }
     skill_tools: set[str] = set()
     for skill in sorted(ctx.repo.glob("skills/*/SKILL.md")):
         text = skill.read_text(encoding="utf-8", errors="replace")
         skill_tools |= {
-            name
-            for name in re.findall(r"`([a-z][a-z0-9_]{4,})`", text)
-            if name in plugin_tools | server_tools
+            name for name in re.findall(r"`([a-z][a-z0-9_]{4,})`", text) if name in server_tools
         }
     evidence = [
-        f"plugin.json: {len(plugin_tools)}",
         f"mcp_server.TOOL_NAMES: {len(server_tools)}",
         f"README mentions: {len(readme_tools)}",
         f"SKILL.md mentions: {len(skill_tools)}",
     ]
     problems: list[str] = []
-    if plugin_tools != server_tools:
-        problems.append(f"plugin.json vs TOOL_NAMES differ: {plugin_tools ^ server_tools}")
     undefined = server_tools - defined
     if undefined:
         problems.append(f"declared but not defined in mcp_server.py: {sorted(undefined)}")

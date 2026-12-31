@@ -12,8 +12,8 @@ authors:
   - family-names: Clarke
     given-names: Gareth
 abstract: >-
-  Python workbench, CLI, and Model Context Protocol (MCP) server for multiscale
-  nanotoxicity characterization, including core-shell nanoparticle geometry and
+  Antigravity for Science plugin, Python library, CLI, and Model Context
+  Protocol (MCP) server for multiscale nanotoxicity characterization, including core-shell nanoparticle geometry and
   steric ligand descriptor modeling, multimodal physicochemical and bioassay
   quality control, leakage-safe multivariate analysis, protein corona
   electrostatics, and provenance-tracked Adverse Outcome Pathway (AOP)

@@ -2,7 +2,9 @@
 
 # nanotoxicity-workbench
 
-A Python library for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The same core functions back an MCP server (`MCPServer`) and six agent skills.
+An Antigravity for Science plugin for nanoparticle studies. It gives an agent in [Google Antigravity](https://antigravity.google/use-cases/science) ten MCP tools and six skills for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The agent plans the analysis and a tested Python library does the calculations. The library and MCP server also work on their own.
+
+This is an independent open-source project, not a Google product.
 
 **Status:** `v1.0.0`. The [changelog](CHANGELOG.md) lists what each release contains. All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. Live ablation results for two models are in [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md). Read [Known limitations](#known-limitations) before relying on any output.
 
@@ -70,7 +72,35 @@ Every check emits a structured `VerificationCheck` record containing its pass/wa
 
 The library is organized into four stages: core-shell geometry and RDKit ligand sterics; characterization QC and grouped multivariate analysis; local AlphaFold DB / RCSB PDB structure lookup with Debye-Hückel corona electrostatics; and toxicity scorecards paired with AOP graphs. All four stages run locally on CPU. Three-dimensional structure folding and implicit-solvent OpenMM relaxation are specified through remote SSH+Docker or Slurm worker contracts that generate dry-run job plans by default; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Quickstart
+## Install in Google Antigravity
+
+Requires [`uv`](https://docs.astral.sh/uv/) on your `PATH` and the Antigravity CLI (`agy`).
+
+1. Install the plugin:
+
+   ```bash
+   agy plugin install https://github.com/garethclarkephd/nanotoxicity-workbench
+   ```
+
+2. Download the scientific dependencies once, so the MCP server starts quickly the first time:
+
+   ```bash
+   uv sync --no-dev --directory "$HOME/.gemini/config/plugins/nanotoxicity-workbench"
+   ```
+
+3. Check that it lists six skills and the `nanotox` MCP server:
+
+   ```bash
+   agy plugin list --json
+   ```
+
+Then start a new Antigravity session, approve the tool calls when it asks, and try:
+
+> My Fe3O4 nanoparticles have a TEM core diameter of 12 nm and a DLS hydrodynamic diameter of 45 nm. Which one should I use for the surface-area dose, and why?
+
+To install it for one project only, clone this repository into that project's `.agents/plugins/` folder and run `uv sync --no-dev` inside the clone.
+
+## Use the library without Antigravity
 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
 
@@ -89,7 +119,7 @@ Run the first interactive Marimo tutorial:
 uv run marimo run tutorials/01_core_shell_sterics.py
 ```
 
-Or launch the stdio MCP server configured in [plugin.json](plugin.json):
+Or launch the stdio MCP server configured in [mcp_config.json](mcp_config.json):
 
 ```bash
 uv run python -m nanotox_workbench.mcp_server

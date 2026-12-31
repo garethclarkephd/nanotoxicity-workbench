@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nanotox": {
+      "command": "uv",
+      "args": ["run", "--directory", "${PLUGIN_ROOT}", "--no-dev", "python", "-m", "nanotox_workbench.mcp_server"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

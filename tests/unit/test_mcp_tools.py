@@ -38,21 +38,21 @@ def test_build_server_registers_exactly_ten_tools() -> None:
     assert len(tools) == len(EXPECTED_TOOLS) == 10
 
 
-def test_plugin_manifest_lists_same_tools() -> None:
+def test_plugin_manifest_and_mcp_config() -> None:
     from nanotox_workbench import __version__
 
     manifest = json.loads(PLUGIN_PATH.read_text(encoding="utf-8"))
     assert manifest["name"] == "nanotoxicity-workbench"
     assert manifest["version"] == __version__
     assert manifest["license"] == "Apache-2.0"
-    assert set(manifest["tools"]) == EXPECTED_TOOLS
-    assert len(manifest["tools"]) == len(EXPECTED_TOOLS)
-    assert len(manifest["skills"]) == 6
-    for skill in manifest["skills"]:
-        assert (PLUGIN_PATH.parent / skill).is_file()
-    assert "nanotox_workbench.mcp_server" in " ".join(
-        [manifest["server"]["command"], *manifest["server"]["args"]]
-    )
+    # Antigravity ignores unknown manifest fields, so a server declared here would never load.
+    assert not {"server", "tools"} & set(manifest)
+    assert (PLUGIN_PATH.parent / manifest["logo"]).is_file()
+    assert len(list(PLUGIN_PATH.parent.glob("skills/*/SKILL.md"))) == 6
+    config = json.loads((PLUGIN_PATH.parent / "mcp_config.json").read_text(encoding="utf-8"))
+    server = config["mcpServers"]["nanotox"]
+    assert server["args"][-1] == "nanotox_workbench.mcp_server"
+    assert "${PLUGIN_ROOT}" in server["args"]
 
 
 def _unwrap_structured(result: object) -> dict:

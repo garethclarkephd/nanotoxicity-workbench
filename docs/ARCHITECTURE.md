@@ -1,7 +1,7 @@
 # Architecture & Data Licence Plan: Nanotoxicity Workbench
 
 **Package:** `nanotox_workbench` (Python 3.12+ via `uv`)  
-**Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`)  
+**Plugin manifest:** `nanotoxicity-workbench` (`plugin.json`, `mcp_config.json`)  
 **Licence:** Dual — **Apache-2.0** (code) and **CC-BY-4.0** (docs, tutorials, figures, and eval task definitions)  
 **Status note:** Current release is `v1.0.0`. Ten MCP tools, six skills, 20 evaluation tasks, pluggable live GA model executors, remote GPU staging/verification adapters, and three tutorials are implemented, and all 27 manifest entries carry SHA-256 checksums verified from live downloads on `2026-12-30`. Both remote GPU dispatch and the evaluation runner default to dry-run mode unless explicitly invoked with live credentials.
 
@@ -65,7 +65,8 @@ nanotoxicity-workbench/
 │   ├── DEMO_STORYBOARD.md          # 3.5-min narrated walkthrough storyboard
 │   ├── TDD_PLAN.md                 # Parallel-agent TDD build plan
 │   └── PILOT_FEEDBACK.md           # Post-v1.0.0 scientist pilot protocol & triage log
-├── plugin.json                     # Plugin and MCP server manifest
+├── plugin.json                     # Antigravity plugin manifest
+├── mcp_config.json                 # MCP server launch configuration
 ├── skills/                         # 6 SKILL.md agent skill definitions
 │   ├── np-geometry-heterogeneity/SKILL.md
 │   ├── ligand-steric-rdkit/SKILL.md

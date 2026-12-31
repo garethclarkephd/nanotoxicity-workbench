@@ -1,35 +1,15 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "nanotoxicity-workbench",
+  "displayName": "Nanotoxicity Workbench",
   "version": "1.0.0",
-  "license": "Apache-2.0",
-  "description": "Provenance-aware nanoparticle geometry, ligand sterics, characterization QC, leakage-safe multivariate modelling, corona screening and toxicity scorecards exposed as MCP tools.",
-  "server": {
-    "command": "uv",
-    "args": [
-      "run",
-      "python",
-      "-m",
-      "nanotox_workbench.mcp_server"
-    ]
+  "description": "Antigravity for Science plugin for nanoparticle studies: core-shell geometry, ligand sterics, characterization QC, leakage-safe multivariate modelling, corona screening and provenance-badged toxicity scorecards.",
+  "author": {
+    "name": "Gareth Clarke",
+    "url": "https://github.com/garethclarkephd"
   },
-  "tools": [
-    "analyze_np_geometry",
-    "analyze_ligand_sterics",
-    "qc_characterization_bundle",
-    "run_leakage_safe_mva",
-    "screen_corona_interface",
-    "generate_toxicity_scorecard",
-    "qc_xps_ftir",
-    "qc_vsm_magnetometry",
-    "plan_remote_gpu_worker",
-    "generate_oecd_aop_report"
-  ],
-  "skills": [
-    "skills/corona-structure-interface/SKILL.md",
-    "skills/ligand-steric-rdkit/SKILL.md",
-    "skills/multimodal-characterization-qc/SKILL.md",
-    "skills/mva-leakage-safe-modeling/SKILL.md",
-    "skills/nanotox-aop-reporting/SKILL.md",
-    "skills/np-geometry-heterogeneity/SKILL.md"
-  ]
+  "repository": "https://github.com/garethclarkephd/nanotoxicity-workbench",
+  "license": "Apache-2.0",
+  "logo": "assets/icon.svg",
+  "keywords": ["science", "nanoparticles", "nanotoxicity", "chemometrics", "mcp"]
 }
