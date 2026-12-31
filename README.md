@@ -8,7 +8,7 @@ This is an independent open-source project, not a Google product.
 
 **Status:** `v1.0.0`. The [changelog](CHANGELOG.md) lists what each release contains. All 27 public data sources in [data/manifests/v01_sources.yaml](data/manifests/v01_sources.yaml) carry SHA-256 checksums recorded from live downloads. Live ablation results for two models are in [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md). Read [Known limitations](#known-limitations) before relying on any output.
 
-**Walkthrough video (4 min 40 s):** [nanotox-workbench-walkthrough.mp4](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.mp4) with [captions](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.vtt), attached to the `v1.0.0` release.
+**Walkthrough video (4 min 40 s):** [watch it in the browser](https://garethclarkephd.github.io/garethclarkephd/visuals/nanotoxicity-workbench/video.html). The [MP4](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.mp4) and [captions](https://github.com/garethclarkephd/nanotoxicity-workbench/releases/download/v1.0.0/nanotox-workbench-walkthrough.vtt) are attached to the `v1.0.0` release.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/visual_abstract_dark.svg">
