@@ -2,7 +2,7 @@
 
 # nanotoxicity-workbench
 
-An Antigravity for Science plugin for nanoparticle studies. It gives an agent in [Google Antigravity](https://antigravity.google/use-cases/science) ten MCP tools and six skills for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterization quality control, batch-grouped multivariate modeling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The agent plans the analysis and a tested Python library does the calculations. The library and MCP server also work on their own.
+An Antigravity for Science plugin for nanoparticle studies. It gives an agent in [Google Antigravity](https://antigravity.google/use-cases/science) ten MCP tools and six skills for core-shell nanoparticle geometry, RDKit ligand sterics, multimodal characterisation quality control, batch-grouped multivariate modelling, protein-corona electrostatics, and provenance-tracked toxicity reporting. The agent plans the analysis and a tested Python library does the calculations. The library and MCP server also work on their own.
 
 This is an independent open-source project, not a Google product.
 
@@ -60,7 +60,7 @@ This is an independent open-source project, not a Google product.
 
 </details>
 
-Nanotoxicity studies combine structural, colloidal, spectroscopic, and biological measurements whose assumptions routinely conflict if checked in isolation. `nanotoxicity-workbench` couples nanoscale descriptor calculations with deterministic consistency checks and cross-validated chemometrics, carrying provenance metadata through to an endpoint scorecard and an adverse outcome pathway (AOP) report. Built-in checks target recurring analysis errors:
+Nanotoxicity studies combine structural, colloidal, spectroscopic and biological measurements whose assumptions conflict when checked in isolation. `nanotoxicity-workbench` pairs nanoscale descriptor calculations with deterministic checks and grouped chemometrics, passing provenance metadata into an endpoint scorecard and an adverse outcome pathway (AOP) report. Built-in checks catch recurring analysis errors:
 
 - indexing XRD peaks with the wrong X-ray anode wavelength (Co Kα versus Cu Kα)
 - substituting a DLS hydrodynamic diameter where a dry core or core-shell dimension is required
@@ -70,7 +70,7 @@ Nanotoxicity studies combine structural, colloidal, spectroscopic, and biologica
 
 Every check emits a structured `VerificationCheck` record containing its pass/warn/fail status, mechanism, quantitative trigger condition, scientific rationale, and observed value relative to threshold.
 
-The library is organized into four stages: core-shell geometry and RDKit ligand sterics; characterization QC and grouped multivariate analysis; local AlphaFold DB / RCSB PDB structure lookup with Debye-Hückel corona electrostatics; and toxicity scorecards paired with AOP graphs. All four stages run locally on CPU. Three-dimensional structure folding and implicit-solvent OpenMM relaxation are specified through remote SSH+Docker or Slurm worker contracts that generate dry-run job plans by default; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The library is organised into four stages: core-shell geometry and RDKit ligand sterics; characterisation QC and grouped multivariate analysis; local AlphaFold DB / RCSB PDB structure lookup with Debye-Hückel corona electrostatics; and toxicity scorecards paired with AOP graphs. All four stages run locally on CPU. Three-dimensional structure folding and implicit-solvent OpenMM relaxation are specified through remote SSH+Docker or Slurm worker contracts that generate dry-run job plans by default; see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Install in Google Antigravity
 
@@ -148,7 +148,7 @@ The [`tutorials/`](tutorials/) directory provides three reactive Marimo notebook
 2. [`02_multimodal_txrd_mva.py`](tutorials/02_multimodal_txrd_mva.py) — Co Kα XRD wavelength verification, DLS/TEM/XPS/FTIR/VSM quality control, grouped PLS, out-of-fold SHAP attributions, and applicability-domain checks.
 3. [`03_corona_aop_report.py`](tutorials/03_corona_aop_report.py) — six-protein serum corona screening across blood and lysosomal pH, endpoint scorecard with uncertainty intervals, and AOP report generation.
 
-Crystallographic lattice constants, ligand SMILES, and protein accessions come from the verified public sources in the manifest. The characterization measurements are illustrative: Tutorial 02 generates an explicitly labelled synthetic multimodal table (`unit_test_synthetic`), and Tutorials 01 and 03 supply fixed example DLS, TEM, zeta-potential, and bioassay inputs to exercise the workflow. None of the three notebooks reports new experimental findings.
+Crystallographic lattice constants, ligand SMILES, and protein accessions come from the verified public sources in the manifest. The characterisation measurements are illustrative: Tutorial 02 generates an explicitly labelled synthetic multimodal table (`unit_test_synthetic`), and Tutorials 01 and 03 supply fixed example DLS, TEM, zeta-potential, and bioassay inputs to exercise the workflow. None of the three notebooks reports new experimental findings.
 
 The narrated walkthrough linked under **Status** follows the shot-by-shot script in [docs/DEMO_STORYBOARD.md](docs/DEMO_STORYBOARD.md).
 
@@ -165,7 +165,7 @@ The narrated walkthrough linked under **Status** follows the shot-by-shot script
 - out-of-domain queries requiring explicit refusal rather than extrapolation
 - pH-driven charge reversal and protein-corona electrostatics between pH 7.4 and 5.0
 - uncorrected optical interference in colorimetric assays on strongly absorbing `Fe3O4@Au` particles
-- missing required characterization modalities that prevent an unqualified verdict
+- missing required characterisation modalities that prevent an unqualified verdict
 - XPS overlayer attenuation, C 1s charge referencing, FTIR bound-ligand shifts, and VSM shell-mass dilution
 - remote GPU VRAM gating and magnetic hyperthermia endpoints (`SAR`, `CEM43`) outside model scope
 
@@ -201,7 +201,7 @@ Whenever a query falls outside the applicability domain or fails a critical `Ver
 - **No user validation yet.** The scientist pilot sessions described in [docs/PILOT_FEEDBACK.md](docs/PILOT_FEEDBACK.md) are scheduled after `v1.0.0`.
 - **Small evaluation sample.** The published ablation covers two models with one run each; six tasks pass in every ablation and one task (`peg_brush_burial_short_rgd`) fails in every ablation. See [evals/reports/v1.0.0/](evals/reports/v1.0.0/README.md).
 - **Remote GPU jobs are untested on real hardware.** The SSH+Docker and Slurm adapters plan jobs in dry-run mode by default. Their live path (input hashing, staging, `sacct` polling, artifact `sha256sum` checks) is covered by tests with a simulated command runner, not by runs on a GPU cluster.
-- **Illustrative measurements.** No openly licensed dataset covering all six characterization modalities for one core-shell series has been verified, so the tutorials use labelled synthetic or example measurements.
+- **Illustrative measurements.** No openly licensed dataset covering all six characterisation modalities for one core-shell series has been verified, so the tutorials use labelled synthetic or example measurements.
 - **Simplified physics.** Corona electrostatics is a screened-charge proxy, not a binding free energy, and ligand charges come from a heuristic pKa table.
 
 ## Documentation
